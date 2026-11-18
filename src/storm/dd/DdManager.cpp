@@ -182,13 +182,11 @@ Bdd<LibraryType> DdManager<LibraryType>::getIdentity(storm::expressions::Variabl
     return result;
 }
 
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Winfinite-recursion"
 template<DdType LibraryType>
 Bdd<LibraryType> DdManager<LibraryType>::getCube(storm::expressions::Variable const& variable) const {
-    return getCube({variable});
+    // Name the set type explicitly to avoid calling this overload again.
+    return getCube(std::set<storm::expressions::Variable>{variable});
 }
-#pragma GCC diagnostic pop
 
 template<DdType LibraryType>
 Bdd<LibraryType> DdManager<LibraryType>::getCube(std::set<storm::expressions::Variable> const& variables) const {
