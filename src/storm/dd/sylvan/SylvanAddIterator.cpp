@@ -206,9 +206,7 @@ void AddIteratorImpl<DdType::Sylvan, ValueType>::treatNextInCube() {
 #else
 template<typename ValueType>
 AddIteratorImpl<DdType::Sylvan, ValueType>::AddIteratorImpl() {
-    STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
-                    "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
-                    "version of Storm with Sylvan support.");
+    // Intentionally left empty: a default-constructed (or moved) iterator is inert, all operations on it report the missing library.
 }
 
 template<typename ValueType>

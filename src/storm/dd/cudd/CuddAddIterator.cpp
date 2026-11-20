@@ -223,23 +223,17 @@ std::pair<storm::expressions::SimpleValuation, ValueType> AddIteratorImpl<DdType
 #else
 template<typename ValueType>
 AddIteratorImpl<DdType::CUDD, ValueType>::AddIteratorImpl() {
-    STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
-                    "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
-                    "of Storm with CUDD support.");
+    // Intentionally left empty: a default-constructed (or moved) iterator is inert, all operations on it report the missing library.
 }
 
 template<typename ValueType>
 AddIteratorImpl<DdType::CUDD, ValueType>::AddIteratorImpl(AddIteratorImpl<DdType::CUDD, ValueType>&& other) {
-    STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
-                    "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
-                    "of Storm with CUDD support.");
+    // Intentionally left empty: a default-constructed (or moved) iterator is inert, all operations on it report the missing library.
 }
 
 template<typename ValueType>
 AddIteratorImpl<DdType::CUDD, ValueType>& AddIteratorImpl<DdType::CUDD, ValueType>::operator=(AddIteratorImpl<DdType::CUDD, ValueType>&& other) {
-    STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
-                    "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
-                    "of Storm with CUDD support.");
+    return *this;
 }
 
 template<typename ValueType>
