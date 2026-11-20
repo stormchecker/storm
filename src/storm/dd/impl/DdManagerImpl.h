@@ -5,12 +5,12 @@
 #include <set>
 #include <unordered_map>
 
-#include "storm/dd/Add.h"
-#include "storm/dd/Bdd.h"
-#include "storm/dd/DdMetaVariable.h"
 #include "storm/dd/DdType.h"
 #include "storm/dd/InternalDdManager.h"
 #include "storm/dd/cudd/InternalCuddDdManager.h"
+#include "storm/dd/impl/AddImpl.h"
+#include "storm/dd/impl/BddImpl.h"
+#include "storm/dd/impl/DdMetaVariableImpl.h"
 #include "storm/dd/sylvan/InternalSylvanDdManager.h"
 #include "storm/expressions/Variable.h"
 
@@ -23,43 +23,43 @@ namespace dd {
 
 // Declare DdManager class so we can then specialize it for the different DD types.
 template<DdType LibraryType>
-class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
+class DdManagerImpl : public std::enable_shared_from_this<DdManagerImpl<LibraryType>> {
    public:
-    friend class Bdd<LibraryType>;
+    friend class BddImpl<LibraryType>;
 
     template<DdType LibraryTypePrime, typename ValueType>
-    friend class Add;
+    friend class AddImpl;
 
     template<DdType LibraryTypePrime, typename ValueType>
-    friend class AddIterator;
+    friend class AddIteratorImpl;
 
     /*!
      * Creates an empty manager without any meta variables.
      *
      * @param env The environment providing the settings for the DD library (e.g. Sylvan or CUDD).
      */
-    explicit DdManager(storm::Environment const& env);
+    explicit DdManagerImpl(storm::Environment const& env);
 
     /*!
      * Creates a new manager that is configured according to a default environment.
      */
-    static std::shared_ptr<DdManager<LibraryType>> createWithDefaultEnvironment();
+    static std::shared_ptr<DdManagerImpl<LibraryType>> createWithDefaultEnvironment();
 
     // Explicitly forbid copying a DdManager, but allow moving it.
-    DdManager(DdManager<LibraryType> const& other) = delete;
-    DdManager<LibraryType>& operator=(DdManager<LibraryType> const& other) = delete;
-    DdManager(DdManager<LibraryType>&& other) = default;
-    DdManager<LibraryType>& operator=(DdManager<LibraryType>&& other) = default;
+    DdManagerImpl(DdManagerImpl<LibraryType> const& other) = delete;
+    DdManagerImpl<LibraryType>& operator=(DdManagerImpl<LibraryType> const& other) = delete;
+    DdManagerImpl(DdManagerImpl<LibraryType>&& other) = default;
+    DdManagerImpl<LibraryType>& operator=(DdManagerImpl<LibraryType>&& other) = default;
 
-    std::shared_ptr<DdManager<LibraryType>> asSharedPointer();
-    std::shared_ptr<DdManager<LibraryType> const> asSharedPointer() const;
+    std::shared_ptr<DdManagerImpl<LibraryType>> asSharedPointer();
+    std::shared_ptr<DdManagerImpl<LibraryType> const> asSharedPointer() const;
 
     /*!
      * Retrieves a BDD representing the constant one function.
      *
      * @return A BDD representing the constant one function.
      */
-    Bdd<LibraryType> getBddOne() const;
+    BddImpl<LibraryType> getBddOne() const;
 
     /*!
      * Retrieves an ADD representing the constant one function.
@@ -67,14 +67,14 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @return An ADD representing the constant one function.
      */
     template<typename ValueType>
-    Add<LibraryType, ValueType> getAddOne() const;
+    AddImpl<LibraryType, ValueType> getAddOne() const;
 
     /*!
      * Retrieves a BDD representing the constant zero function.
      *
      * @return A BDD representing the constant zero function.
      */
-    Bdd<LibraryType> getBddZero() const;
+    BddImpl<LibraryType> getBddZero() const;
 
     /*!
      * Retrieves an ADD representing the constant zero function.
@@ -82,7 +82,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @return An ADD representing the constant zero function.
      */
     template<typename ValueType>
-    Add<LibraryType, ValueType> getAddZero() const;
+    AddImpl<LibraryType, ValueType> getAddZero() const;
 
     /*!
      * Retrieves an ADD representing an undefined value.
@@ -90,7 +90,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @return An ADD representing an undefined value.
      */
     template<typename ValueType>
-    Add<LibraryType, ValueType> getAddUndefined() const;
+    AddImpl<LibraryType, ValueType> getAddUndefined() const;
 
     /*!
      * Retrieves an ADD representing the constant infinity function.
@@ -98,7 +98,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @return An ADD representing the constant infinity function.
      */
     template<typename ValueType>
-    Add<LibraryType, ValueType> getInfinity() const;
+    AddImpl<LibraryType, ValueType> getInfinity() const;
 
     /*!
      * Retrieves an ADD representing the constant function with the given value.
@@ -106,7 +106,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @return An ADD representing the constant function with the given value.
      */
     template<typename ValueType>
-    Add<LibraryType, ValueType> getConstant(ValueType const& value) const;
+    AddImpl<LibraryType, ValueType> getConstant(ValueType const& value) const;
 
     /*!
      * Retrieves the BDD representing the function that maps all inputs which have the given meta variable equal
@@ -119,7 +119,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @return The DD representing the function that maps all inputs which have the given meta variable equal
      * to the given value one.
      */
-    Bdd<LibraryType> getEncoding(storm::expressions::Variable const& variable, int_fast64_t value, bool mostSignificantBitAtTop = true) const;
+    BddImpl<LibraryType> getEncoding(storm::expressions::Variable const& variable, int_fast64_t value, bool mostSignificantBitAtTop = true) const;
 
     /*!
      * Retrieves the BDD representing the range of the meta variable, i.e., a function that maps all legal values
@@ -128,7 +128,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @param variable The expression variable associated with the meta variable.
      * @return The range of the meta variable.
      */
-    Bdd<LibraryType> getRange(storm::expressions::Variable const& variable) const;
+    BddImpl<LibraryType> getRange(storm::expressions::Variable const& variable) const;
 
     /*!
      * Retrieves the ADD representing the identity of the meta variable, i.e., a function that maps all legal
@@ -138,7 +138,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @return The identity of the meta variable.
      */
     template<typename ValueType>
-    Add<LibraryType, ValueType> getIdentity(storm::expressions::Variable const& variable) const;
+    AddImpl<LibraryType, ValueType> getIdentity(storm::expressions::Variable const& variable) const;
 
     /*!
      * Retrieves a BDD in which an encoding is mapped to true iff the meta variables of each pair encode the same value.
@@ -146,8 +146,8 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @param variablePairs The variable pairs for which to compute the identity.
      * @param restrictToFirstRange If set, the identity will be restricted to the legal range of the first variable.
      */
-    Bdd<LibraryType> getIdentity(std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& variablePairs,
-                                 bool restrictToFirstRange = true) const;
+    BddImpl<LibraryType> getIdentity(std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& variablePairs,
+                                     bool restrictToFirstRange = true) const;
 
     /*!
      * Retrieves a BDD in which an encoding is mapped to true iff the two meta variables encode the same value.
@@ -156,7 +156,8 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @param second The second meta variable in the identity.
      * @param restrictToFirstRange If set, the identity will be restricted to the legal range of the first variable.
      */
-    Bdd<LibraryType> getIdentity(storm::expressions::Variable const& first, storm::expressions::Variable const& second, bool restrictToFirstRange = true) const;
+    BddImpl<LibraryType> getIdentity(storm::expressions::Variable const& first, storm::expressions::Variable const& second,
+                                     bool restrictToFirstRange = true) const;
 
     /*!
      * Retrieves a BDD that is the cube of the variables representing the given meta variable.
@@ -164,7 +165,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @param variable The expression variable associated with the meta variable.
      * @return The cube of the meta variable.
      */
-    Bdd<LibraryType> getCube(storm::expressions::Variable const& variable) const;
+    BddImpl<LibraryType> getCube(storm::expressions::Variable const& variable) const;
 
     /*!
      * Retrieves a BDD that is the cube of the variables representing the given meta variables.
@@ -172,7 +173,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @param variables The expression variables associated with the meta variables.
      * @return The cube of the meta variables.
      */
-    Bdd<LibraryType> getCube(std::set<storm::expressions::Variable> const& variables) const;
+    BddImpl<LibraryType> getCube(std::set<storm::expressions::Variable> const& variables) const;
 
     /*!
      * Clones the given meta variable and optionally changes the number of layers of the variable.
@@ -296,7 +297,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
      * @param variable The expression variable associated with the meta variable.
      * @return The corresponding meta variable.
      */
-    DdMetaVariable<LibraryType> const& getMetaVariable(storm::expressions::Variable const& variable) const;
+    DdMetaVariableImpl<LibraryType> const& getMetaVariable(storm::expressions::Variable const& variable) const;
 
     /*!
      * Retrieves the set of meta variables contained in the DD.
@@ -411,7 +412,7 @@ class DdManager : public std::enable_shared_from_this<DdManager<LibraryType>> {
     InternalDdManager<LibraryType> internalDdManager;
 
     // A mapping from variables to the meta variable information.
-    std::unordered_map<storm::expressions::Variable, DdMetaVariable<LibraryType>> metaVariableMap;
+    std::unordered_map<storm::expressions::Variable, DdMetaVariableImpl<LibraryType>> metaVariableMap;
 
     // The manager responsible for the variables.
     std::shared_ptr<storm::expressions::ExpressionManager> manager;

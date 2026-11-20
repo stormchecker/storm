@@ -1,9 +1,9 @@
 // Compile-time verification that every registered DD backend satisfies the contract in BackendConcepts.h.
 // This file contains no code but ensures that the contracts are checked and fail here.
 
-#include "storm/dd/Add.h"
-#include "storm/dd/Bdd.h"
-#include "storm/dd/DdManager.h"
+#include "storm/dd/impl/AddImpl.h"
+#include "storm/dd/impl/BddImpl.h"
+#include "storm/dd/impl/DdManagerImpl.h"
 #include "storm/dd/backend/BackendConcepts.h"
 #include "storm/dd/backend/BackendTraits.h"
 #include "storm/dd/backend/DdBackends.h"
@@ -24,9 +24,9 @@ struct CheckBackendImpl {
                   "InternalDdManager does not satisfy the backend contract.");
     static_assert((InternalBddBackend<BddType, InternalAdd<T, ValueTypes>, ManagerType, ValueTypes> && ...),
                   "InternalBdd does not satisfy the backend contract.");
-    static_assert((InternalAddBackend<InternalAdd<T, ValueTypes>, BddType, ManagerType, ValueTypes, AddIterator<T, ValueTypes>, DdManager<T>> && ...),
+    static_assert((InternalAddBackend<InternalAdd<T, ValueTypes>, BddType, ManagerType, ValueTypes, AddIteratorImpl<T, ValueTypes>, DdManagerImpl<T>> && ...),
                   "InternalAdd does not satisfy the backend contract.");
-    static_assert((AddIteratorBackend<AddIterator<T, ValueTypes>> && ...), "AddIterator does not satisfy the backend contract.");
+    static_assert((AddIteratorBackend<AddIteratorImpl<T, ValueTypes>> && ...), "AddIterator does not satisfy the backend contract.");
 };
 
 template<DdType T, typename ValueTypeList>

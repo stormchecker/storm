@@ -2,9 +2,9 @@
 
 #include <functional>
 
-#include "storm/dd/Dd.h"
 #include "storm/dd/DdType.h"
 #include "storm/dd/cudd/InternalCuddBdd.h"
+#include "storm/dd/impl/Dd.h"
 #include "storm/dd/sylvan/InternalSylvanBdd.h"
 #include "storm/storage/BitVector.h"
 #include "storm/storage/PairHash.h"
@@ -16,17 +16,17 @@ enum class ComparisonType;
 
 namespace dd {
 template<DdType LibraryType, typename ValueType>
-class Add;
+class AddImpl;
 
 class Odd;
 
 template<DdType LibraryType>
-class Bdd : public Dd<LibraryType> {
+class BddImpl : public Dd<LibraryType> {
    public:
-    friend class DdManager<LibraryType>;
+    friend class DdManagerImpl<LibraryType>;
 
     template<DdType LibraryTypePrime, typename ValueTypePrime>
-    friend class Add;
+    friend class AddImpl;
 
     /*!
      * Creates a DD that encapsulates the given internal BDD.
@@ -35,15 +35,15 @@ class Bdd : public Dd<LibraryType> {
      * @param internalBdd The internal BDD to store.
      * @param containedMetaVariables The meta variables that appear in the DD.
      */
-    Bdd(DdManager<LibraryType> const& ddManager, InternalBdd<LibraryType> const& internalBdd,
-        std::set<storm::expressions::Variable> const& containedMetaVariables = std::set<storm::expressions::Variable>());
+    BddImpl(DdManagerImpl<LibraryType> const& ddManager, InternalBdd<LibraryType> const& internalBdd,
+            std::set<storm::expressions::Variable> const& containedMetaVariables = std::set<storm::expressions::Variable>());
 
     // Instantiate all copy/move constructors/assignments with the default implementation.
-    Bdd() = default;
-    Bdd(Bdd<LibraryType> const& other) = default;
-    Bdd& operator=(Bdd<LibraryType> const& other) = default;
-    Bdd(Bdd<LibraryType>&& other) = default;
-    Bdd& operator=(Bdd<LibraryType>&& other) = default;
+    BddImpl() = default;
+    BddImpl(BddImpl<LibraryType> const& other) = default;
+    BddImpl& operator=(BddImpl<LibraryType> const& other) = default;
+    BddImpl(BddImpl<LibraryType>&& other) = default;
+    BddImpl& operator=(BddImpl<LibraryType>&& other) = default;
 
     /*!
      * Constructs the BDD representation of the encoding with the given offset.
@@ -53,8 +53,8 @@ class Bdd : public Dd<LibraryType> {
      * @param odd The ODD used for the translation from the explicit representation to a symbolic one.
      * @param metaVariables The meta variables to use for the symbolic encoding.
      */
-    static Bdd<LibraryType> getEncoding(DdManager<LibraryType> const& ddManager, uint64_t targetOffset, storm::dd::Odd const& odd,
-                                        std::set<storm::expressions::Variable> const& metaVariables);
+    static BddImpl<LibraryType> getEncoding(DdManagerImpl<LibraryType> const& ddManager, uint64_t targetOffset, storm::dd::Odd const& odd,
+                                            std::set<storm::expressions::Variable> const& metaVariables);
 
     /*!
      * Constructs a BDD representation of all encodings whose value is true in the given list of truth values.
@@ -64,8 +64,8 @@ class Bdd : public Dd<LibraryType> {
      * @param odd The ODD used for the translation from the explicit representation to a symbolic one.
      * @param metaVariables The meta variables to use for the symbolic encoding.
      */
-    static Bdd<LibraryType> fromVector(DdManager<LibraryType> const& ddManager, storm::storage::BitVector const& truthValues, storm::dd::Odd const& odd,
-                                       std::set<storm::expressions::Variable> const& metaVariables);
+    static BddImpl<LibraryType> fromVector(DdManagerImpl<LibraryType> const& ddManager, storm::storage::BitVector const& truthValues, storm::dd::Odd const& odd,
+                                           std::set<storm::expressions::Variable> const& metaVariables);
 
     /*!
      * Constructs a BDD representation of all encodings that are in the requested relation with the given value.
@@ -78,9 +78,9 @@ class Bdd : public Dd<LibraryType> {
      * @param value The value to compare with.
      */
     template<typename ValueType>
-    static Bdd<LibraryType> fromVector(DdManager<LibraryType> const& ddManager, std::vector<ValueType> const& explicitValues, storm::dd::Odd const& odd,
-                                       std::set<storm::expressions::Variable> const& metaVariables, storm::logic::ComparisonType comparisonType,
-                                       ValueType value);
+    static BddImpl<LibraryType> fromVector(DdManagerImpl<LibraryType> const& ddManager, std::vector<ValueType> const& explicitValues, storm::dd::Odd const& odd,
+                                           std::set<storm::expressions::Variable> const& metaVariables, storm::logic::ComparisonType comparisonType,
+                                           ValueType value);
 
     /*!
      * Retrieves whether the two BDDs represent the same function.
@@ -88,7 +88,7 @@ class Bdd : public Dd<LibraryType> {
      * @param other The BDD that is to be compared with the current one.
      * @return True if the BDDs represent the same function.
      */
-    bool operator==(Bdd<LibraryType> const& other) const;
+    bool operator==(BddImpl<LibraryType> const& other) const;
 
     /*!
      * Retrieves whether the two BDDs represent different functions.
@@ -96,7 +96,7 @@ class Bdd : public Dd<LibraryType> {
      * @param other The BDD that is to be compared with the current one.
      * @return True if the BDDs represent the different functions.
      */
-    bool operator!=(Bdd<LibraryType> const& other) const;
+    bool operator!=(BddImpl<LibraryType> const& other) const;
 
     /*!
      * Performs an if-then-else with the given operands, i.e. maps all valuations that are mapped to a non-zero
@@ -107,7 +107,7 @@ class Bdd : public Dd<LibraryType> {
      * @param elseBdd The BDD defining the 'else' part.
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> ite(Bdd<LibraryType> const& thenBdd, Bdd<LibraryType> const& elseBdd) const;
+    BddImpl<LibraryType> ite(BddImpl<LibraryType> const& thenBdd, BddImpl<LibraryType> const& elseBdd) const;
 
     /*!
      * Performs an if-then-else with the given operands, i.e. maps all valuations that are mapped to true to the
@@ -118,7 +118,7 @@ class Bdd : public Dd<LibraryType> {
      * @return The resulting ADD.
      */
     template<typename ValueType>
-    Add<LibraryType, ValueType> ite(Add<LibraryType, ValueType> const& thenAdd, Add<LibraryType, ValueType> const& elseAdd) const;
+    AddImpl<LibraryType, ValueType> ite(AddImpl<LibraryType, ValueType> const& thenAdd, AddImpl<LibraryType, ValueType> const& elseAdd) const;
 
     /*!
      * Performs a logical or of the current and the given BDD.
@@ -126,7 +126,7 @@ class Bdd : public Dd<LibraryType> {
      * @param other The second BDD used for the operation.
      * @return The logical or of the operands.
      */
-    Bdd<LibraryType> operator||(Bdd<LibraryType> const& other) const;
+    BddImpl<LibraryType> operator||(BddImpl<LibraryType> const& other) const;
 
     /*!
      * Performs a logical or of the current and the given BDD and assigns it to the current BDD.
@@ -134,7 +134,7 @@ class Bdd : public Dd<LibraryType> {
      * @param other The second BDD used for the operation.
      * @return A reference to the current BDD after the operation
      */
-    Bdd<LibraryType>& operator|=(Bdd<LibraryType> const& other);
+    BddImpl<LibraryType>& operator|=(BddImpl<LibraryType> const& other);
 
     /*!
      * Performs a logical and of the current and the given BDD.
@@ -142,7 +142,7 @@ class Bdd : public Dd<LibraryType> {
      * @param other The second BDD used for the operation.
      * @return The logical and of the operands.
      */
-    Bdd<LibraryType> operator&&(Bdd<LibraryType> const& other) const;
+    BddImpl<LibraryType> operator&&(BddImpl<LibraryType> const& other) const;
 
     /*!
      * Performs a logical and of the current and the given BDD and assigns it to the current BDD.
@@ -150,7 +150,7 @@ class Bdd : public Dd<LibraryType> {
      * @param other The second BDD used for the operation.
      * @return A reference to the current BDD after the operation
      */
-    Bdd<LibraryType>& operator&=(Bdd<LibraryType> const& other);
+    BddImpl<LibraryType>& operator&=(BddImpl<LibraryType> const& other);
 
     /*!
      * Performs a logical iff of the current and the given BDD.
@@ -158,7 +158,7 @@ class Bdd : public Dd<LibraryType> {
      * @param other The second BDD used for the operation.
      * @return The logical iff of the operands.
      */
-    Bdd<LibraryType> iff(Bdd<LibraryType> const& other) const;
+    BddImpl<LibraryType> iff(BddImpl<LibraryType> const& other) const;
 
     /*!
      * Performs a logical exclusive-or of the current and the given BDD.
@@ -166,7 +166,7 @@ class Bdd : public Dd<LibraryType> {
      * @param other The second BDD used for the operation.
      * @return The logical exclusive-or of the operands.
      */
-    Bdd<LibraryType> exclusiveOr(Bdd<LibraryType> const& other) const;
+    BddImpl<LibraryType> exclusiveOr(BddImpl<LibraryType> const& other) const;
 
     /*!
      * Performs a logical implication of the current and the given BDD.
@@ -174,28 +174,28 @@ class Bdd : public Dd<LibraryType> {
      * @param other The second BDD used for the operation.
      * @return The logical implication of the operands.
      */
-    Bdd<LibraryType> implies(Bdd<LibraryType> const& other) const;
+    BddImpl<LibraryType> implies(BddImpl<LibraryType> const& other) const;
 
     /*!
      * Logically inverts the current BDD.
      *
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> operator!() const;
+    BddImpl<LibraryType> operator!() const;
 
     /*!
      * Logically complements the current BDD.
      *
      * @return A reference to the current BDD after the operation.
      */
-    Bdd<LibraryType>& complement();
+    BddImpl<LibraryType>& complement();
 
     /*!
      * Existentially abstracts from the given meta variables.
      *
      * @param metaVariables The meta variables from which to abstract.
      */
-    Bdd<LibraryType> existsAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
+    BddImpl<LibraryType> existsAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
 
     /*!
      * Similar to <code>existsAbstract</code>, but does not abstract from the variables but rather picks a
@@ -204,14 +204,14 @@ class Bdd : public Dd<LibraryType> {
      *
      * @param metaVariables The meta variables from which to abstract.
      */
-    Bdd<LibraryType> existsAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const;
+    BddImpl<LibraryType> existsAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const;
 
     /*!
      * Universally abstracts from the given meta variables.
      *
      * @param metaVariables The meta variables from which to abstract.
      */
-    Bdd<LibraryType> universalAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
+    BddImpl<LibraryType> universalAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
 
     /*!
      * Computes the logical and of the current and the given BDD and existentially abstracts from the given set
@@ -221,7 +221,7 @@ class Bdd : public Dd<LibraryType> {
      * @param existentialVariables The variables from which to existentially abstract.
      * @return A BDD representing the result.
      */
-    Bdd<LibraryType> andExists(Bdd<LibraryType> const& other, std::set<storm::expressions::Variable> const& existentialVariables) const;
+    BddImpl<LibraryType> andExists(BddImpl<LibraryType> const& other, std::set<storm::expressions::Variable> const& existentialVariables) const;
 
     /*!
      * Computes the constraint of the current BDD with the given constraint. That is, the function value of the
@@ -231,7 +231,7 @@ class Bdd : public Dd<LibraryType> {
      * @param constraint The constraint to use for the operation.
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> constrain(Bdd<LibraryType> const& constraint) const;
+    BddImpl<LibraryType> constrain(BddImpl<LibraryType> const& constraint) const;
 
     /*!
      * Computes the restriction of the current BDD with the given constraint. That is, the function value of the
@@ -241,7 +241,7 @@ class Bdd : public Dd<LibraryType> {
      * @param constraint The constraint to use for the operation.
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> restrict(Bdd<LibraryType> const& constraint) const;
+    BddImpl<LibraryType> restrict(BddImpl<LibraryType> const& constraint) const;
 
     /*!
      * Computes the relational product of the current BDD and the given BDD representing a relation.
@@ -253,8 +253,8 @@ class Bdd : public Dd<LibraryType> {
      * @param columnMetaVariables The row meta variables used in the relation.
      * @return The relational product.
      */
-    Bdd<LibraryType> relationalProduct(Bdd<LibraryType> const& relation, std::set<storm::expressions::Variable> const& rowMetaVariables,
-                                       std::set<storm::expressions::Variable> const& columnMetaVariables) const;
+    BddImpl<LibraryType> relationalProduct(BddImpl<LibraryType> const& relation, std::set<storm::expressions::Variable> const& rowMetaVariables,
+                                           std::set<storm::expressions::Variable> const& columnMetaVariables) const;
 
     /*!
      * Computes the inverse relational product of the current BDD and the given BDD representing a relation.
@@ -266,8 +266,8 @@ class Bdd : public Dd<LibraryType> {
      * @param columnMetaVariables The row meta variables used in the relation.
      * @return The inverse relational product.
      */
-    Bdd<LibraryType> inverseRelationalProduct(Bdd<LibraryType> const& relation, std::set<storm::expressions::Variable> const& rowMetaVariables,
-                                              std::set<storm::expressions::Variable> const& columnMetaVariables) const;
+    BddImpl<LibraryType> inverseRelationalProduct(BddImpl<LibraryType> const& relation, std::set<storm::expressions::Variable> const& rowMetaVariables,
+                                                  std::set<storm::expressions::Variable> const& columnMetaVariables) const;
 
     /*!
      * Computes the inverse relational product of the current BDD and the given BDD representing a relation that
@@ -279,9 +279,9 @@ class Bdd : public Dd<LibraryType> {
      * @param columnMetaVariables The row meta variables used in the relation.
      * @return The inverse relational product.
      */
-    Bdd<LibraryType> inverseRelationalProductWithExtendedRelation(Bdd<LibraryType> const& relation,
-                                                                  std::set<storm::expressions::Variable> const& rowMetaVariables,
-                                                                  std::set<storm::expressions::Variable> const& columnMetaVariables) const;
+    BddImpl<LibraryType> inverseRelationalProductWithExtendedRelation(BddImpl<LibraryType> const& relation,
+                                                                      std::set<storm::expressions::Variable> const& rowMetaVariables,
+                                                                      std::set<storm::expressions::Variable> const& columnMetaVariables) const;
 
     /*!
      * Swaps the given pairs of meta variables in the BDD. The pairs of meta variables must be guaranteed to have
@@ -290,7 +290,7 @@ class Bdd : public Dd<LibraryType> {
      * @param metaVariablePairs A vector of meta variable pairs that are to be swapped for one another.
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> swapVariables(std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const;
+    BddImpl<LibraryType> swapVariables(std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const;
 
     /*!
      * Renames the given meta variables in the BDD. The number of the underlying DD variables of the both meta
@@ -301,7 +301,7 @@ class Bdd : public Dd<LibraryType> {
      * any of these meta variables.
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> renameVariables(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const;
+    BddImpl<LibraryType> renameVariables(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const;
 
     /*!
      * Renames the given meta variables in the BDD. The number of the underlying DD variables of the meta
@@ -314,7 +314,7 @@ class Bdd : public Dd<LibraryType> {
      * any of these meta variables.
      * @return The resulting ADD.
      */
-    Bdd<LibraryType> renameVariablesAbstract(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const;
+    BddImpl<LibraryType> renameVariablesAbstract(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const;
 
     /*!
      * Renames the given meta variables in the BDD. The number of the underlying DD variables of the meta
@@ -327,7 +327,7 @@ class Bdd : public Dd<LibraryType> {
      * any of these meta variables.
      * @return The resulting ADD.
      */
-    Bdd<LibraryType> renameVariablesConcretize(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const;
+    BddImpl<LibraryType> renameVariablesConcretize(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const;
 
     /*!
      * Retrieves whether this DD represents the constant one function.
@@ -349,12 +349,12 @@ class Bdd : public Dd<LibraryType> {
      * @return The corresponding ADD.
      */
     template<typename ValueType>
-    Add<LibraryType, ValueType> toAdd() const;
+    AddImpl<LibraryType, ValueType> toAdd() const;
 
     /*!
      * Splits the BDD along the given variables (must be at the top).
      */
-    std::vector<Bdd<LibraryType>> split(std::set<storm::expressions::Variable> const& variables) const;
+    std::vector<BddImpl<LibraryType>> split(std::set<storm::expressions::Variable> const& variables) const;
 
     /*!
      * Converts the BDD to a bit vector. The given offset-labeled DD is used to determine the correct row of
@@ -375,7 +375,7 @@ class Bdd : public Dd<LibraryType> {
     std::pair<std::vector<storm::expressions::Expression>, std::unordered_map<uint_fast64_t, storm::expressions::Variable>> toExpression(
         storm::expressions::ExpressionManager& manager) const;
 
-    virtual Bdd<LibraryType> getSupport() const override;
+    virtual BddImpl<LibraryType> getSupport() const override;
 
     virtual uint_fast64_t getNonZeroCount() const override;
 
@@ -398,7 +398,7 @@ class Bdd : public Dd<LibraryType> {
      * @param metaVariables The variables for which to create the cube.
      * @return The resulting cube.
      */
-    static Bdd<LibraryType> getCube(DdManager<LibraryType> const& manager, std::set<storm::expressions::Variable> const& metaVariables);
+    static BddImpl<LibraryType> getCube(DdManagerImpl<LibraryType> const& manager, std::set<storm::expressions::Variable> const& metaVariables);
 
     /*!
      * Creates an ODD based on the current BDD.
@@ -431,7 +431,7 @@ class Bdd : public Dd<LibraryType> {
      */
     InternalBdd<LibraryType> const& getInternalBdd() const;
 
-    friend struct std::hash<storm::dd::Bdd<LibraryType>>;
+    friend struct std::hash<storm::dd::BddImpl<LibraryType>>;
 
     template<DdType LibraryTypePrime, typename ValueType>
     friend struct FromVectorHelper;
@@ -445,8 +445,8 @@ class Bdd : public Dd<LibraryType> {
 
 namespace std {
 template<storm::dd::DdType LibraryType>
-struct hash<storm::dd::Bdd<LibraryType>> {
-    std::size_t operator()(storm::dd::Bdd<LibraryType> const& key) const {
+struct hash<storm::dd::BddImpl<LibraryType>> {
+    std::size_t operator()(storm::dd::BddImpl<LibraryType> const& key) const {
         return std::hash<storm::dd::InternalBdd<LibraryType>>().operator()(key.internalBdd);
     }
 };

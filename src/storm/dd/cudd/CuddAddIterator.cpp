@@ -2,8 +2,8 @@
 
 #include <cmath>
 
-#include "storm/dd/DdManager.h"
-#include "storm/dd/DdMetaVariable.h"
+#include "storm/dd/impl/DdManagerImpl.h"
+#include "storm/dd/impl/DdMetaVariableImpl.h"
 #include "storm/exceptions/MissingLibraryException.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/utility/constants.h"
@@ -14,7 +14,7 @@ namespace dd {
 
 #ifdef STORM_HAVE_CUDD
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>::AddIterator()
+AddIteratorImpl<DdType::CUDD, ValueType>::AddIteratorImpl()
     : ddManager(),
       generator(),
       cube(),
@@ -29,8 +29,9 @@ AddIterator<DdType::CUDD, ValueType>::AddIterator()
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>::AddIterator(DdManager<DdType::CUDD> const& ddManager, DdGen* generator, int* cube, ValueType const& value, bool isAtEnd,
-                                                  std::set<storm::expressions::Variable> const* metaVariables, bool enumerateDontCareMetaVariables)
+AddIteratorImpl<DdType::CUDD, ValueType>::AddIteratorImpl(DdManagerImpl<DdType::CUDD> const& ddManager, DdGen* generator, int* cube, ValueType const& value,
+                                                          bool isAtEnd, std::set<storm::expressions::Variable> const* metaVariables,
+                                                          bool enumerateDontCareMetaVariables)
     : ddManager(&ddManager),
       generator(generator),
       cube(cube),
@@ -50,7 +51,7 @@ AddIterator<DdType::CUDD, ValueType>::AddIterator(DdManager<DdType::CUDD> const&
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>::AddIterator(AddIterator<DdType::CUDD, ValueType>&& other)
+AddIteratorImpl<DdType::CUDD, ValueType>::AddIteratorImpl(AddIteratorImpl<DdType::CUDD, ValueType>&& other)
     : ddManager(other.ddManager),
       generator(other.generator),
       cube(other.cube),
@@ -66,7 +67,7 @@ AddIterator<DdType::CUDD, ValueType>::AddIterator(AddIterator<DdType::CUDD, Valu
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>& AddIterator<DdType::CUDD, ValueType>::operator=(AddIterator<DdType::CUDD, ValueType>&& other) {
+AddIteratorImpl<DdType::CUDD, ValueType>& AddIteratorImpl<DdType::CUDD, ValueType>::operator=(AddIteratorImpl<DdType::CUDD, ValueType>&& other) {
     if (this != &other) {
         this->ddManager = other.ddManager;
         this->generator = other.generator;
@@ -86,14 +87,14 @@ AddIterator<DdType::CUDD, ValueType>& AddIterator<DdType::CUDD, ValueType>::oper
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>::~AddIterator() {
+AddIteratorImpl<DdType::CUDD, ValueType>::~AddIteratorImpl() {
     // We free the pointers sind Cudd allocates them using malloc rather than new/delete.
     free(this->cube);
     free(this->generator);
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>& AddIterator<DdType::CUDD, ValueType>::operator++() {
+AddIteratorImpl<DdType::CUDD, ValueType>& AddIteratorImpl<DdType::CUDD, ValueType>::operator++() {
     STORM_LOG_ASSERT(!this->isAtEnd, "Illegally incrementing iterator that is already at its end.");
 
     // If there were no (relevant) don't cares or we have enumerated all combination, we need to eliminate the
@@ -116,7 +117,7 @@ AddIterator<DdType::CUDD, ValueType>& AddIterator<DdType::CUDD, ValueType>::oper
 }
 
 template<typename ValueType>
-void AddIterator<DdType::CUDD, ValueType>::treatNextInCube() {
+void AddIteratorImpl<DdType::CUDD, ValueType>::treatNextInCube() {
     // Start by increasing the counter and check which bits we need to set/unset in the new valuation.
     ++this->cubeCounter;
 
@@ -144,7 +145,7 @@ void AddIterator<DdType::CUDD, ValueType>::treatNextInCube() {
 }
 
 template<typename ValueType>
-void AddIterator<DdType::CUDD, ValueType>::treatNewCube() {
+void AddIteratorImpl<DdType::CUDD, ValueType>::treatNewCube() {
     this->relevantDontCareDdVariables.clear();
 
     // Now loop through the bits of all meta variables and check whether they need to be set, not set or are
@@ -198,7 +199,7 @@ void AddIterator<DdType::CUDD, ValueType>::treatNewCube() {
 }
 
 template<typename ValueType>
-bool AddIterator<DdType::CUDD, ValueType>::operator==(AddIterator<DdType::CUDD, ValueType> const& other) const {
+bool AddIteratorImpl<DdType::CUDD, ValueType>::operator==(AddIteratorImpl<DdType::CUDD, ValueType> const& other) const {
     if (this->isAtEnd && other.isAtEnd) {
         return true;
     } else {
@@ -210,71 +211,71 @@ bool AddIterator<DdType::CUDD, ValueType>::operator==(AddIterator<DdType::CUDD, 
 }
 
 template<typename ValueType>
-bool AddIterator<DdType::CUDD, ValueType>::operator!=(AddIterator<DdType::CUDD, ValueType> const& other) const {
+bool AddIteratorImpl<DdType::CUDD, ValueType>::operator!=(AddIteratorImpl<DdType::CUDD, ValueType> const& other) const {
     return !(*this == other);
 }
 
 template<typename ValueType>
-std::pair<storm::expressions::SimpleValuation, ValueType> AddIterator<DdType::CUDD, ValueType>::operator*() const {
+std::pair<storm::expressions::SimpleValuation, ValueType> AddIteratorImpl<DdType::CUDD, ValueType>::operator*() const {
     return std::make_pair(currentValuation, storm::utility::convertNumber<ValueType>(valueAsDouble));
 }
 
 #else
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>::AddIterator() {
+AddIteratorImpl<DdType::CUDD, ValueType>::AddIteratorImpl() {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>::AddIterator(AddIterator<DdType::CUDD, ValueType>&& other) {
+AddIteratorImpl<DdType::CUDD, ValueType>::AddIteratorImpl(AddIteratorImpl<DdType::CUDD, ValueType>&& other) {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>& AddIterator<DdType::CUDD, ValueType>::operator=(AddIterator<DdType::CUDD, ValueType>&& other) {
+AddIteratorImpl<DdType::CUDD, ValueType>& AddIteratorImpl<DdType::CUDD, ValueType>::operator=(AddIteratorImpl<DdType::CUDD, ValueType>&& other) {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>::~AddIterator() {}
+AddIteratorImpl<DdType::CUDD, ValueType>::~AddIteratorImpl() {}
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType>& AddIterator<DdType::CUDD, ValueType>::operator++() {
+AddIteratorImpl<DdType::CUDD, ValueType>& AddIteratorImpl<DdType::CUDD, ValueType>::operator++() {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");
 }
 
 template<typename ValueType>
-bool AddIterator<DdType::CUDD, ValueType>::operator==(AddIterator<DdType::CUDD, ValueType> const& other) const {
+bool AddIteratorImpl<DdType::CUDD, ValueType>::operator==(AddIteratorImpl<DdType::CUDD, ValueType> const& other) const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");
 }
 
 template<typename ValueType>
-bool AddIterator<DdType::CUDD, ValueType>::operator!=(AddIterator<DdType::CUDD, ValueType> const& other) const {
+bool AddIteratorImpl<DdType::CUDD, ValueType>::operator!=(AddIteratorImpl<DdType::CUDD, ValueType> const& other) const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");
 }
 
 template<typename ValueType>
-std::pair<storm::expressions::SimpleValuation, ValueType> AddIterator<DdType::CUDD, ValueType>::operator*() const {
+std::pair<storm::expressions::SimpleValuation, ValueType> AddIteratorImpl<DdType::CUDD, ValueType>::operator*() const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");
 }
 #endif
 
-template class AddIterator<DdType::CUDD, double>;
-template class AddIterator<DdType::CUDD, uint_fast64_t>;
+template class AddIteratorImpl<DdType::CUDD, double>;
+template class AddIteratorImpl<DdType::CUDD, uint_fast64_t>;
 
 }  // namespace dd
 }  // namespace storm

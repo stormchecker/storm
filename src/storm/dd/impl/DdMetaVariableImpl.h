@@ -2,17 +2,17 @@
 
 #include <vector>
 
-#include "storm/dd/Bdd.h"
 #include "storm/dd/DdType.h"
+#include "storm/dd/impl/BddImpl.h"
 
 namespace storm {
 namespace dd {
 
 template<DdType LibraryType>
-class DdManager;
+class DdManagerImpl;
 
 template<DdType LibraryType, typename ValueTpe>
-class Add;
+class AddImpl;
 
 // An enumeration for all legal types of meta variables.
 enum class MetaVariableType { Bool, Int, BitVector };
@@ -21,16 +21,16 @@ enum class MetaVariablePosition { Above, Below };
 
 // Declare DdMetaVariable class so we can then specialize it for the different DD types.
 template<DdType LibraryType>
-class DdMetaVariable {
+class DdMetaVariableImpl {
    public:
-    friend class DdManager<LibraryType>;
-    friend class Bdd<LibraryType>;
+    friend class DdManagerImpl<LibraryType>;
+    friend class BddImpl<LibraryType>;
 
     template<DdType LibraryTypePrime, typename ValueTypePrime>
-    friend class Add;
+    friend class AddImpl;
 
     template<DdType LibraryTypePrime, typename ValueTypePrime>
-    friend class AddIterator;
+    friend class AddIteratorImpl;
 
     /*!
      * Retrieves the name of the meta variable.
@@ -87,7 +87,7 @@ class DdMetaVariable {
      *
      * @return The cube of all variables that encode this meta variable.
      */
-    Bdd<LibraryType> const& getCube() const;
+    BddImpl<LibraryType> const& getCube() const;
 
     /*!
      * Retrieves the highest index of all DD variables belonging to this meta variable.
@@ -120,7 +120,7 @@ class DdMetaVariable {
      * @param high The highest value of the range of the variable.
      * @param ddVariables The vector of variables used to encode this variable.
      */
-    DdMetaVariable(std::string const& name, int_fast64_t low, int_fast64_t high, std::vector<Bdd<LibraryType>> const& ddVariables);
+    DdMetaVariableImpl(std::string const& name, int_fast64_t low, int_fast64_t high, std::vector<BddImpl<LibraryType>> const& ddVariables);
 
     /*!
      * Creates a boolean meta variable with the given name.
@@ -128,7 +128,7 @@ class DdMetaVariable {
      * @param name The name of the meta variable.
      * @param ddVariables The vector of variables used to encode this variable.
      */
-    DdMetaVariable(MetaVariableType const& type, std::string const& name, std::vector<Bdd<LibraryType>> const& ddVariables);
+    DdMetaVariableImpl(MetaVariableType const& type, std::string const& name, std::vector<BddImpl<LibraryType>> const& ddVariables);
 
     /*!
      * Precomputes the lowest index of any DD variable associated with this meta variable.
@@ -140,7 +140,7 @@ class DdMetaVariable {
      *
      * @return A vector of variables used to encode the meta variable.
      */
-    std::vector<Bdd<LibraryType>> const& getDdVariables() const;
+    std::vector<BddImpl<LibraryType>> const& getDdVariables() const;
 
     /*!
      * Creates the cube for this meta variable from the DD variables.
@@ -160,10 +160,10 @@ class DdMetaVariable {
     boost::optional<int_fast64_t> high;
 
     // The vector of variables that are used to encode the meta variable.
-    std::vector<Bdd<LibraryType>> ddVariables;
+    std::vector<BddImpl<LibraryType>> ddVariables;
 
     // The cube consisting of all variables that encode the meta variable.
-    Bdd<LibraryType> cube;
+    BddImpl<LibraryType> cube;
 
     // The lowest index of any DD variable of this meta variable.
     uint64_t lowestIndex;

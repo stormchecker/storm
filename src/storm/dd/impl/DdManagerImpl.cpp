@@ -1,4 +1,4 @@
-#include "storm/dd/DdManager.h"
+#include "storm/dd/impl/DdManagerImpl.h"
 
 #include <cmath>
 
@@ -14,69 +14,70 @@
 namespace storm {
 namespace dd {
 template<DdType LibraryType>
-DdManager<LibraryType>::DdManager(storm::Environment const& env)
+DdManagerImpl<LibraryType>::DdManagerImpl(storm::Environment const& env)
     : internalDdManager(env.dd().get<LibraryType>()), metaVariableMap(), manager(new storm::expressions::ExpressionManager()) {
     // Intentionally left empty.
 }
 
 template<DdType LibraryType>
-std::shared_ptr<DdManager<LibraryType>> DdManager<LibraryType>::createWithDefaultEnvironment() {
-    return std::make_shared<DdManager<LibraryType>>(storm::Environment());
+std::shared_ptr<DdManagerImpl<LibraryType>> DdManagerImpl<LibraryType>::createWithDefaultEnvironment() {
+    return std::make_shared<DdManagerImpl<LibraryType>>(storm::Environment());
 }
 
 template<DdType LibraryType>
-std::shared_ptr<DdManager<LibraryType>> DdManager<LibraryType>::asSharedPointer() {
+std::shared_ptr<DdManagerImpl<LibraryType>> DdManagerImpl<LibraryType>::asSharedPointer() {
     return this->shared_from_this();
 }
 
 template<DdType LibraryType>
-std::shared_ptr<DdManager<LibraryType> const> DdManager<LibraryType>::asSharedPointer() const {
+std::shared_ptr<DdManagerImpl<LibraryType> const> DdManagerImpl<LibraryType>::asSharedPointer() const {
     return this->shared_from_this();
 }
 
 template<DdType LibraryType>
-Bdd<LibraryType> DdManager<LibraryType>::getBddOne() const {
-    return Bdd<LibraryType>(*this, internalDdManager.getBddOne());
+BddImpl<LibraryType> DdManagerImpl<LibraryType>::getBddOne() const {
+    return BddImpl<LibraryType>(*this, internalDdManager.getBddOne());
 }
 
 template<DdType LibraryType>
 template<typename ValueType>
-Add<LibraryType, ValueType> DdManager<LibraryType>::getAddOne() const {
-    return Add<LibraryType, ValueType>(*this, internalDdManager.template getAddOne<ValueType>());
+AddImpl<LibraryType, ValueType> DdManagerImpl<LibraryType>::getAddOne() const {
+    return AddImpl<LibraryType, ValueType>(*this, internalDdManager.template getAddOne<ValueType>());
 }
 
 template<DdType LibraryType>
-Bdd<LibraryType> DdManager<LibraryType>::getBddZero() const {
-    return Bdd<LibraryType>(*this, internalDdManager.getBddZero());
-}
-
-template<DdType LibraryType>
-template<typename ValueType>
-Add<LibraryType, ValueType> DdManager<LibraryType>::getAddZero() const {
-    return Add<LibraryType, ValueType>(*this, internalDdManager.template getAddZero<ValueType>());
+BddImpl<LibraryType> DdManagerImpl<LibraryType>::getBddZero() const {
+    return BddImpl<LibraryType>(*this, internalDdManager.getBddZero());
 }
 
 template<DdType LibraryType>
 template<typename ValueType>
-Add<LibraryType, ValueType> DdManager<LibraryType>::getAddUndefined() const {
-    return Add<LibraryType, ValueType>(*this, internalDdManager.template getAddUndefined<ValueType>());
+AddImpl<LibraryType, ValueType> DdManagerImpl<LibraryType>::getAddZero() const {
+    return AddImpl<LibraryType, ValueType>(*this, internalDdManager.template getAddZero<ValueType>());
 }
 
 template<DdType LibraryType>
 template<typename ValueType>
-Add<LibraryType, ValueType> DdManager<LibraryType>::getInfinity() const {
+AddImpl<LibraryType, ValueType> DdManagerImpl<LibraryType>::getAddUndefined() const {
+    return AddImpl<LibraryType, ValueType>(*this, internalDdManager.template getAddUndefined<ValueType>());
+}
+
+template<DdType LibraryType>
+template<typename ValueType>
+AddImpl<LibraryType, ValueType> DdManagerImpl<LibraryType>::getInfinity() const {
     return getConstant(storm::utility::infinity<ValueType>());
 }
 
 template<DdType LibraryType>
 template<typename ValueType>
-Add<LibraryType, ValueType> DdManager<LibraryType>::getConstant(ValueType const& value) const {
-    return Add<LibraryType, ValueType>(*this, internalDdManager.getConstant(value));
+AddImpl<LibraryType, ValueType> DdManagerImpl<LibraryType>::getConstant(ValueType const& value) const {
+    return AddImpl<LibraryType, ValueType>(*this, internalDdManager.getConstant(value));
 }
 
 template<DdType LibraryType>
-Bdd<LibraryType> DdManager<LibraryType>::getEncoding(storm::expressions::Variable const& variable, int_fast64_t value, bool mostSignificantBitAtTop) const {
-    DdMetaVariable<LibraryType> const& metaVariable = this->getMetaVariable(variable);
+BddImpl<LibraryType> DdManagerImpl<LibraryType>::getEncoding(storm::expressions::Variable const& variable, int_fast64_t value,
+                                                             bool mostSignificantBitAtTop) const {
+    DdMetaVariableImpl<LibraryType> const& metaVariable = this->getMetaVariable(variable);
 
     STORM_LOG_THROW(metaVariable.canRepresent(value), storm::exceptions::InvalidArgumentException,
                     "Illegal value " << value << " for meta variable '" << variable.getName() << "'.");
@@ -84,9 +85,9 @@ Bdd<LibraryType> DdManager<LibraryType>::getEncoding(storm::expressions::Variabl
     // Now compute the encoding relative to the low value of the meta variable.
     value -= metaVariable.getLow();
 
-    std::vector<Bdd<LibraryType>> const& ddVariables = metaVariable.getDdVariables();
+    std::vector<BddImpl<LibraryType>> const& ddVariables = metaVariable.getDdVariables();
 
-    Bdd<LibraryType> result;
+    BddImpl<LibraryType> result;
     if (mostSignificantBitAtTop) {
         if (value & (1ull << (ddVariables.size() - 1))) {
             result = ddVariables[0];
@@ -123,17 +124,18 @@ Bdd<LibraryType> DdManager<LibraryType>::getEncoding(storm::expressions::Variabl
 }
 
 template<DdType LibraryType>
-Bdd<LibraryType> DdManager<LibraryType>::getRange(storm::expressions::Variable const& variable) const {
-    storm::dd::DdMetaVariable<LibraryType> const& metaVariable = this->getMetaVariable(variable);
+BddImpl<LibraryType> DdManagerImpl<LibraryType>::getRange(storm::expressions::Variable const& variable) const {
+    storm::dd::DdMetaVariableImpl<LibraryType> const& metaVariable = this->getMetaVariable(variable);
 
     if (metaVariable.hasHigh()) {
-        return Bdd<LibraryType>(*this,
-                                internalDdManager.getBddEncodingLessOrEqualThan(static_cast<uint64_t>(metaVariable.getHigh() - metaVariable.getLow()),
-                                                                                metaVariable.getCube().getInternalBdd(), metaVariable.getNumberOfDdVariables()),
-                                {variable});
+        return BddImpl<LibraryType>(
+            *this,
+            internalDdManager.getBddEncodingLessOrEqualThan(static_cast<uint64_t>(metaVariable.getHigh() - metaVariable.getLow()),
+                                                            metaVariable.getCube().getInternalBdd(), metaVariable.getNumberOfDdVariables()),
+            {variable});
     } else {
         // If there is no upper bound on this variable, the whole range is valid.
-        Bdd<LibraryType> result = this->getBddOne();
+        BddImpl<LibraryType> result = this->getBddOne();
         result.addMetaVariable(variable);
         return result;
     }
@@ -141,11 +143,11 @@ Bdd<LibraryType> DdManager<LibraryType>::getRange(storm::expressions::Variable c
 
 template<DdType LibraryType>
 template<typename ValueType>
-Add<LibraryType, ValueType> DdManager<LibraryType>::getIdentity(storm::expressions::Variable const& variable) const {
-    storm::dd::DdMetaVariable<LibraryType> const& metaVariable = this->getMetaVariable(variable);
+AddImpl<LibraryType, ValueType> DdManagerImpl<LibraryType>::getIdentity(storm::expressions::Variable const& variable) const {
+    storm::dd::DdMetaVariableImpl<LibraryType> const& metaVariable = this->getMetaVariable(variable);
     STORM_LOG_THROW(metaVariable.hasHigh(), storm::exceptions::InvalidOperationException, "Cannot create identity for meta variable.");
 
-    Add<LibraryType, ValueType> result = this->getAddZero<ValueType>();
+    AddImpl<LibraryType, ValueType> result = this->getAddZero<ValueType>();
     for (int_fast64_t value = metaVariable.getLow(); value <= metaVariable.getHigh(); ++value) {
         result += this->getEncoding(variable, value).template toAdd<ValueType>() * this->getConstant(storm::utility::convertNumber<ValueType>(value));
     }
@@ -153,8 +155,8 @@ Add<LibraryType, ValueType> DdManager<LibraryType>::getIdentity(storm::expressio
 }
 
 template<DdType LibraryType>
-Bdd<LibraryType> DdManager<LibraryType>::getIdentity(std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& variablePairs,
-                                                     bool restrictToFirstRange) const {
+BddImpl<LibraryType> DdManagerImpl<LibraryType>::getIdentity(
+    std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& variablePairs, bool restrictToFirstRange) const {
     auto result = this->getBddOne();
     for (auto const& pair : variablePairs) {
         result &= this->getIdentity(pair.first, pair.second, restrictToFirstRange);
@@ -163,8 +165,8 @@ Bdd<LibraryType> DdManager<LibraryType>::getIdentity(std::vector<std::pair<storm
 }
 
 template<DdType LibraryType>
-Bdd<LibraryType> DdManager<LibraryType>::getIdentity(storm::expressions::Variable const& first, storm::expressions::Variable const& second,
-                                                     bool restrictToFirstRange) const {
+BddImpl<LibraryType> DdManagerImpl<LibraryType>::getIdentity(storm::expressions::Variable const& first, storm::expressions::Variable const& second,
+                                                             bool restrictToFirstRange) const {
     auto const& firstMetaVariable = this->getMetaVariable(first);
     auto const& secondMetaVariable = this->getMetaVariable(second);
 
@@ -183,25 +185,25 @@ Bdd<LibraryType> DdManager<LibraryType>::getIdentity(storm::expressions::Variabl
 }
 
 template<DdType LibraryType>
-Bdd<LibraryType> DdManager<LibraryType>::getCube(storm::expressions::Variable const& variable) const {
+BddImpl<LibraryType> DdManagerImpl<LibraryType>::getCube(storm::expressions::Variable const& variable) const {
     // Name the set type explicitly to avoid calling this overload again.
     return getCube(std::set<storm::expressions::Variable>{variable});
 }
 
 template<DdType LibraryType>
-Bdd<LibraryType> DdManager<LibraryType>::getCube(std::set<storm::expressions::Variable> const& variables) const {
-    Bdd<LibraryType> result = this->getBddOne();
+BddImpl<LibraryType> DdManagerImpl<LibraryType>::getCube(std::set<storm::expressions::Variable> const& variables) const {
+    BddImpl<LibraryType> result = this->getBddOne();
     for (auto const& variable : variables) {
-        storm::dd::DdMetaVariable<LibraryType> const& metaVariable = this->getMetaVariable(variable);
+        storm::dd::DdMetaVariableImpl<LibraryType> const& metaVariable = this->getMetaVariable(variable);
         result &= metaVariable.getCube();
     }
     return result;
 }
 
 template<DdType LibraryType>
-std::vector<storm::expressions::Variable> DdManager<LibraryType>::cloneVariable(storm::expressions::Variable const& variable,
-                                                                                std::string const& newMetaVariableName,
-                                                                                boost::optional<uint64_t> const& numberOfLayers) {
+std::vector<storm::expressions::Variable> DdManagerImpl<LibraryType>::cloneVariable(storm::expressions::Variable const& variable,
+                                                                                    std::string const& newMetaVariableName,
+                                                                                    boost::optional<uint64_t> const& numberOfLayers) {
     std::vector<storm::expressions::Variable> newMetaVariables;
     auto const& ddMetaVariable = this->getMetaVariable(variable);
     if (ddMetaVariable.getType() == storm::dd::MetaVariableType::Bool) {
@@ -215,7 +217,7 @@ std::vector<storm::expressions::Variable> DdManager<LibraryType>::cloneVariable(
 }
 
 template<DdType LibraryType>
-std::pair<storm::expressions::Variable, storm::expressions::Variable> DdManager<LibraryType>::addMetaVariable(
+std::pair<storm::expressions::Variable, storm::expressions::Variable> DdManagerImpl<LibraryType>::addMetaVariable(
     std::string const& name, int_fast64_t low, int_fast64_t high,
     boost::optional<std::pair<MetaVariablePosition, storm::expressions::Variable>> const& position) {
     std::vector<storm::expressions::Variable> result = addMetaVariable(name, low, high, 2, position);
@@ -223,7 +225,7 @@ std::pair<storm::expressions::Variable, storm::expressions::Variable> DdManager<
 }
 
 template<DdType LibraryType>
-std::vector<storm::expressions::Variable> DdManager<LibraryType>::addMetaVariable(
+std::vector<storm::expressions::Variable> DdManagerImpl<LibraryType>::addMetaVariable(
     std::string const& name, int_fast64_t low, int_fast64_t high, uint64_t numberOfLayers,
     boost::optional<std::pair<MetaVariablePosition, storm::expressions::Variable>> const& position) {
     return this->addMetaVariableHelper(MetaVariableType::Int, name,
@@ -232,27 +234,27 @@ std::vector<storm::expressions::Variable> DdManager<LibraryType>::addMetaVariabl
 }
 
 template<DdType LibraryType>
-std::vector<storm::expressions::Variable> DdManager<LibraryType>::addBitVectorMetaVariable(
+std::vector<storm::expressions::Variable> DdManagerImpl<LibraryType>::addBitVectorMetaVariable(
     std::string const& variableName, uint64_t bits, uint64_t numberOfLayers,
     boost::optional<std::pair<MetaVariablePosition, storm::expressions::Variable>> const& position) {
     return this->addMetaVariableHelper(MetaVariableType::BitVector, variableName, bits, numberOfLayers, position);
 }
 
 template<DdType LibraryType>
-std::pair<storm::expressions::Variable, storm::expressions::Variable> DdManager<LibraryType>::addMetaVariable(
+std::pair<storm::expressions::Variable, storm::expressions::Variable> DdManagerImpl<LibraryType>::addMetaVariable(
     std::string const& name, boost::optional<std::pair<MetaVariablePosition, storm::expressions::Variable>> const& position) {
     std::vector<storm::expressions::Variable> result = this->addMetaVariableHelper(MetaVariableType::Bool, name, 1, 2, position);
     return std::make_pair(result[0], result[1]);
 }
 
 template<DdType LibraryType>
-std::vector<storm::expressions::Variable> DdManager<LibraryType>::addMetaVariable(
+std::vector<storm::expressions::Variable> DdManagerImpl<LibraryType>::addMetaVariable(
     std::string const& name, uint64_t numberOfLayers, boost::optional<std::pair<MetaVariablePosition, storm::expressions::Variable>> const& position) {
     return this->addMetaVariableHelper(MetaVariableType::Bool, name, 1, numberOfLayers, position);
 }
 
 template<DdType LibraryType>
-std::vector<storm::expressions::Variable> DdManager<LibraryType>::addMetaVariableHelper(
+std::vector<storm::expressions::Variable> DdManagerImpl<LibraryType>::addMetaVariableHelper(
     MetaVariableType const& type, std::string const& name, uint64_t numberOfDdVariables, uint64_t numberOfLayers,
     boost::optional<std::pair<MetaVariablePosition, storm::expressions::Variable>> const& position,
     boost::optional<std::pair<int_fast64_t, int_fast64_t>> const& bounds) {
@@ -271,7 +273,7 @@ std::vector<storm::expressions::Variable> DdManager<LibraryType>::addMetaVariabl
     // If a specific position was requested, we compute it now.
     boost::optional<uint_fast64_t> level;
     if (position) {
-        storm::dd::DdMetaVariable<LibraryType> beforeVariable = this->getMetaVariable(position.get().second);
+        storm::dd::DdMetaVariableImpl<LibraryType> beforeVariable = this->getMetaVariable(position.get().second);
         level = position.get().first == MetaVariablePosition::Above ? std::numeric_limits<uint_fast64_t>::max() : std::numeric_limits<uint_fast64_t>::min();
         for (auto const& ddVariable : beforeVariable.getDdVariables()) {
             level = position.get().first == MetaVariablePosition::Above ? std::min(level.get(), ddVariable.getLevel())
@@ -297,11 +299,11 @@ std::vector<storm::expressions::Variable> DdManager<LibraryType>::addMetaVariabl
         tmp1 << "'";
     }
 
-    std::vector<std::vector<Bdd<LibraryType>>> variables(numberOfLayers);
+    std::vector<std::vector<BddImpl<LibraryType>>> variables(numberOfLayers);
     for (std::size_t i = 0; i < numberOfDdVariables; ++i) {
         std::vector<InternalBdd<LibraryType>> ddVariables = internalDdManager.createDdVariables(numberOfLayers, level);
         for (uint64_t layer = 0; layer < numberOfLayers; ++layer) {
-            variables[layer].emplace_back(Bdd<LibraryType>(*this, ddVariables[layer], {result[layer]}));
+            variables[layer].emplace_back(BddImpl<LibraryType>(*this, ddVariables[layer], {result[layer]}));
         }
 
         // If we are inserting the variable at a specific level, we need to prepare the level for the next pair
@@ -314,9 +316,10 @@ std::vector<storm::expressions::Variable> DdManager<LibraryType>::addMetaVariabl
     std::stringstream tmp2;
     for (uint64_t layer = 0; layer < numberOfLayers; ++layer) {
         if (bounds) {
-            metaVariableMap.emplace(result[layer], DdMetaVariable<LibraryType>(name + tmp2.str(), bounds.get().first, bounds.get().second, variables[layer]));
+            metaVariableMap.emplace(result[layer],
+                                    DdMetaVariableImpl<LibraryType>(name + tmp2.str(), bounds.get().first, bounds.get().second, variables[layer]));
         } else {
-            metaVariableMap.emplace(result[layer], DdMetaVariable<LibraryType>(type, name + tmp2.str(), variables[layer]));
+            metaVariableMap.emplace(result[layer], DdMetaVariableImpl<LibraryType>(type, name + tmp2.str(), variables[layer]));
         }
         tmp2 << "'";
     }
@@ -325,7 +328,7 @@ std::vector<storm::expressions::Variable> DdManager<LibraryType>::addMetaVariabl
 }
 
 template<DdType LibraryType>
-DdMetaVariable<LibraryType> const& DdManager<LibraryType>::getMetaVariable(storm::expressions::Variable const& variable) const {
+DdMetaVariableImpl<LibraryType> const& DdManagerImpl<LibraryType>::getMetaVariable(storm::expressions::Variable const& variable) const {
     auto const& variablePair = metaVariableMap.find(variable);
 
     // Check whether the meta variable exists.
@@ -336,7 +339,7 @@ DdMetaVariable<LibraryType> const& DdManager<LibraryType>::getMetaVariable(storm
 }
 
 template<DdType LibraryType>
-std::set<std::string> DdManager<LibraryType>::getAllMetaVariableNames() const {
+std::set<std::string> DdManagerImpl<LibraryType>::getAllMetaVariableNames() const {
     std::set<std::string> result;
     for (auto const& variablePair : metaVariableMap) {
         result.insert(variablePair.first.getName());
@@ -345,17 +348,17 @@ std::set<std::string> DdManager<LibraryType>::getAllMetaVariableNames() const {
 }
 
 template<DdType LibraryType>
-std::size_t DdManager<LibraryType>::getNumberOfMetaVariables() const {
+std::size_t DdManagerImpl<LibraryType>::getNumberOfMetaVariables() const {
     return this->metaVariableMap.size();
 }
 
 template<DdType LibraryType>
-bool DdManager<LibraryType>::hasMetaVariable(std::string const& metaVariableName) const {
+bool DdManagerImpl<LibraryType>::hasMetaVariable(std::string const& metaVariableName) const {
     return manager->hasVariable(metaVariableName);
 }
 
 template<DdType LibraryType>
-storm::expressions::Variable DdManager<LibraryType>::getMetaVariable(std::string const& metaVariableName) const {
+storm::expressions::Variable DdManagerImpl<LibraryType>::getMetaVariable(std::string const& metaVariableName) const {
     // Check whether the meta variable exists.
     STORM_LOG_THROW(hasMetaVariable(metaVariableName), storm::exceptions::InvalidArgumentException, "Unknown meta variable name '" << metaVariableName << "'.");
 
@@ -363,26 +366,26 @@ storm::expressions::Variable DdManager<LibraryType>::getMetaVariable(std::string
 }
 
 template<DdType LibraryType>
-bool DdManager<LibraryType>::supportsOrderedInsertion() const {
+bool DdManagerImpl<LibraryType>::supportsOrderedInsertion() const {
     return internalDdManager.supportsOrderedInsertion();
 }
 
 template<DdType LibraryType>
-storm::expressions::ExpressionManager const& DdManager<LibraryType>::getExpressionManager() const {
+storm::expressions::ExpressionManager const& DdManagerImpl<LibraryType>::getExpressionManager() const {
     return *manager;
 }
 
 template<DdType LibraryType>
-storm::expressions::ExpressionManager& DdManager<LibraryType>::getExpressionManager() {
+storm::expressions::ExpressionManager& DdManagerImpl<LibraryType>::getExpressionManager() {
     return *manager;
 }
 
 template<DdType LibraryType>
-std::vector<std::string> DdManager<LibraryType>::getDdVariableNames() const {
+std::vector<std::string> DdManagerImpl<LibraryType>::getDdVariableNames() const {
     // First, we initialize a list DD variables and their names.
     std::vector<std::pair<uint_fast64_t, std::string>> variablePairs;
     for (auto const& variablePair : this->metaVariableMap) {
-        DdMetaVariable<LibraryType> const& metaVariable = variablePair.second;
+        DdMetaVariableImpl<LibraryType> const& metaVariable = variablePair.second;
         // If the meta variable is of type bool, we don't need to suffix it with the bit number.
         if (metaVariable.getType() == MetaVariableType::Bool) {
             variablePairs.emplace_back(metaVariable.getDdVariables().front().getIndex(), variablePair.first.getName());
@@ -409,11 +412,11 @@ std::vector<std::string> DdManager<LibraryType>::getDdVariableNames() const {
 }
 
 template<DdType LibraryType>
-std::vector<storm::expressions::Variable> DdManager<LibraryType>::getDdVariables() const {
+std::vector<storm::expressions::Variable> DdManagerImpl<LibraryType>::getDdVariables() const {
     // First, we initialize a list DD variables and their names.
     std::vector<std::pair<uint_fast64_t, storm::expressions::Variable>> variablePairs;
     for (auto const& variablePair : this->metaVariableMap) {
-        DdMetaVariable<LibraryType> const& metaVariable = variablePair.second;
+        DdMetaVariableImpl<LibraryType> const& metaVariable = variablePair.second;
         // If the meta variable is of type bool, we don't need to suffix it with the bit number.
         if (metaVariable.getType() == MetaVariableType::Bool) {
             variablePairs.emplace_back(metaVariable.getDdVariables().front().getIndex(), variablePair.first);
@@ -441,22 +444,22 @@ std::vector<storm::expressions::Variable> DdManager<LibraryType>::getDdVariables
 }
 
 template<DdType LibraryType>
-void DdManager<LibraryType>::allowDynamicReordering(bool value) {
+void DdManagerImpl<LibraryType>::allowDynamicReordering(bool value) {
     internalDdManager.allowDynamicReordering(value);
 }
 
 template<DdType LibraryType>
-bool DdManager<LibraryType>::isDynamicReorderingAllowed() const {
+bool DdManagerImpl<LibraryType>::isDynamicReorderingAllowed() const {
     return internalDdManager.isDynamicReorderingAllowed();
 }
 
 template<DdType LibraryType>
-void DdManager<LibraryType>::triggerReordering() {
+void DdManagerImpl<LibraryType>::triggerReordering() {
     internalDdManager.triggerReordering();
 }
 
 template<DdType LibraryType>
-std::set<storm::expressions::Variable> DdManager<LibraryType>::getAllMetaVariables() const {
+std::set<storm::expressions::Variable> DdManagerImpl<LibraryType>::getAllMetaVariables() const {
     std::set<storm::expressions::Variable> result;
     for (auto const& variable : this->metaVariableMap) {
         result.insert(variable.first);
@@ -465,12 +468,12 @@ std::set<storm::expressions::Variable> DdManager<LibraryType>::getAllMetaVariabl
 }
 
 template<DdType LibraryType>
-std::vector<uint_fast64_t> DdManager<LibraryType>::getSortedVariableIndices() const {
+std::vector<uint_fast64_t> DdManagerImpl<LibraryType>::getSortedVariableIndices() const {
     return this->getSortedVariableIndices(this->getAllMetaVariables());
 }
 
 template<DdType LibraryType>
-std::vector<uint_fast64_t> DdManager<LibraryType>::getSortedVariableIndices(std::set<storm::expressions::Variable> const& metaVariables) const {
+std::vector<uint_fast64_t> DdManagerImpl<LibraryType>::getSortedVariableIndices(std::set<storm::expressions::Variable> const& metaVariables) const {
     std::vector<uint_fast64_t> ddVariableIndices;
     for (auto const& metaVariable : metaVariables) {
         for (auto const& ddVariable : metaVariableMap.at(metaVariable).getDdVariables()) {
@@ -484,80 +487,80 @@ std::vector<uint_fast64_t> DdManager<LibraryType>::getSortedVariableIndices(std:
 }
 
 template<DdType LibraryType>
-InternalDdManager<LibraryType>& DdManager<LibraryType>::getInternalDdManager() {
+InternalDdManager<LibraryType>& DdManagerImpl<LibraryType>::getInternalDdManager() {
     return internalDdManager;
 }
 
 template<DdType LibraryType>
-InternalDdManager<LibraryType> const& DdManager<LibraryType>::getInternalDdManager() const {
+InternalDdManager<LibraryType> const& DdManagerImpl<LibraryType>::getInternalDdManager() const {
     return internalDdManager;
 }
 
 template<DdType LibraryType>
-InternalDdManager<LibraryType>* DdManager<LibraryType>::getInternalDdManagerPointer() {
+InternalDdManager<LibraryType>* DdManagerImpl<LibraryType>::getInternalDdManagerPointer() {
     return &internalDdManager;
 }
 
 template<DdType LibraryType>
-InternalDdManager<LibraryType> const* DdManager<LibraryType>::getInternalDdManagerPointer() const {
+InternalDdManager<LibraryType> const* DdManagerImpl<LibraryType>::getInternalDdManagerPointer() const {
     return &internalDdManager;
 }
 
 template<DdType LibraryType>
-void DdManager<LibraryType>::debugCheck() const {
+void DdManagerImpl<LibraryType>::debugCheck() const {
     internalDdManager.debugCheck();
 }
 
 template<DdType LibraryType>
-void DdManager<LibraryType>::execute(std::function<void()> const& f) const {
+void DdManagerImpl<LibraryType>::execute(std::function<void()> const& f) const {
     internalDdManager.execute(f);
 }
 
-template class DdManager<DdType::CUDD>;
+template class DdManagerImpl<DdType::CUDD>;
 
-template Add<DdType::CUDD, double> DdManager<DdType::CUDD>::getAddZero() const;
-template Add<DdType::CUDD, uint_fast64_t> DdManager<DdType::CUDD>::getAddZero() const;
+template AddImpl<DdType::CUDD, double> DdManagerImpl<DdType::CUDD>::getAddZero() const;
+template AddImpl<DdType::CUDD, uint_fast64_t> DdManagerImpl<DdType::CUDD>::getAddZero() const;
 
-template Add<DdType::CUDD, double> DdManager<DdType::CUDD>::getAddOne() const;
-template Add<DdType::CUDD, uint_fast64_t> DdManager<DdType::CUDD>::getAddOne() const;
+template AddImpl<DdType::CUDD, double> DdManagerImpl<DdType::CUDD>::getAddOne() const;
+template AddImpl<DdType::CUDD, uint_fast64_t> DdManagerImpl<DdType::CUDD>::getAddOne() const;
 
-template Add<DdType::CUDD, double> DdManager<DdType::CUDD>::getInfinity<double>() const;
+template AddImpl<DdType::CUDD, double> DdManagerImpl<DdType::CUDD>::getInfinity<double>() const;
 
-template Add<DdType::CUDD, double> DdManager<DdType::CUDD>::getConstant(double const& value) const;
-template Add<DdType::CUDD, uint_fast64_t> DdManager<DdType::CUDD>::getConstant(uint_fast64_t const& value) const;
+template AddImpl<DdType::CUDD, double> DdManagerImpl<DdType::CUDD>::getConstant(double const& value) const;
+template AddImpl<DdType::CUDD, uint_fast64_t> DdManagerImpl<DdType::CUDD>::getConstant(uint_fast64_t const& value) const;
 
-template Add<DdType::CUDD, double> DdManager<DdType::CUDD>::getIdentity(storm::expressions::Variable const& variable) const;
-template Add<DdType::CUDD, uint_fast64_t> DdManager<DdType::CUDD>::getIdentity(storm::expressions::Variable const& variable) const;
+template AddImpl<DdType::CUDD, double> DdManagerImpl<DdType::CUDD>::getIdentity(storm::expressions::Variable const& variable) const;
+template AddImpl<DdType::CUDD, uint_fast64_t> DdManagerImpl<DdType::CUDD>::getIdentity(storm::expressions::Variable const& variable) const;
 
-template class DdManager<DdType::Sylvan>;
+template class DdManagerImpl<DdType::Sylvan>;
 
-template Add<DdType::Sylvan, double> DdManager<DdType::Sylvan>::getAddZero() const;
-template Add<DdType::Sylvan, uint_fast64_t> DdManager<DdType::Sylvan>::getAddZero() const;
-template Add<DdType::Sylvan, storm::RationalNumber> DdManager<DdType::Sylvan>::getAddZero() const;
-template Add<DdType::Sylvan, storm::RationalFunction> DdManager<DdType::Sylvan>::getAddZero() const;
+template AddImpl<DdType::Sylvan, double> DdManagerImpl<DdType::Sylvan>::getAddZero() const;
+template AddImpl<DdType::Sylvan, uint_fast64_t> DdManagerImpl<DdType::Sylvan>::getAddZero() const;
+template AddImpl<DdType::Sylvan, storm::RationalNumber> DdManagerImpl<DdType::Sylvan>::getAddZero() const;
+template AddImpl<DdType::Sylvan, storm::RationalFunction> DdManagerImpl<DdType::Sylvan>::getAddZero() const;
 
-template Add<DdType::Sylvan, double> DdManager<DdType::Sylvan>::getAddUndefined() const;
-template Add<DdType::Sylvan, uint_fast64_t> DdManager<DdType::Sylvan>::getAddUndefined() const;
-template Add<DdType::Sylvan, storm::RationalNumber> DdManager<DdType::Sylvan>::getAddUndefined() const;
-template Add<DdType::Sylvan, storm::RationalFunction> DdManager<DdType::Sylvan>::getAddUndefined() const;
+template AddImpl<DdType::Sylvan, double> DdManagerImpl<DdType::Sylvan>::getAddUndefined() const;
+template AddImpl<DdType::Sylvan, uint_fast64_t> DdManagerImpl<DdType::Sylvan>::getAddUndefined() const;
+template AddImpl<DdType::Sylvan, storm::RationalNumber> DdManagerImpl<DdType::Sylvan>::getAddUndefined() const;
+template AddImpl<DdType::Sylvan, storm::RationalFunction> DdManagerImpl<DdType::Sylvan>::getAddUndefined() const;
 
-template Add<DdType::Sylvan, double> DdManager<DdType::Sylvan>::getAddOne() const;
-template Add<DdType::Sylvan, uint_fast64_t> DdManager<DdType::Sylvan>::getAddOne() const;
-template Add<DdType::Sylvan, storm::RationalNumber> DdManager<DdType::Sylvan>::getAddOne() const;
-template Add<DdType::Sylvan, storm::RationalFunction> DdManager<DdType::Sylvan>::getAddOne() const;
+template AddImpl<DdType::Sylvan, double> DdManagerImpl<DdType::Sylvan>::getAddOne() const;
+template AddImpl<DdType::Sylvan, uint_fast64_t> DdManagerImpl<DdType::Sylvan>::getAddOne() const;
+template AddImpl<DdType::Sylvan, storm::RationalNumber> DdManagerImpl<DdType::Sylvan>::getAddOne() const;
+template AddImpl<DdType::Sylvan, storm::RationalFunction> DdManagerImpl<DdType::Sylvan>::getAddOne() const;
 
-template Add<DdType::Sylvan, double> DdManager<DdType::Sylvan>::getInfinity<double>() const;
-template Add<DdType::Sylvan, storm::RationalNumber> DdManager<DdType::Sylvan>::getInfinity<storm::RationalNumber>() const;
-template Add<DdType::Sylvan, storm::RationalFunction> DdManager<DdType::Sylvan>::getInfinity<storm::RationalFunction>() const;
+template AddImpl<DdType::Sylvan, double> DdManagerImpl<DdType::Sylvan>::getInfinity<double>() const;
+template AddImpl<DdType::Sylvan, storm::RationalNumber> DdManagerImpl<DdType::Sylvan>::getInfinity<storm::RationalNumber>() const;
+template AddImpl<DdType::Sylvan, storm::RationalFunction> DdManagerImpl<DdType::Sylvan>::getInfinity<storm::RationalFunction>() const;
 
-template Add<DdType::Sylvan, double> DdManager<DdType::Sylvan>::getConstant(double const& value) const;
-template Add<DdType::Sylvan, uint_fast64_t> DdManager<DdType::Sylvan>::getConstant(uint_fast64_t const& value) const;
-template Add<DdType::Sylvan, storm::RationalNumber> DdManager<DdType::Sylvan>::getConstant(storm::RationalNumber const& value) const;
-template Add<DdType::Sylvan, storm::RationalFunction> DdManager<DdType::Sylvan>::getConstant(storm::RationalFunction const& value) const;
+template AddImpl<DdType::Sylvan, double> DdManagerImpl<DdType::Sylvan>::getConstant(double const& value) const;
+template AddImpl<DdType::Sylvan, uint_fast64_t> DdManagerImpl<DdType::Sylvan>::getConstant(uint_fast64_t const& value) const;
+template AddImpl<DdType::Sylvan, storm::RationalNumber> DdManagerImpl<DdType::Sylvan>::getConstant(storm::RationalNumber const& value) const;
+template AddImpl<DdType::Sylvan, storm::RationalFunction> DdManagerImpl<DdType::Sylvan>::getConstant(storm::RationalFunction const& value) const;
 
-template Add<DdType::Sylvan, double> DdManager<DdType::Sylvan>::getIdentity(storm::expressions::Variable const& variable) const;
-template Add<DdType::Sylvan, uint_fast64_t> DdManager<DdType::Sylvan>::getIdentity(storm::expressions::Variable const& variable) const;
-template Add<DdType::Sylvan, storm::RationalNumber> DdManager<DdType::Sylvan>::getIdentity(storm::expressions::Variable const& variable) const;
-template Add<DdType::Sylvan, storm::RationalFunction> DdManager<DdType::Sylvan>::getIdentity(storm::expressions::Variable const& variable) const;
+template AddImpl<DdType::Sylvan, double> DdManagerImpl<DdType::Sylvan>::getIdentity(storm::expressions::Variable const& variable) const;
+template AddImpl<DdType::Sylvan, uint_fast64_t> DdManagerImpl<DdType::Sylvan>::getIdentity(storm::expressions::Variable const& variable) const;
+template AddImpl<DdType::Sylvan, storm::RationalNumber> DdManagerImpl<DdType::Sylvan>::getIdentity(storm::expressions::Variable const& variable) const;
+template AddImpl<DdType::Sylvan, storm::RationalFunction> DdManagerImpl<DdType::Sylvan>::getIdentity(storm::expressions::Variable const& variable) const;
 }  // namespace dd
 }  // namespace storm
