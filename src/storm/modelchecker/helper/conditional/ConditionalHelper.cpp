@@ -1434,13 +1434,13 @@ std::unique_ptr<CheckResult> computeConditionalProbabilities(Environment const& 
 
         for (uint64_t state = 0; state < transitionMatrix.getRowGroupCount(); ++state) {
             // set choices for memory 0
-            if (conditionStates.get(state)) {
+            if (normalFormData.conditionStates.get(state)) {
                 if (normalFormData.schedulerChoicesForReachingTargetStates->isChoiceSelected(state)) {
                     finalScheduler->setChoice(normalFormData.schedulerChoicesForReachingTargetStates->getChoice(state), state, 0);
                 } else {
                     finalScheduler->setChoice(0, state, 0);  // arbitrary choice if no choice was recorded.
                 }
-            } else if (targetStates.get(state)) {
+            } else if (normalFormData.targetStates.get(state)) {
                 if (normalFormData.schedulerChoicesForReachingConditionStates->isChoiceSelected(state)) {
                     finalScheduler->setChoice(normalFormData.schedulerChoicesForReachingConditionStates->getChoice(state), state, 0);
                 } else {
