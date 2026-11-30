@@ -295,7 +295,11 @@ class InternalSparseQuotientExtractorBase {
         // Create ODDs.
         this->odd = representatives.createOdd();
         if (this->isNondeterministic) {
-            this->nondeterminismOdd = (model.getQualitativeTransitionMatrix().existsAbstract(model.getColumnVariables()) && this->representatives).createOdd();
+            // The rows of a nondeterministic quotient are the state-action pairs that actually have a transition.
+            // This BDD has to be kept around: it defines the layout of nondeterminismOdd, so any traversal that
+            // assigns offsets of that ODD has to follow exactly this BDD and not the (coarser) state representatives.
+            this->nondeterminismRepresentatives = model.getQualitativeTransitionMatrix().existsAbstract(model.getColumnVariables()) && this->representatives;
+            this->nondeterminismOdd = this->nondeterminismRepresentatives.createOdd();
         }
 
         STORM_LOG_TRACE("Partition has " << partitionBdd.existsAbstract(model.getRowVariables()).getNonZeroCount() << " states in " << this->numberOfBlocks
@@ -309,7 +313,7 @@ class InternalSparseQuotientExtractorBase {
     }
 
     std::vector<ExportValueType> extractStateVector(storm::dd::Add<DdType, ValueType> const& vector) {
-        return extractVectorInternal(vector, this->rowVariablesCube, this->odd);
+        return extractVectorInternal(vector, this->representatives, this->rowVariablesCube, this->odd);
     }
 
     std::vector<ExportValueType> extractStateActionVector(storm::dd::Add<DdType, ValueType> const& vector) {
@@ -317,7 +321,8 @@ class InternalSparseQuotientExtractorBase {
             return extractStateVector(vector);
         } else {
             STORM_LOG_ASSERT(!this->rowPermutation.empty(), "Expected proper row permutation.");
-            std::vector<ExportValueType> valueVector = extractVectorInternal(vector, this->allSourceVariablesCube, this->nondeterminismOdd);
+            std::vector<ExportValueType> valueVector =
+                extractVectorInternal(vector, this->nondeterminismRepresentatives, this->allSourceVariablesCube, this->nondeterminismOdd);
 
             // Reorder the values according to the known row permutation.
             std::vector<ExportValueType> reorderedValues(valueVector.size());
@@ -341,8 +346,14 @@ class InternalSparseQuotientExtractorBase {
    protected:
     virtual storm::storage::SparseMatrix<ExportValueType> extractMatrixInternal(storm::dd::Add<DdType, ValueType> const& matrix) = 0;
 
-    virtual std::vector<ExportValueType> extractVectorInternal(storm::dd::Add<DdType, ValueType> const& vector, storm::dd::Bdd<DdType> const& variablesCube,
-                                                               storm::dd::Odd const& odd) = 0;
+    /*!
+     * Extracts the values of the given vector into a dense vector laid out according to the given ODD.
+     * @param representatives The BDD the given ODD was created from. The traversal follows this BDD, so passing a
+     *                        different one would assign offsets that the ODD does not have.
+     */
+    virtual std::vector<ExportValueType> extractVectorInternal(storm::dd::Add<DdType, ValueType> const& vector,
+                                                               storm::dd::Bdd<DdType> const& representatives,
+                                                               storm::dd::Bdd<DdType> const& variablesCube, storm::dd::Odd const& odd) = 0;
 
     storm::storage::SparseMatrix<ExportValueType> createMatrixFromEntries() {
         for (auto& row : matrixEntries) {
@@ -432,6 +443,7 @@ class InternalSparseQuotientExtractorBase {
     storm::expressions::Variable blockVariable;
     storm::dd::Bdd<DdType> representatives;
     storm::dd::Odd odd;
+    storm::dd::Bdd<DdType> nondeterminismRepresentatives;
     storm::dd::Odd nondeterminismOdd;
 
     // A flag that stores whether the underlying storage for matrix entries has been created.
@@ -487,10 +499,11 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::CUDD, ValueType> : publ
     }
 
     virtual std::vector<ValueType> extractVectorInternal(storm::dd::Add<storm::dd::DdType::CUDD, ValueType> const& vector,
+                                                         storm::dd::Bdd<storm::dd::DdType::CUDD> const& representatives,
                                                          storm::dd::Bdd<storm::dd::DdType::CUDD> const& variablesCube, storm::dd::Odd const& odd) override {
 #ifdef STORM_HAVE_CUDD
         std::vector<ValueType> result(odd.getTotalOffset());
-        extractVectorRec(vector.getInternalAdd().getCuddDdNode(), this->representatives.getInternalBdd().getCuddDdNode(),
+        extractVectorRec(vector.getInternalAdd().getCuddDdNode(), representatives.getInternalBdd().getCuddDdNode(),
                          variablesCube.getInternalBdd().getCuddDdNode(), odd, 0, result);
         return result;
 #else
@@ -755,11 +768,12 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::Sylvan, ValueType, Expo
     }
 
     virtual std::vector<ExportValueType> extractVectorInternal(storm::dd::Add<storm::dd::DdType::Sylvan, ValueType> const& vector,
+                                                               storm::dd::Bdd<storm::dd::DdType::Sylvan> const& representatives,
                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& variablesCube,
                                                                storm::dd::Odd const& odd) override {
 #ifdef STORM_HAVE_SYLVAN
         std::vector<ExportValueType> result(odd.getTotalOffset());
-        extractVectorRec(vector.getInternalAdd().getSylvanMtbdd().GetMTBDD(), this->representatives.getInternalBdd().getSylvanBdd().GetBDD(),
+        extractVectorRec(vector.getInternalAdd().getSylvanMtbdd().GetMTBDD(), representatives.getInternalBdd().getSylvanBdd().GetBDD(),
                          variablesCube.getInternalBdd().getSylvanBdd().GetBDD(), odd, 0, result);
         return result;
 #else
