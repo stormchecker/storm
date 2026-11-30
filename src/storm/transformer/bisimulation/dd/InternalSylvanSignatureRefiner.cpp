@@ -23,7 +23,11 @@ namespace bisimulation {
 #pragma clang diagnostic ignored "-Wused-but-marked-unused"
 #pragma clang diagnostic ignored "-Wzero-as-null-pointer-constant"
 
+// Marks an empty slot of the hash table.
 static const uint64_t NO_ELEMENT_MARKER = -1ull;
+// Replaces the empty signature (sylvan_false == 0), as 0 marks an unclaimed entry of the signatures vector. It must differ from all other markers and is
+// never a valid BDD.
+static const uint64_t EMPTY_SIGNATURE_MARKER = NO_ELEMENT_MARKER - 1;
 
 InternalSylvanSignatureRefinerBase::InternalSylvanSignatureRefinerBase(storm::dd::DdManager<storm::dd::DdType::Sylvan> const& manager,
                                                                        storm::expressions::Variable const& blockVariable,
@@ -266,9 +270,8 @@ TASK_3(BDD, sylvan_assign_block, BDD, sig, BDD, previous_block, InternalSylvanSi
     sylvan_gc_test();
 
     if (sig == sylvan_false) {
-        // slightly different handling because sylvan_false == 0, which marks an unclaimed entry of refiner->signatures. The replacement must also differ
-        // from NO_ELEMENT_MARKER, which marks an empty slot of the hash table.
-        sig = NO_ELEMENT_MARKER - 1;
+        // slightly different handling because sylvan_false == 0, which marks an unclaimed entry of refiner->signatures.
+        sig = EMPTY_SIGNATURE_MARKER;
     }
 
     if (refiner->options.reuseBlockNumbers) {
