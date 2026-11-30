@@ -141,14 +141,20 @@ VOID_TASK_3(sylvan_rehash, size_t, first, size_t, count, InternalSylvanSignature
         uint64_t b = old_ptr[1];
         uint64_t c = old_ptr[2];
 
+        if (a == NO_ELEMENT_MARKER) {
+            // Empty slot, nothing to rehash.
+            first++;
+            continue;
+        }
+
         uint64_t hash = sylvan_hash(a, b);
         uint64_t pos = hash % refiner->currentCapacity;
 
         volatile uint64_t* ptr = nullptr;
         for (;;) {
             ptr = refiner->table.data() + pos * 3;
-            if (*ptr == 0) {
-                if (cas(ptr, 0, a)) {
+            if (*ptr == NO_ELEMENT_MARKER) {
+                if (cas(ptr, NO_ELEMENT_MARKER, a)) {
                     ptr[1] = b;
                     ptr[2] = c;
                     break;
@@ -260,8 +266,9 @@ TASK_3(BDD, sylvan_assign_block, BDD, sig, BDD, previous_block, InternalSylvanSi
     sylvan_gc_test();
 
     if (sig == sylvan_false) {
-        // slightly different handling because sylvan_false == 0
-        sig = (uint64_t)-1;
+        // slightly different handling because sylvan_false == 0, which marks an unclaimed entry of refiner->signatures. The replacement must also differ
+        // from NO_ELEMENT_MARKER, which marks an empty slot of the hash table.
+        sig = NO_ELEMENT_MARKER - 1;
     }
 
     if (refiner->options.reuseBlockNumbers) {
