@@ -11,10 +11,12 @@
 #include "storm/exceptions/WrongFormatException.h"
 #include "storm/languages/SymbolicModelDescription.h"
 #include "storm/languages/jani/Compositions.h"
+#include "storm/models/sparse/Mdp.h"
 #include "storm/models/symbolic/Ctmc.h"
 #include "storm/models/symbolic/Dtmc.h"
 #include "storm/models/symbolic/Mdp.h"
 #include "storm/models/symbolic/StandardRewardModel.h"
+#include "storm/transformer/SymbolicToSparseTransformer.h"
 
 namespace {
 
@@ -196,6 +198,41 @@ TYPED_TEST(DdJaniModelBuilderTest, Mdp) {
     EXPECT_EQ(5ul, mdp->getNumberOfStates());
     EXPECT_EQ(24ul, mdp->getNumberOfTransitions());
     EXPECT_EQ(12ul, mdp->getNumberOfChoices());
+}
+
+TYPED_TEST(DdJaniModelBuilderTest, StateActionRewardsOfSynchronizingActions) {
+    // Regression test: the reward of the synchronizing action 'tick' is assigned by an automaton that has no nondeterminism of its own, so the reward
+    // must not be nonzero for nondeterminism encodings of the other automata that are not choices of the model.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    storm::languages::SymbolicModelDescription modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/eajs.prism");
+    storm::jani::Model janiModel = modelDescription.toJani(true).preprocess("energy_capacity=11").asJaniModel();
+    janiModel.substituteFunctions();
+
+    storm::builder::DdJaniModelBuilder<DdType, double> builder;
+    std::shared_ptr<storm::models::symbolic::Model<DdType>> model =
+        builder.build(env, janiModel, typename storm::builder::DdJaniModelBuilder<DdType, double>::Options(false, true));
+    ASSERT_TRUE(model->getType() == storm::models::ModelType::Mdp);
+    std::shared_ptr<storm::models::symbolic::Mdp<DdType>> mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+
+    ASSERT_TRUE(mdp->hasRewardModel("utilityLocal"));
+    ASSERT_TRUE(mdp->getRewardModel("utilityLocal").hasStateActionRewards());
+    storm::dd::Bdd<DdType> choices = mdp->getQualitativeTransitionMatrix().existsAbstract(mdp->getColumnVariables());
+    storm::dd::Bdd<DdType> rewardChoices = mdp->getRewardModel("utilityLocal").getStateActionRewardVector().notZero();
+    EXPECT_FALSE(rewardChoices.isZero());
+    EXPECT_TRUE((rewardChoices && !choices).isZero());
+
+    // The translation to a sparse model must not introduce choices without transitions.
+    std::shared_ptr<storm::models::sparse::Mdp<double>> sparseMdp = storm::transformer::SymbolicMdpToSparseMdpTransformer<DdType, double>::translate(*mdp);
+    EXPECT_EQ(mdp->getNumberOfStates(), sparseMdp->getNumberOfStates());
+    EXPECT_EQ(mdp->getNumberOfChoices(), sparseMdp->getNumberOfChoices());
+    uint64_t rowsWithoutTransitions = 0;
+    for (uint64_t row = 0; row < sparseMdp->getTransitionMatrix().getRowCount(); ++row) {
+        if (sparseMdp->getTransitionMatrix().getRowEntryCount(row) == 0) {
+            ++rowsWithoutTransitions;
+        }
+    }
+    EXPECT_EQ(0ul, rowsWithoutTransitions);
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, SynchronizationVectors) {

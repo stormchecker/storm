@@ -2277,6 +2277,11 @@ std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Typ
         exitRates = transitionMatrix.sumAbstract(variables.columnMetaVariables);
     }
 
+    // The transient edge assignments of an action are only restricted to the guards of the participating edges, not to the nondeterminism encodings that
+    // other automata synchronizing on the action actually use. Restrict state-action rewards to the (state, choice) pairs that have a transition, as
+    // otherwise they are nonzero for nonexisting choices.
+    storm::dd::Add<Type, ValueType> existingChoices = transitionMatrix.notZero().existsAbstract(variables.columnMetaVariables).template toAdd<ValueType>();
+
     for (auto const& variable : rewardVariables) {
         boost::optional<storm::dd::Add<Type, ValueType>> stateRewards = boost::none;
         boost::optional<storm::dd::Add<Type, ValueType>> stateActionRewards = boost::none;
@@ -2289,7 +2294,7 @@ std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Typ
 
         it = system.transientEdgeAssignments.find(variable);
         if (it != system.transientEdgeAssignments.end()) {
-            stateActionRewards = reachableStates * it->second;
+            stateActionRewards = existingChoices * it->second;
             if (exitRates) {
                 stateActionRewards.get() = stateActionRewards.get() / exitRates.get();
             }
