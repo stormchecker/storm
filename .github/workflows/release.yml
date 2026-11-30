@@ -40,7 +40,7 @@ jobs:
   deploy_docker:
     # Create Docker images for tag
     needs: check_version
-    uses: stormchecker/ci-workflows/.github/workflows/release_docker.yml@v1
+    uses: stormchecker/ci-workflows/.github/workflows/release_docker.yml@v2
     permissions:
       contents: read
       id-token: write  # to sign the provenance of the images

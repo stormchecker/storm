@@ -12,7 +12,7 @@ jobs:
   release:
     # Only allow tags and the stable/master branches
     if: github.ref_type == 'tag' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/stable'
-    uses: stormchecker/ci-workflows/.github/workflows/release_docker.yml@v1
+    uses: stormchecker/ci-workflows/.github/workflows/release_docker.yml@v2
     permissions:
       contents: read
       id-token: write  # to sign the provenance of the images
