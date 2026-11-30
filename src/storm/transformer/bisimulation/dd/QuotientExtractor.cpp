@@ -351,8 +351,7 @@ class InternalSparseQuotientExtractorBase {
      * @param representatives The BDD the given ODD was created from. The traversal follows this BDD, so passing a
      *                        different one would assign offsets that the ODD does not have.
      */
-    virtual std::vector<ExportValueType> extractVectorInternal(storm::dd::Add<DdType, ValueType> const& vector,
-                                                               storm::dd::Bdd<DdType> const& representatives,
+    virtual std::vector<ExportValueType> extractVectorInternal(storm::dd::Add<DdType, ValueType> const& vector, storm::dd::Bdd<DdType> const& representatives,
                                                                storm::dd::Bdd<DdType> const& variablesCube, storm::dd::Odd const& odd) = 0;
 
     storm::storage::SparseMatrix<ExportValueType> createMatrixFromEntries() {
