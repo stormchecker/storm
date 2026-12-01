@@ -2,15 +2,20 @@
 #include "storm/environment/Environment.h"
 #include "test/storm_gtest.h"
 
+#include "storm-parsers/api/properties.h"
 #include "storm-parsers/parser/FormulaParser.h"
 #include "storm-parsers/parser/PrismParser.h"
 #include "storm/api/builder.h"
 #include "storm/builder/DdPrismModelBuilder.h"
 #include "storm/languages/SymbolicModelDescription.h"
+#include "storm/languages/jani/Model.h"
 #include "storm/modelchecker/csl/HybridMarkovAutomatonCslModelChecker.h"
+#include "storm/modelchecker/prctl/SparseMdpPrctlModelChecker.h"
 #include "storm/modelchecker/prctl/SymbolicDtmcPrctlModelChecker.h"
 #include "storm/modelchecker/prctl/SymbolicMdpPrctlModelChecker.h"
 #include "storm/modelchecker/results/CheckResult.h"
+#include "storm/modelchecker/results/ExplicitQualitativeCheckResult.h"
+#include "storm/modelchecker/results/ExplicitQuantitativeCheckResult.h"
 #include "storm/modelchecker/results/QuantitativeCheckResult.h"
 #include "storm/modelchecker/results/SymbolicQualitativeCheckResult.h"
 #include "storm/models/sparse/Mdp.h"
@@ -293,6 +298,40 @@ TYPED_TEST(SymbolicModelBisimulationDecomposition, AsynchronousLeader) {
         EXPECT_EQ(storm::models::ModelType::Mdp, quotient->getType());
         EXPECT_TRUE(quotient->isSymbolicModel());
         EXPECT_EQ(2152ul, (quotient->as<storm::models::symbolic::Mdp<DdType, double>>()->getNumberOfChoices()));
+    });
+}
+
+TYPED_TEST(SymbolicModelBisimulationDecomposition, SparseQuotientStateActionRewards) {
+    // Regression test for the extraction of state-action rewards into a sparse quotient.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::languages::SymbolicModelDescription smd = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/eajs.prism");
+
+    // The reward is attached to a synchronizing action, which only the jani builder encodes in a
+    // way that puts a non-zero reward on state-action pairs without a transition.
+    smd = smd.toJani(true).preprocess("energy_capacity=11");
+    auto properties = storm::api::parsePropertiesForSymbolicModelDescription("R{\"utilityLocal\"}max=? [F (battery_load=0)]", smd);
+    ASSERT_EQ(1ul, properties.size());
+    storm::jani::Model janiModel = smd.asJaniModel();
+    janiModel.substituteFunctions(properties);
+    smd = storm::languages::SymbolicModelDescription(janiModel);
+
+    std::vector<std::shared_ptr<storm::logic::Formula const>> formulas = {properties.front().getRawFormula()};
+    std::shared_ptr<storm::models::symbolic::Model<DdType, double>> model = storm::api::buildSymbolicModel<DdType, double>(this->env, smd, formulas);
+
+    model->getManager().execute([&]() {
+        storm::dd::BisimulationDecomposition<DdType, double> decomposition(*model, formulas, storm::bisimulation::BisimulationType::Strong);
+        decomposition.compute();
+        std::shared_ptr<storm::models::Model<double>> quotient = decomposition.getQuotient(storm::dd::bisimulation::QuotientFormat::Sparse);
+
+        ASSERT_EQ(storm::models::ModelType::Mdp, quotient->getType());
+        ASSERT_TRUE(quotient->isSparseModel());
+        auto quotientMdp = quotient->template as<storm::models::sparse::Mdp<double>>();
+
+        storm::modelchecker::SparseMdpPrctlModelChecker<storm::models::sparse::Mdp<double>> checker(*quotientMdp);
+        std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(this->env, *formulas.front());
+        result->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(quotientMdp->getInitialStates()));
+
+        EXPECT_NEAR(1.0 / 3.0, result->asExplicitQuantitativeCheckResult<double>().getMax(), 1e-6);
     });
 }
 
