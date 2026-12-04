@@ -5,11 +5,14 @@
 #include "storm-parsers/api/properties.h"
 #include "storm-parsers/parser/FormulaParser.h"
 #include "storm-parsers/parser/PrismParser.h"
+#include "storm/api/bisimulation.h"
 #include "storm/api/builder.h"
+#include "storm/api/properties.h"
 #include "storm/builder/DdPrismModelBuilder.h"
 #include "storm/languages/SymbolicModelDescription.h"
 #include "storm/languages/jani/Model.h"
 #include "storm/modelchecker/csl/HybridMarkovAutomatonCslModelChecker.h"
+#include "storm/modelchecker/prctl/SparseDtmcPrctlModelChecker.h"
 #include "storm/modelchecker/prctl/SparseMdpPrctlModelChecker.h"
 #include "storm/modelchecker/prctl/SymbolicDtmcPrctlModelChecker.h"
 #include "storm/modelchecker/prctl/SymbolicMdpPrctlModelChecker.h"
@@ -18,6 +21,7 @@
 #include "storm/modelchecker/results/ExplicitQuantitativeCheckResult.h"
 #include "storm/modelchecker/results/QuantitativeCheckResult.h"
 #include "storm/modelchecker/results/SymbolicQualitativeCheckResult.h"
+#include "storm/models/sparse/Dtmc.h"
 #include "storm/models/sparse/Mdp.h"
 #include "storm/models/symbolic/Dtmc.h"
 #include "storm/models/symbolic/MarkovAutomaton.h"
@@ -333,6 +337,41 @@ TYPED_TEST(SymbolicModelBisimulationDecomposition, SparseQuotientStateActionRewa
 
         EXPECT_NEAR(1.0 / 3.0, result->asExplicitQuantitativeCheckResult<double>().getMax(), 1e-6);
     });
+}
+
+TYPED_TEST(SymbolicModelBisimulationDecomposition, InstantaneousRewardsWithActionRewards) {
+    // Instantaneous rewards only consider the state rewards, so bisimulation minimization must not add the state-action rewards to them.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/bisimulation_instantaneous_rewards.pm");
+    auto properties = storm::api::parsePropertiesForPrismProgram("R=? [I=1]; R=? [I=2]; R=? [C<=2]", program);
+    std::vector<std::shared_ptr<storm::logic::Formula const>> formulas = storm::api::extractFormulasFromProperties(properties);
+    std::vector<double> const expected = {0.5, 0.0, 5.0};
+
+    for (auto quotientFormat : {storm::dd::bisimulation::QuotientFormat::Dd, storm::dd::bisimulation::QuotientFormat::Sparse}) {
+        std::shared_ptr<storm::models::symbolic::Model<DdType, double>> model = storm::api::buildSymbolicModel<DdType, double>(this->env, program, formulas);
+        std::shared_ptr<storm::models::Model<double>> quotient = storm::api::performBisimulationMinimization<DdType, double>(
+            model, formulas, storm::bisimulation::BisimulationType::Strong, storm::dd::bisimulation::SignatureMode::Eager, quotientFormat);
+        ASSERT_EQ(storm::models::ModelType::Dtmc, quotient->getType());
+
+        model->getManager().execute([&]() {
+            for (uint64_t i = 0; i < formulas.size(); ++i) {
+                storm::modelchecker::CheckTask<storm::logic::Formula, double> task(*formulas[i]);
+                if (quotient->isSparseModel()) {
+                    auto dtmc = quotient->template as<storm::models::sparse::Dtmc<double>>();
+                    storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<double>> checker(*dtmc);
+                    std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(this->env, task);
+                    result->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(dtmc->getInitialStates()));
+                    EXPECT_NEAR(expected[i], result->asExplicitQuantitativeCheckResult<double>().getMax(), 1e-6) << *formulas[i];
+                } else {
+                    auto dtmc = quotient->template as<storm::models::symbolic::Dtmc<DdType, double>>();
+                    storm::modelchecker::SymbolicDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<DdType, double>> checker(*dtmc);
+                    std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(this->env, task);
+                    result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(dtmc->getReachableStates(), dtmc->getInitialStates()));
+                    EXPECT_NEAR(expected[i], result->asQuantitativeCheckResult<double>().getMax(), 1e-6) << *formulas[i];
+                }
+            }
+        });
+    }
 }
 
 namespace {
