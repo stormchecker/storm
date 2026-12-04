@@ -4,6 +4,7 @@
 
 #include "storm/dd/DdType.h"
 #include "storm/exceptions/NotSupportedException.h"
+#include "storm/logic/Formula.h"
 #include "storm/models/sparse/Model.h"
 #include "storm/transformer/bisimulation/dd/BisimulationDecomposition.h"
 #include "storm/transformer/bisimulation/dd/BisimulationOptions.h"
@@ -19,6 +20,23 @@ std::shared_ptr<storm::models::sparse::Model<ValueType>> performBisimulationMini
     storm::bisimulation::Options const& options = {}) {
     return storm::bisimulation::performBisimulationMinimization<ValueType>(*model, formulas, options).quotient;
 }
+
+namespace detail {
+/*!
+ * Returns true if bisimulation minimization w.r.t. the given formulas has to preserve instantaneous rewards, i.e., if one of the formulas contains an
+ * instantaneous reward formula or if no formulas are given (in which case all properties are preserved).
+ */
+inline bool preservesInstantaneousRewards(std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) {
+    bool result = formulas.empty();
+    for (auto const& formula : formulas) {
+        formula->traverse([&result](storm::logic::Formula const& subformula) {
+            result |= subformula.isInstantaneousRewardFormula();
+            return !result;
+        });
+    }
+    return result;
+}
+}  // namespace detail
 
 template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType = ValueType>
 typename std::enable_if<DdType == storm::dd::DdType::Sylvan || std::is_same<ValueType, double>::value,
@@ -37,8 +55,12 @@ performBisimulationMinimization(std::shared_ptr<storm::models::symbolic::Model<D
 
     std::shared_ptr<storm::models::Model<ExportValueType>> result;
     model->getManager().execute([&]() {
-        // Try to get rid of non state-rewards to easy bisimulation computation.
-        model->reduceToStateBasedRewards();
+        // Try to get rid of non state-rewards to ease the bisimulation computation. For deterministic models, this adds the state-action rewards to the
+        // state rewards, which changes the value of instantaneous reward formulas. We therefore keep the rewards as they are if such formulas (or, if no
+        // formulas are given, all properties) need to be preserved.
+        if (model->isNondeterministicModel() || !detail::preservesInstantaneousRewards(formulas)) {
+            model->reduceToStateBasedRewards();
+        }
 
         storm::dd::BisimulationDecomposition<DdType, ValueType, ExportValueType> decomposition(*model, formulas, bisimulationType, bisimulationOptions);
         decomposition.compute(mode);
