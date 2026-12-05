@@ -192,10 +192,10 @@ void StandardRewardModel<Type, ValueType>::reduceToStateBasedRewards(storm::dd::
     if (this->hasTransitionRewards()) {
         if (this->hasStateActionRewards()) {
             this->optionalStateActionRewardVector.get() += transitionMatrix.multiplyMatrix(this->getTransitionRewardMatrix(), columnVariables);
-            this->optionalTransitionRewardMatrix = boost::none;
         } else {
             this->optionalStateActionRewardVector = transitionMatrix.multiplyMatrix(this->getTransitionRewardMatrix(), columnVariables);
         }
+        this->optionalTransitionRewardMatrix = boost::none;
     }
 
     if (reduceToStateRewards && this->hasStateActionRewards()) {

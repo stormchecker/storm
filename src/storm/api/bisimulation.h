@@ -6,6 +6,7 @@
 #include "storm/exceptions/NotSupportedException.h"
 #include "storm/logic/Formula.h"
 #include "storm/models/sparse/Model.h"
+#include "storm/models/symbolic/Ctmc.h"
 #include "storm/transformer/bisimulation/dd/BisimulationDecomposition.h"
 #include "storm/transformer/bisimulation/dd/BisimulationOptions.h"
 #include "storm/transformer/bisimulation/sparse/Bisimulation.h"
@@ -60,6 +61,20 @@ performBisimulationMinimization(std::shared_ptr<storm::models::symbolic::Model<D
         // formulas are given, all properties) need to be preserved.
         if (model->isNondeterministicModel() || !detail::preservesInstantaneousRewards(formulas)) {
             model->reduceToStateBasedRewards();
+        } else {
+            // The partition refinement does not support transition rewards, so fold them into the state-action rewards, which keeps the state rewards
+            // as they are. State-action rewards of CTMCs are earned per jump, so weigh the transition rewards with the jump probabilities.
+            std::optional<storm::dd::Add<DdType, ValueType>> probabilityMatrix;
+            for (auto& rewardModel : model->getRewardModels()) {
+                if (rewardModel.second.hasTransitionRewards()) {
+                    if (!probabilityMatrix) {
+                        probabilityMatrix = model->isOfType(storm::models::ModelType::Ctmc)
+                                                ? model->template as<storm::models::symbolic::Ctmc<DdType, ValueType>>()->computeProbabilityMatrix()
+                                                : model->getTransitionMatrix();
+                    }
+                    rewardModel.second.reduceToStateBasedRewards(*probabilityMatrix, model->getRowVariables(), model->getColumnVariables(), false);
+                }
+            }
         }
 
         storm::dd::BisimulationDecomposition<DdType, ValueType, ExportValueType> decomposition(*model, formulas, bisimulationType, bisimulationOptions);

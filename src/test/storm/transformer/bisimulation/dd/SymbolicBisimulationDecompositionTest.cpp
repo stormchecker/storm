@@ -339,16 +339,15 @@ TYPED_TEST(SymbolicModelBisimulationDecomposition, SparseQuotientStateActionRewa
     });
 }
 
-TYPED_TEST(SymbolicModelBisimulationDecomposition, InstantaneousRewardsWithActionRewards) {
-    // Instantaneous rewards only consider the state rewards, so bisimulation minimization must not add the state-action rewards to them.
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/bisimulation_instantaneous_rewards.pm");
-    auto properties = storm::api::parsePropertiesForPrismProgram("R=? [I=1]; R=? [I=2]; R=? [C<=2]", program);
+template<storm::dd::DdType DdType>
+void checkRewardsOnBisimulationQuotient(storm::Environment const& env, std::string const& path, std::string const& propertyString,
+                                        std::vector<double> const& expected) {
+    storm::prism::Program program = storm::parser::PrismParser::parse(path);
+    auto properties = storm::api::parsePropertiesForPrismProgram(propertyString, program);
     std::vector<std::shared_ptr<storm::logic::Formula const>> formulas = storm::api::extractFormulasFromProperties(properties);
-    std::vector<double> const expected = {0.5, 0.0, 5.0};
 
     for (auto quotientFormat : {storm::dd::bisimulation::QuotientFormat::Dd, storm::dd::bisimulation::QuotientFormat::Sparse}) {
-        std::shared_ptr<storm::models::symbolic::Model<DdType, double>> model = storm::api::buildSymbolicModel<DdType, double>(this->env, program, formulas);
+        std::shared_ptr<storm::models::symbolic::Model<DdType, double>> model = storm::api::buildSymbolicModel<DdType, double>(env, program, formulas);
         std::shared_ptr<storm::models::Model<double>> quotient = storm::api::performBisimulationMinimization<DdType, double>(
             model, formulas, storm::bisimulation::BisimulationType::Strong, storm::dd::bisimulation::SignatureMode::Eager, quotientFormat);
         ASSERT_EQ(storm::models::ModelType::Dtmc, quotient->getType());
@@ -359,19 +358,32 @@ TYPED_TEST(SymbolicModelBisimulationDecomposition, InstantaneousRewardsWithActio
                 if (quotient->isSparseModel()) {
                     auto dtmc = quotient->template as<storm::models::sparse::Dtmc<double>>();
                     storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<double>> checker(*dtmc);
-                    std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(this->env, task);
+                    std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(env, task);
                     result->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(dtmc->getInitialStates()));
                     EXPECT_NEAR(expected[i], result->asExplicitQuantitativeCheckResult<double>().getMax(), 1e-6) << *formulas[i];
                 } else {
                     auto dtmc = quotient->template as<storm::models::symbolic::Dtmc<DdType, double>>();
                     storm::modelchecker::SymbolicDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<DdType, double>> checker(*dtmc);
-                    std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(this->env, task);
+                    std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(env, task);
                     result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(dtmc->getReachableStates(), dtmc->getInitialStates()));
                     EXPECT_NEAR(expected[i], result->asQuantitativeCheckResult<double>().getMax(), 1e-6) << *formulas[i];
                 }
             }
         });
     }
+}
+
+TYPED_TEST(SymbolicModelBisimulationDecomposition, InstantaneousRewardsWithActionRewards) {
+    // Instantaneous rewards only consider the state rewards, so bisimulation minimization must not add the state-action rewards to them.
+    checkRewardsOnBisimulationQuotient<TestFixture::DdType>(this->env, STORM_TEST_RESOURCES_DIR "/dtmc/bisimulation_instantaneous_rewards.pm",
+                                                            "R=? [I=1]; R=? [I=2]; R=? [C<=2]", {0.5, 0.0, 5.0});
+}
+
+TYPED_TEST(SymbolicModelBisimulationDecomposition, InstantaneousRewardsWithTransitionRewards) {
+    // The partition refinement does not support transition rewards. They are folded into the state-action rewards, and still not counted for
+    // instantaneous rewards.
+    checkRewardsOnBisimulationQuotient<TestFixture::DdType>(this->env, STORM_TEST_RESOURCES_DIR "/dtmc/bisimulation_instantaneous_transition_rewards.pm",
+                                                            "R=? [I=1]; R=? [I=2]; R=? [C<=2]", {0.5, 0.0, 2.5});
 }
 
 namespace {
