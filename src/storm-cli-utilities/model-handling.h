@@ -346,15 +346,12 @@ auto castAndApply(std::shared_ptr<storm::models::ModelBase> const& model, auto c
         if (model->isSparseModel()) {
             return castAndApplyImpl.template operator()<storm::models::sparse::Model<ValueType>>();
         } else {
-            auto ddType = model->getDdType();
-            STORM_LOG_ASSERT(model->isSymbolicModel() && ddType.has_value(), "Unexpected model representation.");
+            STORM_LOG_ASSERT(model->isSymbolicModel(), "Unexpected model representation.");
             if constexpr (storm::IsIntervalType<ValueType>) {
                 // Avoiding a couple of unnecessary template instantiations
                 STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "Symbolic interval models are currently not supported.");
             } else {
-                return storm::dd::dispatchDdTypeSupporting<ValueType>(*ddType, [&]<storm::dd::DdType DdType>() {
-                    return castAndApplyImpl.template operator()<storm::models::symbolic::Model<DdType, ValueType>>();
-                });
+                return castAndApplyImpl.template operator()<storm::models::symbolic::Model<ValueType>>();
             }
         }
     };
@@ -388,13 +385,6 @@ auto applyValueType(ModelProcessingInformation::ValueType vt, auto const& callba
             return callback.template operator()<storm::RationalFunction>();
     }
     STORM_LOG_THROW(false, storm::exceptions::UnexpectedException, "Unexpected value type.");
-}
-
-auto applyDdLibValueType(storm::dd::DdType dd, ModelProcessingInformation::ValueType vt, auto const& callback) {
-    return applyValueType(vt, [&]<typename ValueType>() {
-        return storm::dd::dispatchDdTypeSupporting<ValueType>(
-            dd, [&]<storm::dd::DdType DdType>() { return callback.template operator()<DdType, ValueType>(); });
-    });
 }
 
 inline void ensureNoUndefinedPropertyConstants(std::vector<storm::jani::Property> const& properties) {
@@ -488,16 +478,16 @@ inline std::vector<std::shared_ptr<storm::logic::Formula const>> createFormulasT
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::shared_ptr<storm::models::ModelBase> buildModelDd(storm::Environment const& env, SymbolicInput const& input) {
-    if (DdType == storm::dd::DdType::Sylvan) {
+template<typename ValueType>
+std::shared_ptr<storm::models::ModelBase> buildModelDd(storm::Environment const& env, storm::dd::DdType ddType, SymbolicInput const& input) {
+    if (ddType == storm::dd::DdType::Sylvan) {
         auto numThreads = env.dd().sylvan().getNumberOfThreads();
         STORM_PRINT_AND_LOG("Using Sylvan with " << numThreads << " parallel threads.\n");
     }
     auto buildSettings = storm::settings::getModule<storm::settings::modules::BuildSettings>();
-    return storm::api::buildSymbolicModel<DdType, ValueType>(env, input.model.get(), createFormulasToRespect(input.properties),
-                                                             buildSettings.isBuildFullModelSet(), !buildSettings.isApplyNoMaximumProgressAssumptionSet(),
-                                                             !buildSettings.isDontFixDeadlocksSet());
+    return storm::api::buildSymbolicModel<ValueType>(env, ddType, input.model.get(), createFormulasToRespect(input.properties),
+                                                     buildSettings.isBuildFullModelSet(), !buildSettings.isApplyNoMaximumProgressAssumptionSet(),
+                                                     !buildSettings.isDontFixDeadlocksSet());
 }
 
 inline storm::builder::BuilderOptions createBuildOptionsSparseFromSettings(SymbolicInput const& input) {
@@ -638,8 +628,7 @@ inline std::shared_ptr<storm::models::ModelBase> buildModel(SymbolicInput const&
     if (input.model) {
         auto builderType = storm::utility::getBuilderType(mpi.engine);
         if (builderType == storm::builder::BuilderType::Dd) {
-            result = applyDdLibValueType(mpi.ddType, mpi.buildValueType,
-                                         [&input, &mpi]<storm::dd::DdType DD, typename VT>() { return buildModelDd<DD, VT>(mpi.env, input); });
+            result = applyValueType(mpi.buildValueType, [&input, &mpi]<typename VT>() { return buildModelDd<VT>(mpi.env, mpi.ddType, input); });
         } else if (builderType == storm::builder::BuilderType::Explicit) {
             result = applyValueType(mpi.buildValueType, [&input]<typename VT>() {
                 auto options = createBuildOptionsSparseFromSettings(input);
@@ -847,8 +836,8 @@ void exportModel(std::shared_ptr<storm::models::sparse::Model<ValueType>> const&
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void exportModel(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model, SymbolicInput const&) {
+template<typename ValueType>
+void exportModel(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model, SymbolicInput const&) {
     auto ioSettings = storm::settings::getModule<storm::settings::modules::IOSettings>();
 
     if (ioSettings.isExportBuildSet()) {
@@ -879,27 +868,21 @@ void exportModel(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueTyp
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-typename std::enable_if<!storm::dd::BackendTraits<DdType>::template supportsValueType<ValueType>, std::shared_ptr<storm::models::Model<ValueType>>>::type
-preprocessDdMarkovAutomaton(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model) {
-    return model;
-}
-
-template<storm::dd::DdType DdType, typename ValueType>
-typename std::enable_if<storm::dd::BackendTraits<DdType>::template supportsValueType<ValueType>, std::shared_ptr<storm::models::Model<ValueType>>>::type
-preprocessDdMarkovAutomaton(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model) {
-    auto ma = model->template as<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>();
+template<typename ValueType>
+std::shared_ptr<storm::models::Model<ValueType>> preprocessDdMarkovAutomaton(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model) {
+    auto ma = model->template as<storm::models::symbolic::MarkovAutomaton<ValueType>>();
     if (!ma->isClosed()) {
-        return std::make_shared<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>(ma->close());
+        return std::make_shared<storm::models::symbolic::MarkovAutomaton<ValueType>>(ma->close());
     } else {
         return model;
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType = ValueType>
-std::shared_ptr<storm::models::Model<ExportValueType>> preprocessDdModelBisimulation(
-    std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model, SymbolicInput const& input,
-    storm::settings::modules::BisimulationSettings const& bisimulationSettings, ModelProcessingInformation const& mpi) {
+template<typename ValueType, typename ExportValueType = ValueType>
+std::shared_ptr<storm::models::Model<ExportValueType>> preprocessDdModelBisimulation(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model,
+                                                                                     SymbolicInput const& input,
+                                                                                     storm::settings::modules::BisimulationSettings const& bisimulationSettings,
+                                                                                     ModelProcessingInformation const& mpi) {
     STORM_LOG_WARN_COND(!bisimulationSettings.isWeakBisimulationSet(),
                         "Weak bisimulation is currently not supported on DDs. Falling back to strong bisimulation.");
 
@@ -918,27 +901,27 @@ std::shared_ptr<storm::models::Model<ExportValueType>> preprocessDdModelBisimula
     ddBisimulationOptions.useOriginalVariables = bisimulationSettings.isUseOriginalVariablesSet();
 
     STORM_LOG_INFO("Performing bisimulation minimization...");
-    return storm::api::performBisimulationMinimization<DdType, ValueType, ExportValueType>(
+    return storm::api::performBisimulationMinimization<ValueType, ExportValueType>(
         model, createFormulasToRespect(input.properties), storm::bisimulation::BisimulationType::Strong, bisimulationSettings.getSignatureMode(),
         quotientFormat, ddBisimulationOptions);
 }
 
-template<typename ExportValueType, storm::dd::DdType DdType, typename ValueType>
-std::pair<std::shared_ptr<storm::models::ModelBase>, bool> preprocessDdModelImpl(
-    std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model, SymbolicInput const& input, ModelProcessingInformation const& mpi) {
+template<typename ExportValueType, typename ValueType>
+std::pair<std::shared_ptr<storm::models::ModelBase>, bool> preprocessDdModelImpl(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model,
+                                                                                 SymbolicInput const& input, ModelProcessingInformation const& mpi) {
     auto bisimulationSettings = storm::settings::getModule<storm::settings::modules::BisimulationSettings>();
     std::pair<std::shared_ptr<storm::models::Model<ValueType>>, bool> intermediateResult = std::make_pair(model, false);
 
     if (model->isOfType(storm::models::ModelType::MarkovAutomaton)) {
-        intermediateResult.first = preprocessDdMarkovAutomaton(intermediateResult.first->template as<storm::models::symbolic::Model<DdType, ValueType>>());
+        intermediateResult.first = preprocessDdMarkovAutomaton(intermediateResult.first->template as<storm::models::symbolic::Model<ValueType>>());
         intermediateResult.second = true;
     }
 
     std::unique_ptr<std::pair<std::shared_ptr<storm::models::Model<ExportValueType>>, bool>> result;
-    auto symbolicModel = intermediateResult.first->template as<storm::models::symbolic::Model<DdType, ValueType>>();
+    auto symbolicModel = intermediateResult.first->template as<storm::models::symbolic::Model<ValueType>>();
     if (mpi.applyBisimulation) {
         std::shared_ptr<storm::models::Model<ExportValueType>> newModel =
-            preprocessDdModelBisimulation<DdType, ValueType, ExportValueType>(symbolicModel, input, bisimulationSettings, mpi);
+            preprocessDdModelBisimulation<ValueType, ExportValueType>(symbolicModel, input, bisimulationSettings, mpi);
         result = std::make_unique<std::pair<std::shared_ptr<storm::models::Model<ExportValueType>>, bool>>(newModel, true);
     } else {
         result = std::make_unique<std::pair<std::shared_ptr<storm::models::Model<ExportValueType>>, bool>>(
@@ -949,8 +932,8 @@ std::pair<std::shared_ptr<storm::models::ModelBase>, bool> preprocessDdModelImpl
         // Mark as changed.
         result->second = true;
 
-        std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>> symbolicModel =
-            result->first->template as<storm::models::symbolic::Model<DdType, ExportValueType>>();
+        std::shared_ptr<storm::models::symbolic::Model<ExportValueType>> symbolicModel =
+            result->first->template as<storm::models::symbolic::Model<ExportValueType>>();
         std::vector<std::shared_ptr<storm::logic::Formula const>> formulas;
         for (auto const& property : input.properties) {
             formulas.emplace_back(property.getRawFormula());
@@ -962,13 +945,12 @@ std::pair<std::shared_ptr<storm::models::ModelBase>, bool> preprocessDdModelImpl
     return *result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<std::shared_ptr<storm::models::ModelBase>, bool> preprocessModel(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model,
+template<typename ValueType>
+std::pair<std::shared_ptr<storm::models::ModelBase>, bool> preprocessModel(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model,
                                                                            SymbolicInput const& input, ModelProcessingInformation const& mpi) {
     return applyValueType(mpi.verificationValueType, [&model, &input, &mpi]<typename VT>() -> std::pair<std::shared_ptr<storm::models::ModelBase>, bool> {
         // To safe a few template instantiations, we only consider those combinations that actually occur in the CLI
-        if constexpr (std::is_same_v<ValueType, VT> || (storm::dd::BackendTraits<DdType>::template supportsValueType<storm::RationalNumber> &&
-                                                        std::is_same_v<ValueType, storm::RationalNumber> && std::is_same_v<VT, double>)) {
+        if constexpr (std::is_same_v<ValueType, VT> || (std::is_same_v<ValueType, storm::RationalNumber> && std::is_same_v<VT, double>)) {
             return preprocessDdModelImpl<VT>(model, input, mpi);
         } else {
             STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::NotSupportedException,

@@ -15,44 +15,38 @@
 
 namespace storm {
 namespace dd {
-
-template<storm::dd::DdType Type>
-class Dd;
-
-template<storm::dd::DdType Type>
 class DdManager;
 
 }  // namespace dd
 
 namespace adapters {
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class AddExpressionAdapter;
 }
 
 namespace models {
 namespace symbolic {
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class StandardRewardModel;
 
 /*!
  * Base class for all symbolic models.
  */
-template<storm::dd::DdType Type, typename CValueType = double>
+template<typename CValueType = double>
 class Model : public storm::models::Model<CValueType> {
    public:
     typedef CValueType ValueType;
 
-    static const storm::dd::DdType DdType = Type;
-    typedef StandardRewardModel<Type, ValueType> RewardModelType;
+    typedef StandardRewardModel<ValueType> RewardModelType;
 
-    static const storm::models::ModelRepresentation Representation = GetModelRepresentation<DdType>::representation;
+    static const storm::models::ModelRepresentation Representation = ModelRepresentation::Symbolic;
 
-    Model(Model<Type, ValueType> const& other) = default;
-    Model& operator=(Model<Type, ValueType> const& other) = default;
+    Model(Model<ValueType> const& other) = default;
+    Model& operator=(Model<ValueType> const& other) = default;
 
-    Model(Model<Type, ValueType>&& other) = default;
-    Model& operator=(Model<Type, ValueType>&& other) = default;
+    Model(Model<ValueType>&& other) = default;
+    Model& operator=(Model<ValueType>&& other) = default;
 
     /*!
      * Constructs a model from the given data.
@@ -71,10 +65,9 @@ class Model : public storm::models::Model<CValueType> {
      * @param labelToExpressionMap A mapping from label names to their defining expressions.
      * @param rewardModels The reward models associated with the model.
      */
-    Model(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates,
-          storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
-          std::set<storm::expressions::Variable> const& rowVariables,
-          std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
+    Model(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates,
+          storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix,
+          std::set<storm::expressions::Variable> const& rowVariables, std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter,
           std::set<storm::expressions::Variable> const& columnVariables,
           std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
           std::map<std::string, storm::expressions::Expression> labelToExpressionMap = std::map<std::string, storm::expressions::Expression>(),
@@ -95,11 +88,11 @@ class Model : public storm::models::Model<CValueType> {
      * @param labelToBddMap A mapping from label names to their defining BDDs.
      * @param rewardModels The reward models associated with the model.
      */
-    Model(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates,
-          storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
+    Model(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates,
+          storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix,
           std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
           std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-          std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap = std::map<std::string, storm::dd::Bdd<Type>>(),
+          std::map<std::string, storm::dd::Bdd> labelToBddMap = std::map<std::string, storm::dd::Bdd>(),
           std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>());
 
     virtual uint_fast64_t getNumberOfStates() const override;
@@ -113,33 +106,33 @@ class Model : public storm::models::Model<CValueType> {
      *
      * @return The manager responsible for the DDs that represent this model.
      */
-    storm::dd::DdManager<Type>& getManager() const;
+    storm::dd::DdManager& getManager() const;
 
     /*!
      * Retrieves the manager responsible for the DDs that represent this model.
      *
      * @return The manager responsible for the DDs that represent this model.
      */
-    std::shared_ptr<storm::dd::DdManager<Type>> const& getManagerAsSharedPointer() const;
+    std::shared_ptr<storm::dd::DdManager> const& getManagerAsSharedPointer() const;
 
     /*!
      * Retrieves the reachable states of the model.
      *
      * @return The reachble states of the model.
      */
-    storm::dd::Bdd<Type> const& getReachableStates() const;
+    storm::dd::Bdd const& getReachableStates() const;
 
     /*!
      * Retrieves the initial states of the model.
      *
      * @return The initial states of the model.
      */
-    storm::dd::Bdd<Type> const& getInitialStates() const;
+    storm::dd::Bdd const& getInitialStates() const;
 
     /*
      * Retrieves the deadlock states of the model.
      */
-    storm::dd::Bdd<Type> const& getDeadlockStates() const;
+    storm::dd::Bdd const& getDeadlockStates() const;
 
     /*!
      * Returns the sets of states labeled with the given label.
@@ -147,7 +140,7 @@ class Model : public storm::models::Model<CValueType> {
      * @param label The label for which to get the labeled states.
      * @return The set of states labeled with the requested label.
      */
-    virtual storm::dd::Bdd<Type> getStates(std::string const& label) const;
+    virtual storm::dd::Bdd getStates(std::string const& label) const;
 
     /*!
      * Returns the expression for the given label.
@@ -163,7 +156,7 @@ class Model : public storm::models::Model<CValueType> {
      * @param expression The expression that needs to hold in the states.
      * @return The set of states satisfying the given expression.
      */
-    virtual storm::dd::Bdd<Type> getStates(storm::expressions::Expression const& expression) const;
+    virtual storm::dd::Bdd getStates(storm::expressions::Expression const& expression) const;
 
     /*!
      * Retrieves whether the given label is a valid label in this model.
@@ -178,14 +171,14 @@ class Model : public storm::models::Model<CValueType> {
      *
      * @return A matrix representing the transitions of the model.
      */
-    storm::dd::Add<Type, ValueType> const& getTransitionMatrix() const;
+    storm::dd::Add<ValueType> const& getTransitionMatrix() const;
 
     /*!
      * Retrieves the matrix representing the transitions of the model.
      *
      * @return A matrix representing the transitions of the model.
      */
-    storm::dd::Add<Type, ValueType>& getTransitionMatrix();
+    storm::dd::Add<ValueType>& getTransitionMatrix();
 
     /*!
      * Retrieves the matrix qualitatively (i.e. without probabilities) representing the transitions of the
@@ -194,7 +187,7 @@ class Model : public storm::models::Model<CValueType> {
      * @param keepNondeterminism If false, the matrix will abstract from the nondeterminism variables.
      * @return A matrix representing the qualitative transitions of the model.
      */
-    virtual storm::dd::Bdd<Type> getQualitativeTransitionMatrix(bool keepNondeterminism = true) const;
+    virtual storm::dd::Bdd getQualitativeTransitionMatrix(bool keepNondeterminism = true) const;
 
     /*!
      * Retrieves the meta variables used to encode the rows of the transition matrix and the vector indices.
@@ -243,7 +236,7 @@ class Model : public storm::models::Model<CValueType> {
      *
      * @return An ADD that represents the diagonal of the transition matrix.
      */
-    storm::dd::Add<Type, ValueType> getRowColumnIdentity() const;
+    storm::dd::Add<ValueType> getRowColumnIdentity() const;
 
     /*!
      * Retrieves whether the model has a reward model with the given name.
@@ -322,10 +315,10 @@ class Model : public storm::models::Model<CValueType> {
     std::set<storm::RationalFunctionVariable> const& getParameters() const;
 
     template<typename NewValueType>
-    typename std::enable_if<!std::is_same<ValueType, NewValueType>::value, std::shared_ptr<Model<Type, NewValueType>>>::type toValueType() const;
+    typename std::enable_if<!std::is_same<ValueType, NewValueType>::value, std::shared_ptr<Model<NewValueType>>>::type toValueType() const;
 
     template<typename NewValueType>
-    typename std::enable_if<std::is_same<ValueType, NewValueType>::value, std::shared_ptr<Model<Type, NewValueType>>>::type toValueType() const;
+    typename std::enable_if<std::is_same<ValueType, NewValueType>::value, std::shared_ptr<Model<NewValueType>>>::type toValueType() const;
 
     void writeDotToFile(std::string const& filename) const;
 
@@ -342,7 +335,7 @@ class Model : public storm::models::Model<CValueType> {
      *
      * @returns The mapping of labels to their defining expressions.
      */
-    std::map<std::string, storm::dd::Bdd<Type>> const& getLabelToBddMap() const;
+    std::map<std::string, storm::dd::Bdd> const& getLabelToBddMap() const;
 
     /*!
      * Prints the information header (number of states and transitions) of the model to the specified stream.
@@ -379,25 +372,25 @@ class Model : public storm::models::Model<CValueType> {
      *
      * @return The expression adapter.
      */
-    std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> const& getRowExpressionAdapter() const;
+    std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> const& getRowExpressionAdapter() const;
 
    private:
     // The manager responsible for the decision diagrams.
-    std::shared_ptr<storm::dd::DdManager<Type>> manager;
+    std::shared_ptr<storm::dd::DdManager> manager;
 
     // A vector representing the reachable states of the model.
-    storm::dd::Bdd<Type> reachableStates;
+    storm::dd::Bdd reachableStates;
 
    protected:
     // A matrix representing transition relation.
-    storm::dd::Add<Type, ValueType> transitionMatrix;
+    storm::dd::Add<ValueType> transitionMatrix;
 
    private:
     // The meta variables used to encode the rows of the transition matrix.
     std::set<storm::expressions::Variable> rowVariables;
 
     // An adapter that can translate expressions to DDs over the row meta variables.
-    std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter;
+    std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter;
 
     // The meta variables used to encode the columns of the transition matrix.
     std::set<storm::expressions::Variable> columnVariables;
@@ -410,7 +403,7 @@ class Model : public storm::models::Model<CValueType> {
     std::map<std::string, storm::expressions::Expression> labelToExpressionMap;
 
     // A mapping from labels to BDDs characterizing the labeled states.
-    std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap;
+    std::map<std::string, storm::dd::Bdd> labelToBddMap;
 
     // The reward models associated with the model.
     std::unordered_map<std::string, RewardModelType> rewardModels;

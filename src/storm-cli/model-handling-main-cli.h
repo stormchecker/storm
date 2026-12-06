@@ -468,16 +468,17 @@ inline storm::gbar::api::AbstractionRefinementOptions getAbstractionRefinementOp
     return options;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 void verifyWithAbstractionRefinementEngine(SymbolicInput const& input, ModelProcessingInformation const& mpi) {
     STORM_LOG_ASSERT(input.model, "Expected symbolic model description.");
     storm::gbar::api::AbstractionRefinementOptions options = getAbstractionRefinementOptions(&input.model->getManager());
+    options.ddType = mpi.ddType;
 
     verifyProperties<ValueType>(input, [&input, &options, &mpi](std::shared_ptr<storm::logic::Formula const> const& formula,
                                                                 std::shared_ptr<storm::logic::Formula const> const& states) {
         STORM_LOG_THROW(states->isInitialFormula(), storm::exceptions::NotSupportedException, "Abstraction-refinement can only filter initial states.");
-        return storm::gbar::api::verifyWithAbstractionRefinementEngine<DdType, ValueType>(mpi.env, input.model.get(),
-                                                                                          storm::api::createTask<ValueType>(formula, true), options);
+        return storm::gbar::api::verifyWithAbstractionRefinementEngine<ValueType>(mpi.env, input.model.get(), storm::api::createTask<ValueType>(formula, true),
+                                                                                  options);
     });
 }
 
@@ -637,22 +638,22 @@ void verifyModel(std::shared_ptr<storm::models::sparse::Model<ValueType>> const&
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& symbolicModel, SymbolicInput const& input,
+template<typename ValueType>
+void verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& symbolicModel, SymbolicInput const& input,
                             ModelProcessingInformation const& mpi) {
     verifyProperties<ValueType>(
         input, [&symbolicModel, &mpi](std::shared_ptr<storm::logic::Formula const> const& formula, std::shared_ptr<storm::logic::Formula const> const& states) {
             bool filterForInitialStates = states->isInitialFormula();
             auto task = storm::api::createTask<ValueType>(formula, filterForInitialStates);
 
-            std::unique_ptr<storm::modelchecker::CheckResult> result = storm::api::verifyWithHybridEngine<DdType, ValueType>(mpi.env, symbolicModel, task);
+            std::unique_ptr<storm::modelchecker::CheckResult> result = storm::api::verifyWithHybridEngine<ValueType>(mpi.env, symbolicModel, task);
 
             std::unique_ptr<storm::modelchecker::CheckResult> filter;
             if (filterForInitialStates) {
-                filter = std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult<DdType>>(symbolicModel->getReachableStates(),
-                                                                                                       symbolicModel->getInitialStates());
+                filter = std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult>(symbolicModel->getReachableStates(),
+                                                                                               symbolicModel->getInitialStates());
             } else if (!states->isTrueFormula()) {  // No need to apply filter if it is the formula 'true'
-                filter = storm::api::verifyWithHybridEngine<DdType, ValueType>(mpi.env, symbolicModel, storm::api::createTask<ValueType>(states, false));
+                filter = storm::api::verifyWithHybridEngine<ValueType>(mpi.env, symbolicModel, storm::api::createTask<ValueType>(states, false));
             }
             if (result && filter) {
                 result->filter(filter->asQualitativeCheckResult());
@@ -661,8 +662,8 @@ void verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Model<DdTyp
         });
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& symbolicModel, SymbolicInput const& input,
+template<typename ValueType>
+void verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& symbolicModel, SymbolicInput const& input,
                         ModelProcessingInformation const& mpi) {
     verifyProperties<ValueType>(
         input, [&symbolicModel, &mpi](std::shared_ptr<storm::logic::Formula const> const& formula, std::shared_ptr<storm::logic::Formula const> const& states) {
@@ -670,14 +671,14 @@ void verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Model<DdType, V
             auto task = storm::api::createTask<ValueType>(formula, filterForInitialStates);
 
             std::unique_ptr<storm::modelchecker::CheckResult> result =
-                storm::api::verifyWithDdEngine<DdType, ValueType>(mpi.env, symbolicModel, storm::api::createTask<ValueType>(formula, true));
+                storm::api::verifyWithDdEngine<ValueType>(mpi.env, symbolicModel, storm::api::createTask<ValueType>(formula, true));
 
             std::unique_ptr<storm::modelchecker::CheckResult> filter;
             if (filterForInitialStates) {
-                filter = std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult<DdType>>(symbolicModel->getReachableStates(),
-                                                                                                       symbolicModel->getInitialStates());
+                filter = std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult>(symbolicModel->getReachableStates(),
+                                                                                               symbolicModel->getInitialStates());
             } else if (!states->isTrueFormula()) {  // No need to apply filter if it is the formula 'true'
-                filter = storm::api::verifyWithDdEngine<DdType, ValueType>(mpi.env, symbolicModel, storm::api::createTask<ValueType>(states, false));
+                filter = storm::api::verifyWithDdEngine<ValueType>(mpi.env, symbolicModel, storm::api::createTask<ValueType>(states, false));
             }
             if (result && filter) {
                 result->filter(filter->asQualitativeCheckResult());
@@ -686,35 +687,28 @@ void verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Model<DdType, V
         });
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void verifyWithAbstractionRefinementEngine(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& symbolicModel, SymbolicInput const& input,
+template<typename ValueType>
+void verifyWithAbstractionRefinementEngine(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& symbolicModel, SymbolicInput const& input,
                                            ModelProcessingInformation const& mpi) {
     storm::gbar::api::AbstractionRefinementOptions options = getAbstractionRefinementOptions();
     verifyProperties<ValueType>(input, [&symbolicModel, &mpi, &options](std::shared_ptr<storm::logic::Formula const> const& formula,
                                                                         std::shared_ptr<storm::logic::Formula const> const& states) {
         STORM_LOG_THROW(states->isInitialFormula(), storm::exceptions::NotSupportedException, "Abstraction-refinement can only filter initial states.");
-        return storm::gbar::api::verifyWithAbstractionRefinementEngine<DdType, ValueType>(mpi.env, symbolicModel,
-                                                                                          storm::api::createTask<ValueType>(formula, true), options);
+        return storm::gbar::api::verifyWithAbstractionRefinementEngine<ValueType>(mpi.env, symbolicModel, storm::api::createTask<ValueType>(formula, true),
+                                                                                  options);
     });
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-typename std::enable_if<storm::dd::BackendTraits<DdType>::template supportsValueType<ValueType>, void>::type verifyModel(
-    std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& symbolicModel, SymbolicInput const& input,
-    ModelProcessingInformation const& mpi) {
+template<typename ValueType>
+void verifyModel(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& symbolicModel, SymbolicInput const& input,
+                 ModelProcessingInformation const& mpi) {
     if (mpi.engine == storm::utility::Engine::Hybrid) {
-        verifyWithHybridEngine<DdType, ValueType>(symbolicModel, input, mpi);
+        verifyWithHybridEngine<ValueType>(symbolicModel, input, mpi);
     } else if (mpi.engine == storm::utility::Engine::Dd) {
-        verifyWithDdEngine<DdType, ValueType>(symbolicModel, input, mpi);
+        verifyWithDdEngine<ValueType>(symbolicModel, input, mpi);
     } else {
-        verifyWithAbstractionRefinementEngine<DdType, ValueType>(symbolicModel, input, mpi);
+        verifyWithAbstractionRefinementEngine<ValueType>(symbolicModel, input, mpi);
     }
-}
-
-template<storm::dd::DdType DdType, typename ValueType>
-typename std::enable_if<!storm::dd::BackendTraits<DdType>::template supportsValueType<ValueType>, void>::type verifySymbolicModel(
-    std::shared_ptr<storm::models::ModelBase> const&, SymbolicInput const&, ModelProcessingInformation const&) {
-    STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, storm::dd::BackendTraits<DdType>::name << " does not support the selected data-type.");
 }
 
 inline void processInput(SymbolicInput const& input, ModelProcessingInformation const& mpi) {
@@ -724,8 +718,7 @@ inline void processInput(SymbolicInput const& input, ModelProcessingInformation 
     // For several engines, no model building step is performed, but the verification is started right away.
     if (mpi.engine == storm::utility::Engine::AbstractionRefinement &&
         abstractionSettings.getAbstractionRefinementMethod() == storm::settings::modules::AbstractionSettings::Method::Games) {
-        applyDdLibValueType(mpi.ddType, mpi.verificationValueType,
-                            [&input, &mpi]<storm::dd::DdType DD, typename VT>() { verifyWithAbstractionRefinementEngine<DD, VT>(input, mpi); });
+        applyValueType(mpi.verificationValueType, [&input, &mpi]<typename VT>() { verifyWithAbstractionRefinementEngine<VT>(input, mpi); });
     } else if (mpi.engine == storm::utility::Engine::Exploration) {
         applyValueType(mpi.verificationValueType, [&input, &mpi]<typename VT>() { verifyWithExplorationEngine<VT>(input, mpi); });
     } else {

@@ -154,9 +154,8 @@ std::unique_ptr<CheckResult> AbstractModelChecker<ModelType>::computeStateFormul
         STORM_LOG_ASSERT(resultPointer->isSymbolicQualitativeCheckResult(), "Unexpected result type.");
         STORM_LOG_ASSERT(ModelType::Representation != storm::models::ModelRepresentation::Sparse, "Unexpected model type.");
         if constexpr (ModelType::Representation != storm::models::ModelRepresentation::Sparse) {
-            constexpr storm::dd::DdType ddType = storm::models::GetDdType<ModelType::Representation>::ddType;
-            auto const& qualRes = resultPointer->asSymbolicQualitativeCheckResult<ddType>();
-            return std::make_unique<SymbolicQuantitativeCheckResult<ddType, SolutionType>>(qualRes);
+            auto const& qualRes = resultPointer->asSymbolicQualitativeCheckResult();
+            return std::make_unique<SymbolicQuantitativeCheckResult<SolutionType>>(qualRes);
         } else {
             STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::UnexpectedException, "Unexpected symbolic check result for a sparse model.");
         }
@@ -504,29 +503,23 @@ template class AbstractModelChecker<storm::models::sparse::Mdp<storm::RationalIn
 template class AbstractModelChecker<storm::models::sparse::Dtmc<storm::RationalInterval>>;
 
 // DD
-template class AbstractModelChecker<storm::models::symbolic::Model<storm::dd::DdType::CUDD, double>>;
-template class AbstractModelChecker<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double>>;
-template class AbstractModelChecker<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class AbstractModelChecker<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class AbstractModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::CUDD, double>>;
-template class AbstractModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, double>>;
-template class AbstractModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class AbstractModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class AbstractModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::CUDD, double>>;
-template class AbstractModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, double>>;
-template class AbstractModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class AbstractModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class AbstractModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double>>;
-template class AbstractModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double>>;
-template class AbstractModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class AbstractModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class AbstractModelChecker<storm::models::symbolic::MarkovAutomaton<storm::dd::DdType::CUDD, double>>;
-template class AbstractModelChecker<storm::models::symbolic::MarkovAutomaton<storm::dd::DdType::Sylvan, double>>;
-template class AbstractModelChecker<storm::models::symbolic::MarkovAutomaton<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class AbstractModelChecker<storm::models::symbolic::MarkovAutomaton<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class AbstractModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::CUDD, double>>;
-template class AbstractModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, double>>;
-template class AbstractModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class AbstractModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
+template class AbstractModelChecker<storm::models::symbolic::Model<double>>;
+template class AbstractModelChecker<storm::models::symbolic::Dtmc<double>>;
+template class AbstractModelChecker<storm::models::symbolic::Mdp<double>>;
+template class AbstractModelChecker<storm::models::symbolic::Ctmc<double>>;
+template class AbstractModelChecker<storm::models::symbolic::MarkovAutomaton<double>>;
+template class AbstractModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<double>>;
+template class AbstractModelChecker<storm::models::symbolic::Model<storm::RationalNumber>>;
+template class AbstractModelChecker<storm::models::symbolic::Dtmc<storm::RationalNumber>>;
+template class AbstractModelChecker<storm::models::symbolic::Mdp<storm::RationalNumber>>;
+template class AbstractModelChecker<storm::models::symbolic::Ctmc<storm::RationalNumber>>;
+template class AbstractModelChecker<storm::models::symbolic::MarkovAutomaton<storm::RationalNumber>>;
+template class AbstractModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::RationalNumber>>;
+template class AbstractModelChecker<storm::models::symbolic::Model<storm::RationalFunction>>;
+template class AbstractModelChecker<storm::models::symbolic::Dtmc<storm::RationalFunction>>;
+template class AbstractModelChecker<storm::models::symbolic::Mdp<storm::RationalFunction>>;
+template class AbstractModelChecker<storm::models::symbolic::Ctmc<storm::RationalFunction>>;
+template class AbstractModelChecker<storm::models::symbolic::MarkovAutomaton<storm::RationalFunction>>;
+template class AbstractModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::RationalFunction>>;
 }  // namespace modelchecker
 }  // namespace storm

@@ -23,15 +23,15 @@
 namespace storm {
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType Type, typename ValueType>
-Model<Type, ValueType>::Model(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager<Type>> manager,
-                              storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates,
-                              storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
-                              std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
-                              std::set<storm::expressions::Variable> const& columnVariables,
-                              std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-                              std::map<std::string, storm::expressions::Expression> labelToExpressionMap,
-                              std::unordered_map<std::string, RewardModelType> const& rewardModels)
+template<typename ValueType>
+Model<ValueType>::Model(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates,
+                        storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix,
+                        std::set<storm::expressions::Variable> const& rowVariables,
+                        std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter,
+                        std::set<storm::expressions::Variable> const& columnVariables,
+                        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
+                        std::map<std::string, storm::expressions::Expression> labelToExpressionMap,
+                        std::unordered_map<std::string, RewardModelType> const& rewardModels)
     : storm::models::Model<ValueType>(modelType),
       manager(manager),
       reachableStates(reachableStates),
@@ -46,13 +46,12 @@ Model<Type, ValueType>::Model(storm::models::ModelType const& modelType, std::sh
     this->labelToBddMap.emplace("deadlock", deadlockStates);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-Model<Type, ValueType>::Model(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager<Type>> manager,
-                              storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates,
-                              storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
-                              std::set<storm::expressions::Variable> const& columnVariables,
-                              std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-                              std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap, std::unordered_map<std::string, RewardModelType> const& rewardModels)
+template<typename ValueType>
+Model<ValueType>::Model(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates,
+                        storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix,
+                        std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
+                        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
+                        std::map<std::string, storm::dd::Bdd> labelToBddMap, std::unordered_map<std::string, RewardModelType> const& rewardModels)
     : storm::models::Model<ValueType>(modelType),
       manager(manager),
       reachableStates(reachableStates),
@@ -70,48 +69,48 @@ Model<Type, ValueType>::Model(storm::models::ModelType const& modelType, std::sh
     this->labelToBddMap.emplace("deadlock", deadlockStates);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-uint_fast64_t Model<Type, ValueType>::getNumberOfStates() const {
+template<typename ValueType>
+uint_fast64_t Model<ValueType>::getNumberOfStates() const {
     return reachableStates.getNonZeroCount();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-uint_fast64_t Model<Type, ValueType>::getNumberOfTransitions() const {
+template<typename ValueType>
+uint_fast64_t Model<ValueType>::getNumberOfTransitions() const {
     return transitionMatrix.getNonZeroCount();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-uint_fast64_t Model<Type, ValueType>::getNumberOfChoices() const {
+template<typename ValueType>
+uint_fast64_t Model<ValueType>::getNumberOfChoices() const {
     return reachableStates.getNonZeroCount();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::DdManager<Type>& Model<Type, ValueType>::getManager() const {
+template<typename ValueType>
+storm::dd::DdManager& Model<ValueType>::getManager() const {
     return *manager;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::dd::DdManager<Type>> const& Model<Type, ValueType>::getManagerAsSharedPointer() const {
+template<typename ValueType>
+std::shared_ptr<storm::dd::DdManager> const& Model<ValueType>::getManagerAsSharedPointer() const {
     return manager;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& Model<Type, ValueType>::getReachableStates() const {
+template<typename ValueType>
+storm::dd::Bdd const& Model<ValueType>::getReachableStates() const {
     return reachableStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& Model<Type, ValueType>::getInitialStates() const {
+template<typename ValueType>
+storm::dd::Bdd const& Model<ValueType>::getInitialStates() const {
     return labelToBddMap.at("init");
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& Model<Type, ValueType>::getDeadlockStates() const {
+template<typename ValueType>
+storm::dd::Bdd const& Model<ValueType>::getDeadlockStates() const {
     return labelToBddMap.at("deadlock");
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> Model<Type, ValueType>::getStates(std::string const& label) const {
+template<typename ValueType>
+storm::dd::Bdd Model<ValueType>::getStates(std::string const& label) const {
     // First check whether we have a BDD for this label.
     auto bddIt = labelToBddMap.find(label);
     if (bddIt != labelToBddMap.end()) {
@@ -125,16 +124,16 @@ storm::dd::Bdd<Type> Model<Type, ValueType>::getStates(std::string const& label)
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::expressions::Expression Model<Type, ValueType>::getExpression(std::string const& label) const {
+template<typename ValueType>
+storm::expressions::Expression Model<ValueType>::getExpression(std::string const& label) const {
     auto expressionIt = labelToExpressionMap.find(label);
     STORM_LOG_THROW(expressionIt != labelToExpressionMap.end(), storm::exceptions::IllegalArgumentException,
                     "Cannot retrieve the expression for the label " << label << ".");
     return expressionIt->second;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> Model<Type, ValueType>::getStates(storm::expressions::Expression const& expression) const {
+template<typename ValueType>
+storm::dd::Bdd Model<ValueType>::getStates(storm::expressions::Expression const& expression) const {
     if (expression.isTrue()) {
         return this->getReachableStates();
     } else if (expression.isFalse()) {
@@ -155,8 +154,8 @@ storm::dd::Bdd<Type> Model<Type, ValueType>::getStates(storm::expressions::Expre
     return rowExpressionAdapter->translateExpression(expression).toBdd() && this->reachableStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool Model<Type, ValueType>::hasLabel(std::string const& label) const {
+template<typename ValueType>
+bool Model<ValueType>::hasLabel(std::string const& label) const {
     auto bddIt = labelToBddMap.find(label);
     if (bddIt != labelToBddMap.end()) {
         return true;
@@ -170,80 +169,80 @@ bool Model<Type, ValueType>::hasLabel(std::string const& label) const {
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> const& Model<Type, ValueType>::getTransitionMatrix() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& Model<ValueType>::getTransitionMatrix() const {
     return transitionMatrix;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType>& Model<Type, ValueType>::getTransitionMatrix() {
+template<typename ValueType>
+storm::dd::Add<ValueType>& Model<ValueType>::getTransitionMatrix() {
     return transitionMatrix;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> Model<Type, ValueType>::getQualitativeTransitionMatrix(bool) const {
+template<typename ValueType>
+storm::dd::Bdd Model<ValueType>::getQualitativeTransitionMatrix(bool) const {
     return this->getTransitionMatrix().notZero();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> const& Model<Type, ValueType>::getRowVariables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& Model<ValueType>::getRowVariables() const {
     return rowVariables;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> const& Model<Type, ValueType>::getColumnVariables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& Model<ValueType>::getColumnVariables() const {
     return columnVariables;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> Model<Type, ValueType>::getRowAndNondeterminismVariables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> Model<ValueType>::getRowAndNondeterminismVariables() const {
     std::set<storm::expressions::Variable> result;
     std::set_union(this->getRowVariables().begin(), this->getRowVariables().end(), this->getNondeterminismVariables().begin(),
                    this->getNondeterminismVariables().end(), std::inserter(result, result.begin()));
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> Model<Type, ValueType>::getColumnAndNondeterminismVariables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> Model<ValueType>::getColumnAndNondeterminismVariables() const {
     std::set<storm::expressions::Variable> result;
     std::set_union(this->getColumnVariables().begin(), this->getColumnVariables().end(), this->getNondeterminismVariables().begin(),
                    this->getNondeterminismVariables().end(), std::inserter(result, result.begin()));
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> const& Model<Type, ValueType>::getNondeterminismVariables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& Model<ValueType>::getNondeterminismVariables() const {
     return emptyVariableSet;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& Model<Type, ValueType>::getRowColumnMetaVariablePairs() const {
+template<typename ValueType>
+std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& Model<ValueType>::getRowColumnMetaVariablePairs() const {
     return rowColumnMetaVariablePairs;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::map<std::string, storm::expressions::Expression> const& Model<Type, ValueType>::getLabelToExpressionMap() const {
+template<typename ValueType>
+std::map<std::string, storm::expressions::Expression> const& Model<ValueType>::getLabelToExpressionMap() const {
     return labelToExpressionMap;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::map<std::string, storm::dd::Bdd<Type>> const& Model<Type, ValueType>::getLabelToBddMap() const {
+template<typename ValueType>
+std::map<std::string, storm::dd::Bdd> const& Model<ValueType>::getLabelToBddMap() const {
     return labelToBddMap;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> Model<Type, ValueType>::getRowColumnIdentity() const {
-    return (storm::utility::dd::getRowColumnDiagonal<Type>(this->getManager(), this->getRowColumnMetaVariablePairs()) && this->getReachableStates())
+template<typename ValueType>
+storm::dd::Add<ValueType> Model<ValueType>::getRowColumnIdentity() const {
+    return (storm::utility::dd::getRowColumnDiagonal(this->getManager(), this->getRowColumnMetaVariablePairs()) && this->getReachableStates())
         .template toAdd<ValueType>();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool Model<Type, ValueType>::hasRewardModel(std::string const& rewardModelName) const {
+template<typename ValueType>
+bool Model<ValueType>::hasRewardModel(std::string const& rewardModelName) const {
     return this->rewardModels.find(rewardModelName) != this->rewardModels.end();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename Model<Type, ValueType>::RewardModelType const& Model<Type, ValueType>::getRewardModel(std::string const& rewardModelName) const {
+template<typename ValueType>
+typename Model<ValueType>::RewardModelType const& Model<ValueType>::getRewardModel(std::string const& rewardModelName) const {
     auto it = this->rewardModels.find(rewardModelName);
     if (it == this->rewardModels.end()) {
         if (rewardModelName.empty()) {
@@ -260,55 +259,55 @@ typename Model<Type, ValueType>::RewardModelType const& Model<Type, ValueType>::
     return it->second;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename Model<Type, ValueType>::RewardModelType const& Model<Type, ValueType>::getUniqueRewardModel() const {
+template<typename ValueType>
+typename Model<ValueType>::RewardModelType const& Model<ValueType>::getUniqueRewardModel() const {
     STORM_LOG_THROW(this->hasUniqueRewardModel(), storm::exceptions::InvalidOperationException,
                     "Cannot retrieve unique reward model, because there is no unique one.");
     return this->rewardModels.cbegin()->second;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::string const& Model<Type, ValueType>::getUniqueRewardModelName() const {
+template<typename ValueType>
+std::string const& Model<ValueType>::getUniqueRewardModelName() const {
     STORM_LOG_THROW(this->hasUniqueRewardModel(), storm::exceptions::InvalidOperationException,
                     "Cannot retrieve name of unique reward model, because there is no unique one.");
     return this->rewardModels.cbegin()->first;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename Model<Type, ValueType>::RewardModelType& Model<Type, ValueType>::getUniqueRewardModel() {
+template<typename ValueType>
+typename Model<ValueType>::RewardModelType& Model<ValueType>::getUniqueRewardModel() {
     STORM_LOG_THROW(this->hasUniqueRewardModel(), storm::exceptions::InvalidOperationException,
                     "Cannot retrieve unique reward model, because there is no unique one.");
     return this->rewardModels.begin()->second;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool Model<Type, ValueType>::hasUniqueRewardModel() const {
+template<typename ValueType>
+bool Model<ValueType>::hasUniqueRewardModel() const {
     return this->rewardModels.size() == 1;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool Model<Type, ValueType>::hasRewardModel() const {
+template<typename ValueType>
+bool Model<ValueType>::hasRewardModel() const {
     return !this->rewardModels.empty();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::unordered_map<std::string, typename Model<Type, ValueType>::RewardModelType>& Model<Type, ValueType>::getRewardModels() {
+template<typename ValueType>
+std::unordered_map<std::string, typename Model<ValueType>::RewardModelType>& Model<ValueType>::getRewardModels() {
     return this->rewardModels;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::unordered_map<std::string, typename Model<Type, ValueType>::RewardModelType> const& Model<Type, ValueType>::getRewardModels() const {
+template<typename ValueType>
+std::unordered_map<std::string, typename Model<ValueType>::RewardModelType> const& Model<ValueType>::getRewardModels() const {
     return this->rewardModels;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void Model<Type, ValueType>::printModelInformationToStream(std::ostream& out) const {
+template<typename ValueType>
+void Model<ValueType>::printModelInformationToStream(std::ostream& out) const {
     this->printModelInformationHeaderToStream(out);
     this->printModelInformationFooterToStream(out);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::vector<std::string> Model<Type, ValueType>::getLabels() const {
+template<typename ValueType>
+std::vector<std::string> Model<ValueType>::getLabels() const {
     std::vector<std::string> labels;
     for (auto const& entry : labelToExpressionMap) {
         labels.push_back(entry.first);
@@ -316,16 +315,16 @@ std::vector<std::string> Model<Type, ValueType>::getLabels() const {
     return labels;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void Model<Type, ValueType>::printModelInformationHeaderToStream(std::ostream& out) const {
+template<typename ValueType>
+void Model<ValueType>::printModelInformationHeaderToStream(std::ostream& out) const {
     out << "-------------------------------------------------------------- \n";
     out << "Model type: \t" << (storm::IsIntervalType<ValueType> ? "I" : "") << this->getType() << " (symbolic)\n";
     out << "States: \t" << this->getNumberOfStates() << " (" << reachableStates.getNodeCount() << " nodes)\n";
     out << "Transitions: \t" << this->getNumberOfTransitions() << " (" << transitionMatrix.getNodeCount() << " nodes)\n";
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void Model<Type, ValueType>::printModelInformationFooterToStream(std::ostream& out) const {
+template<typename ValueType>
+void Model<ValueType>::printModelInformationFooterToStream(std::ostream& out) const {
     this->printRewardModelsInformationToStream(out);
     this->printDdVariableInformationToStream(out);
     out << "\nLabels: \t" << (this->labelToExpressionMap.size() + this->labelToBddMap.size()) << '\n';
@@ -338,8 +337,8 @@ void Model<Type, ValueType>::printModelInformationFooterToStream(std::ostream& o
     out << "-------------------------------------------------------------- \n";
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void Model<Type, ValueType>::printRewardModelsInformationToStream(std::ostream& out) const {
+template<typename ValueType>
+void Model<ValueType>::printRewardModelsInformationToStream(std::ostream& out) const {
     if (this->rewardModels.size()) {
         std::vector<std::string> rewardModelNames;
         std::for_each(this->rewardModels.cbegin(), this->rewardModels.cend(),
@@ -356,8 +355,8 @@ void Model<Type, ValueType>::printRewardModelsInformationToStream(std::ostream& 
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void Model<Type, ValueType>::printDdVariableInformationToStream(std::ostream& out) const {
+template<typename ValueType>
+void Model<ValueType>::printDdVariableInformationToStream(std::ostream& out) const {
     uint_fast64_t rowVariableCount = 0;
     for (auto const& metaVariable : this->rowVariables) {
         rowVariableCount += this->getManager().getMetaVariable(metaVariable).getNumberOfDdVariables();
@@ -372,33 +371,33 @@ void Model<Type, ValueType>::printDdVariableInformationToStream(std::ostream& ou
         << ", columns: " << this->columnVariables.size() << " meta variables (" << columnVariableCount << " DD variables)";
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> const& Model<Type, ValueType>::getRowExpressionAdapter() const {
+template<typename ValueType>
+std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> const& Model<ValueType>::getRowExpressionAdapter() const {
     return this->rowExpressionAdapter;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool Model<Type, ValueType>::isSymbolicModel() const {
+template<typename ValueType>
+bool Model<ValueType>::isSymbolicModel() const {
     return true;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::optional<storm::dd::DdType> Model<Type, ValueType>::getDdType() const {
-    return Type;
+template<typename ValueType>
+std::optional<storm::dd::DdType> Model<ValueType>::getDdType() const {
+    return this->getManager().getDdType();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool Model<Type, ValueType>::isExact() const {
+template<typename ValueType>
+bool Model<ValueType>::isExact() const {
     return storm::NumberTraits<ValueType>::IsExact;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool Model<Type, ValueType>::supportsParameters() const {
+template<typename ValueType>
+bool Model<ValueType>::supportsParameters() const {
     return std::is_same<ValueType, storm::RationalFunction>::value;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void Model<Type, ValueType>::writeDotToFile(std::string const& filename) const {
+template<typename ValueType>
+void Model<ValueType>::writeDotToFile(std::string const& filename) const {
     this->getTransitionMatrix().exportToDot(filename, true);
     this->getInitialStates().exportToDot(filename, true);
     for (auto const& lab : this->getLabels()) {
@@ -406,8 +405,8 @@ void Model<Type, ValueType>::writeDotToFile(std::string const& filename) const {
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool Model<Type, ValueType>::hasParameters() const {
+template<typename ValueType>
+bool Model<ValueType>::hasParameters() const {
     if (!this->supportsParameters()) {
         return false;
     }
@@ -421,66 +420,63 @@ bool Model<Type, ValueType>::hasParameters() const {
     return false;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void Model<Type, ValueType>::addParameters(std::set<storm::RationalFunctionVariable> const& parameters) {
+template<typename ValueType>
+void Model<ValueType>::addParameters(std::set<storm::RationalFunctionVariable> const& parameters) {
     STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "This value type does not support parameters.");
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::RationalFunctionVariable> const& Model<Type, ValueType>::getParameters() const {
+template<typename ValueType>
+std::set<storm::RationalFunctionVariable> const& Model<ValueType>::getParameters() const {
     STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "This value type does not support parameters.");
 }
 
 template<>
-void Model<storm::dd::DdType::Sylvan, storm::RationalFunction>::addParameters(std::set<storm::RationalFunctionVariable> const& parameters) {
+void Model<storm::RationalFunction>::addParameters(std::set<storm::RationalFunctionVariable> const& parameters) {
     this->parameters.insert(parameters.begin(), parameters.end());
 }
 
 template<>
-std::set<storm::RationalFunctionVariable> const& Model<storm::dd::DdType::Sylvan, storm::RationalFunction>::getParameters() const {
+std::set<storm::RationalFunctionVariable> const& Model<storm::RationalFunction>::getParameters() const {
     return parameters;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 template<typename NewValueType>
-typename std::enable_if<!std::is_same<ValueType, NewValueType>::value, std::shared_ptr<Model<Type, NewValueType>>>::type Model<Type, ValueType>::toValueType()
-    const {
+typename std::enable_if<!std::is_same<ValueType, NewValueType>::value, std::shared_ptr<Model<NewValueType>>>::type Model<ValueType>::toValueType() const {
     STORM_LOG_TRACE("Converting value type of symbolic model from " << typeid(ValueType).name() << " to " << typeid(NewValueType).name() << ".");
 
     // Make a huge branching here as we cannot make a templated function virtual.
     if (this->getType() == storm::models::ModelType::Dtmc) {
-        return this->template as<storm::models::symbolic::Dtmc<Type, ValueType>>()->template toValueType<NewValueType>();
+        return this->template as<storm::models::symbolic::Dtmc<ValueType>>()->template toValueType<NewValueType>();
     } else if (this->getType() == storm::models::ModelType::Ctmc) {
-        return this->template as<storm::models::symbolic::Ctmc<Type, ValueType>>()->template toValueType<NewValueType>();
+        return this->template as<storm::models::symbolic::Ctmc<ValueType>>()->template toValueType<NewValueType>();
     } else if (this->getType() == storm::models::ModelType::Mdp) {
-        return this->template as<storm::models::symbolic::Mdp<Type, ValueType>>()->template toValueType<NewValueType>();
+        return this->template as<storm::models::symbolic::Mdp<ValueType>>()->template toValueType<NewValueType>();
     } else if (this->getType() == storm::models::ModelType::MarkovAutomaton) {
-        return this->template as<storm::models::symbolic::MarkovAutomaton<Type, ValueType>>()->template toValueType<NewValueType>();
+        return this->template as<storm::models::symbolic::MarkovAutomaton<ValueType>>()->template toValueType<NewValueType>();
     } else if (this->getType() == storm::models::ModelType::S2pg) {
-        return this->template as<storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType>>()->template toValueType<NewValueType>();
+        return this->template as<storm::models::symbolic::StochasticTwoPlayerGame<ValueType>>()->template toValueType<NewValueType>();
     }
 
     STORM_LOG_WARN("Could not convert value type of model.");
     return nullptr;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 template<typename NewValueType>
-typename std::enable_if<std::is_same<ValueType, NewValueType>::value, std::shared_ptr<Model<Type, NewValueType>>>::type Model<Type, ValueType>::toValueType()
-    const {
+typename std::enable_if<std::is_same<ValueType, NewValueType>::value, std::shared_ptr<Model<NewValueType>>>::type Model<ValueType>::toValueType() const {
     // Make a huge branching here as we cannot make a templated function virtual.
     if (this->getType() == storm::models::ModelType::Dtmc) {
-        return std::make_shared<storm::models::symbolic::Dtmc<Type, ValueType>>(*this->template as<storm::models::symbolic::Dtmc<Type, ValueType>>());
+        return std::make_shared<storm::models::symbolic::Dtmc<ValueType>>(*this->template as<storm::models::symbolic::Dtmc<ValueType>>());
     } else if (this->getType() == storm::models::ModelType::Ctmc) {
-        return std::make_shared<storm::models::symbolic::Ctmc<Type, ValueType>>(*this->template as<storm::models::symbolic::Ctmc<Type, ValueType>>());
+        return std::make_shared<storm::models::symbolic::Ctmc<ValueType>>(*this->template as<storm::models::symbolic::Ctmc<ValueType>>());
     } else if (this->getType() == storm::models::ModelType::Mdp) {
-        return std::make_shared<storm::models::symbolic::Mdp<Type, ValueType>>(*this->template as<storm::models::symbolic::Mdp<Type, ValueType>>());
+        return std::make_shared<storm::models::symbolic::Mdp<ValueType>>(*this->template as<storm::models::symbolic::Mdp<ValueType>>());
     } else if (this->getType() == storm::models::ModelType::MarkovAutomaton) {
-        return std::make_shared<storm::models::symbolic::MarkovAutomaton<Type, ValueType>>(
-            *this->template as<storm::models::symbolic::MarkovAutomaton<Type, ValueType>>());
+        return std::make_shared<storm::models::symbolic::MarkovAutomaton<ValueType>>(*this->template as<storm::models::symbolic::MarkovAutomaton<ValueType>>());
     } else if (this->getType() == storm::models::ModelType::S2pg) {
-        return std::make_shared<storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType>>(
-            *this->template as<storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType>>());
+        return std::make_shared<storm::models::symbolic::StochasticTwoPlayerGame<ValueType>>(
+            *this->template as<storm::models::symbolic::StochasticTwoPlayerGame<ValueType>>());
     }
 
     STORM_LOG_WARN("Could not convert value type of model.");
@@ -488,23 +484,17 @@ typename std::enable_if<std::is_same<ValueType, NewValueType>::value, std::share
 }
 
 // Explicitly instantiate the template class.
-template class Model<storm::dd::DdType::CUDD, double>;
-template typename std::enable_if<std::is_same<double, double>::value, std::shared_ptr<Model<storm::dd::DdType::CUDD, double>>>::type
-Model<storm::dd::DdType::CUDD, double>::toValueType<double>() const;
+template class Model<double>;
+template class Model<storm::RationalNumber>;
+template class Model<storm::RationalFunction>;
+template typename std::enable_if<std::is_same<double, double>::value, std::shared_ptr<Model<double>>>::type Model<double>::toValueType<double>() const;
 
-template class Model<storm::dd::DdType::Sylvan, double>;
-template class Model<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template typename std::enable_if<std::is_same<double, double>::value, std::shared_ptr<Model<storm::dd::DdType::Sylvan, double>>>::type
-Model<storm::dd::DdType::Sylvan, double>::toValueType<double>() const;
-template typename std::enable_if<std::is_same<storm::RationalNumber, storm::RationalNumber>::value,
-                                 std::shared_ptr<Model<storm::dd::DdType::Sylvan, storm::RationalNumber>>>::type
-Model<storm::dd::DdType::Sylvan, storm::RationalNumber>::toValueType<storm::RationalNumber>() const;
-template typename std::enable_if<std::is_same<storm::RationalFunction, storm::RationalFunction>::value,
-                                 std::shared_ptr<Model<storm::dd::DdType::Sylvan, storm::RationalFunction>>>::type
-Model<storm::dd::DdType::Sylvan, storm::RationalFunction>::toValueType<storm::RationalFunction>() const;
-template typename std::enable_if<!std::is_same<storm::RationalNumber, double>::value, std::shared_ptr<Model<storm::dd::DdType::Sylvan, double>>>::type
-Model<storm::dd::DdType::Sylvan, storm::RationalNumber>::toValueType<double>() const;
-template class Model<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template typename std::enable_if<std::is_same<storm::RationalNumber, storm::RationalNumber>::value, std::shared_ptr<Model<storm::RationalNumber>>>::type
+Model<storm::RationalNumber>::toValueType<storm::RationalNumber>() const;
+template typename std::enable_if<std::is_same<storm::RationalFunction, storm::RationalFunction>::value, std::shared_ptr<Model<storm::RationalFunction>>>::type
+Model<storm::RationalFunction>::toValueType<storm::RationalFunction>() const;
+template typename std::enable_if<!std::is_same<storm::RationalNumber, double>::value, std::shared_ptr<Model<double>>>::type
+Model<storm::RationalNumber>::toValueType<double>() const;
 
 }  // namespace symbolic
 }  // namespace models

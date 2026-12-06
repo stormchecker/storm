@@ -14,7 +14,7 @@ namespace storm {
 class Environment;
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class Model;
 }
 }  // namespace models
@@ -25,7 +25,7 @@ class ModelFeatures;
 
 namespace builder {
 
-template<storm::dd::DdType Type, typename ValueType = double>
+template<typename ValueType = double>
 class DdJaniModelBuilder {
    public:
     /*!
@@ -130,12 +130,13 @@ class DdJaniModelBuilder {
      * decision diagram).
      *
      * @param env The environment providing the settings for the DD library (e.g. Sylvan or CUDD).
+     * @param ddType The DD library to use.
      * @param model The model to translate.
      * @param options The options to use when building the model.
      * @return A pointer to the resulting model.
      */
-    std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> build(storm::Environment const& env, storm::jani::Model const& model,
-                                                                           Options const& options = Options());
+    std::shared_ptr<storm::models::symbolic::Model<ValueType>> build(storm::Environment const& env, storm::dd::DdType ddType, storm::jani::Model const& model,
+                                                                     Options const& options = Options());
 };
 
 }  // namespace builder
