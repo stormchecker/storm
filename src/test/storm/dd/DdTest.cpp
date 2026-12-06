@@ -1,13 +1,17 @@
 #include "storm-config.h"
 #include "test/storm_gtest.h"
 
+#include "storm/adapters/RationalFunctionAdapter.h"
+#include "storm/adapters/RationalNumberAdapter.h"
 #include "storm/dd/Add.h"
+#include "storm/dd/Bdd.h"
 #include "storm/dd/DdManager.h"
 #include "storm/dd/DdMetaVariable.h"
 #include "storm/dd/DdType.h"
 #include "storm/dd/Odd.h"
 #include "storm/environment/Environment.h"
 #include "storm/exceptions/InvalidArgumentException.h"
+#include "storm/exceptions/NotSupportedException.h"
 #include "storm/expressions/Expression.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/settings/SettingsManager.h"
@@ -879,3 +883,105 @@ TYPED_TEST(Dd, BddToExpressionTest) {
         auto result = bdd.toExpression(*manager);
     });
 }
+
+TYPED_TEST(Dd, BackendTest) {
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
+    EXPECT_EQ(ddType, manager->getDdType());
+    EXPECT_EQ(ddType, manager->getBddOne().getDdType());
+    EXPECT_EQ(ddType, manager->template getAddOne<double>().getDdType());
+    EXPECT_EQ(ddType, manager->template getAddOne<uint_fast64_t>().getDdType());
+    EXPECT_EQ(&*manager, &manager->getBddOne().getDdManager());
+    EXPECT_EQ(manager, manager->asSharedPointer());
+}
+
+TYPED_TEST(Dd, HashAndEqualityTest) {
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
+    manager->execute([&]() {
+        auto x = manager->addMetaVariable("x", 0, 7);
+        storm::dd::Bdd a = manager->getEncoding(x.first, 3) || manager->getEncoding(x.first, 5);
+        storm::dd::Bdd b = manager->getEncoding(x.first, 5) || manager->getEncoding(x.first, 3);
+        EXPECT_TRUE(a == b);
+        EXPECT_FALSE(a != b);
+        EXPECT_EQ(std::hash<storm::dd::Bdd>()(a), std::hash<storm::dd::Bdd>()(b));
+        EXPECT_FALSE(a == manager->getBddZero());
+    });
+}
+
+TYPED_TEST(Dd, MetaVariableHandlesTest) {
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
+    manager->execute([&]() {
+        auto x = manager->addMetaVariable("x", 0, 7);
+        auto const& first = manager->getMetaVariable(x.first);
+        auto y = manager->addMetaVariable("y", 0, 3);
+        auto const& second = manager->getMetaVariable(y.first);
+        EXPECT_EQ(&first, &manager->getMetaVariable(x.first));
+        EXPECT_EQ("x", first.getName());
+        EXPECT_EQ("y", second.getName());
+        EXPECT_EQ(3ull, first.getNumberOfDdVariables());
+        EXPECT_TRUE(first.canRepresent(7));
+        EXPECT_FALSE(first.canRepresent(8));
+        EXPECT_TRUE(first.getCube() == manager->getCube(x.first));
+        EXPECT_EQ(ddType, first.getCube().getDdType());
+    });
+}
+
+TYPED_TEST(Dd, ValueTypeConversionTest) {
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
+    manager->execute([&]() {
+        auto x = manager->addMetaVariable("x", 0, 3);
+        storm::dd::Add<double> add = manager->getEncoding(x.first, 2).template toAdd<double>() * manager->template getConstant<double>(0.5);
+        // Same value type: a copy.
+        auto same = add.template toValueType<double>();
+        EXPECT_TRUE(same == add);
+        if (ddType == storm::dd::DdType::Sylvan) {
+            auto exact = add.template toValueType<storm::RationalNumber>();
+            EXPECT_EQ(storm::RationalNumber(1, 2), exact.getMax());
+            EXPECT_EQ(0.5, exact.template toValueType<double>().getMax());
+            EXPECT_EQ(ddType, exact.getDdType());
+        } else {
+            EXPECT_THROW(add.template toValueType<storm::RationalNumber>(), storm::exceptions::NotSupportedException);
+        }
+    });
+}
+
+TYPED_TEST(Dd, UnsupportedValueTypesTest) {
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
+    manager->execute([&]() {
+        if (ddType == storm::dd::DdType::Sylvan) {
+            EXPECT_NO_THROW(manager->template getAddOne<storm::RationalNumber>());
+            EXPECT_NO_THROW(manager->template getAddOne<storm::RationalFunction>());
+            EXPECT_NO_THROW(manager->template getAddUndefined<double>());
+            EXPECT_NO_THROW(manager->getBddOne().template toAdd<storm::RationalNumber>());
+        } else {
+            EXPECT_THROW(manager->template getAddOne<storm::RationalNumber>(), storm::exceptions::NotSupportedException);
+            EXPECT_THROW(manager->template getAddOne<storm::RationalFunction>(), storm::exceptions::NotSupportedException);
+            EXPECT_THROW(manager->template getAddUndefined<double>(), storm::exceptions::NotSupportedException);
+            EXPECT_THROW(manager->getBddOne().template toAdd<storm::RationalNumber>(), storm::exceptions::NotSupportedException);
+        }
+    });
+}
+
+#if defined(STORM_HAVE_CUDD) && defined(STORM_HAVE_SYLVAN)
+TEST(DdHandleMixing, MixingBackendsThrowsTest) {
+    storm::Environment env;
+    auto cudd = storm::dd::DdManager::create(storm::dd::DdType::CUDD, env);
+    auto sylvan = storm::dd::DdManager::create(storm::dd::DdType::Sylvan, env);
+    sylvan->execute([&]() {
+        storm::dd::Bdd a = cudd->getBddOne();
+        storm::dd::Bdd b = sylvan->getBddOne();
+        EXPECT_THROW(a && b, storm::exceptions::InvalidArgumentException);
+        EXPECT_THROW(static_cast<void>(a == b), storm::exceptions::InvalidArgumentException);  // static_cast<void> to avoid warning on unused comparison result
+        storm::dd::Add<double> c = cudd->getAddOne<double>();
+        storm::dd::Add<double> d = sylvan->getAddOne<double>();
+        EXPECT_THROW(c + d, storm::exceptions::InvalidArgumentException);
+        EXPECT_THROW(a.ite(c, d), storm::exceptions::InvalidArgumentException);
+        EXPECT_NO_THROW(a && cudd->getBddZero());
+        EXPECT_NO_THROW(b && sylvan->getBddZero());
+    });
+}
+#endif
