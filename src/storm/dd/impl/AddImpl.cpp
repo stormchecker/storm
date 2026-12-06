@@ -1209,10 +1209,12 @@ std::enable_if_t<!std::is_same_v<TargetValueType, ValueType>, AddImpl<LibraryTyp
 template class AddImpl<storm::dd::DdType::CUDD, double>;
 template std::ostream& operator<<(std::ostream& out, AddImpl<storm::dd::DdType::CUDD, double> const& add);
 template class AddImpl<storm::dd::DdType::CUDD, uint_fast64_t>;
+template std::ostream& operator<<(std::ostream& out, AddImpl<storm::dd::DdType::CUDD, uint_fast64_t> const& add);
 
 template class AddImpl<storm::dd::DdType::Sylvan, double>;
 template std::ostream& operator<<(std::ostream& out, AddImpl<storm::dd::DdType::Sylvan, double> const& add);
 template class AddImpl<storm::dd::DdType::Sylvan, uint_fast64_t>;
+template std::ostream& operator<<(std::ostream& out, AddImpl<storm::dd::DdType::Sylvan, uint_fast64_t> const& add);
 
 template class AddImpl<storm::dd::DdType::Sylvan, storm::RationalNumber>;
 template std::ostream& operator<<(std::ostream& out, AddImpl<storm::dd::DdType::Sylvan, storm::RationalNumber> const& add);
