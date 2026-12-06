@@ -21,7 +21,7 @@ class Cudd {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::CUDD;
+    static const storm::dd::DdType ddType = storm::dd::DdType::CUDD;
 };
 
 class Sylvan {
@@ -32,7 +32,7 @@ class Sylvan {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::Sylvan;
+    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;
 };
 
 template<typename TestType>
@@ -44,17 +44,17 @@ class Dd : public ::testing::Test {
 
     storm::Environment env;
 
-    static const storm::dd::DdType DdType = TestType::DdType;
+    static const storm::dd::DdType ddType = TestType::ddType;
 };
 
 typedef ::testing::Types<Cudd, Sylvan> TestingTypes;
 TYPED_TEST_SUITE(Dd, TestingTypes, );
 
 TYPED_TEST(Dd, AddConstants) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
-        storm::dd::Add<DdType, double> zero;
+        storm::dd::Add<double> zero;
         ASSERT_NO_THROW(zero = manager->template getAddZero<double>());
 
         EXPECT_EQ(0ul, zero.getNonZeroCount());
@@ -63,7 +63,7 @@ TYPED_TEST(Dd, AddConstants) {
         EXPECT_EQ(0, zero.getMin());
         EXPECT_EQ(0, zero.getMax());
 
-        storm::dd::Add<DdType, double> one;
+        storm::dd::Add<double> one;
         ASSERT_NO_THROW(one = manager->template getAddOne<double>());
 
         EXPECT_EQ(0ul, one.getNonZeroCount());
@@ -72,7 +72,7 @@ TYPED_TEST(Dd, AddConstants) {
         EXPECT_EQ(1, one.getMin());
         EXPECT_EQ(1, one.getMax());
 
-        storm::dd::Add<DdType, double> two;
+        storm::dd::Add<double> two;
         ASSERT_NO_THROW(two = manager->template getConstant<double>(2));
 
         EXPECT_EQ(0ul, two.getNonZeroCount());
@@ -84,17 +84,17 @@ TYPED_TEST(Dd, AddConstants) {
 }
 
 TYPED_TEST(Dd, BddConstants) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
-        storm::dd::Bdd<DdType> zero;
+        storm::dd::Bdd zero;
         ASSERT_NO_THROW(zero = manager->getBddZero());
 
         EXPECT_EQ(0ul, zero.getNonZeroCount());
         EXPECT_EQ(1ul, zero.getLeafCount());
         EXPECT_EQ(1ul, zero.getNodeCount());
 
-        storm::dd::Bdd<DdType> one;
+        storm::dd::Bdd one;
         ASSERT_NO_THROW(one = manager->getBddOne());
 
         EXPECT_EQ(0ul, one.getNonZeroCount());
@@ -104,13 +104,13 @@ TYPED_TEST(Dd, BddConstants) {
 }
 
 TYPED_TEST(Dd, BddExistAbstractRepresentative) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
 
     manager->execute([&]() {
-        storm::dd::Bdd<DdType> zero;
+        storm::dd::Bdd zero;
         ASSERT_NO_THROW(zero = manager->getBddZero());
-        storm::dd::Bdd<DdType> one;
+        storm::dd::Bdd one;
         ASSERT_NO_THROW(one = manager->getBddOne());
 
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x;
@@ -120,66 +120,66 @@ TYPED_TEST(Dd, BddExistAbstractRepresentative) {
         ASSERT_NO_THROW(y = manager->addMetaVariable("y", 0, 1));
         ASSERT_NO_THROW(z = manager->addMetaVariable("z", 0, 1));
 
-        storm::dd::Bdd<DdType> bddX0 = manager->getEncoding(x.first, 0);
-        storm::dd::Bdd<DdType> bddX1 = manager->getEncoding(x.first, 1);
-        storm::dd::Bdd<DdType> bddY0 = manager->getEncoding(y.first, 0);
-        storm::dd::Bdd<DdType> bddY1 = manager->getEncoding(y.first, 1);
-        storm::dd::Bdd<DdType> bddZ0 = manager->getEncoding(z.first, 0);
-        storm::dd::Bdd<DdType> bddZ1 = manager->getEncoding(z.first, 1);
+        storm::dd::Bdd bddX0 = manager->getEncoding(x.first, 0);
+        storm::dd::Bdd bddX1 = manager->getEncoding(x.first, 1);
+        storm::dd::Bdd bddY0 = manager->getEncoding(y.first, 0);
+        storm::dd::Bdd bddY1 = manager->getEncoding(y.first, 1);
+        storm::dd::Bdd bddZ0 = manager->getEncoding(z.first, 0);
+        storm::dd::Bdd bddZ1 = manager->getEncoding(z.first, 1);
 
         // Abstract from FALSE
-        storm::dd::Bdd<DdType> representative_false_x = zero.existsAbstractRepresentative({x.first});
+        storm::dd::Bdd representative_false_x = zero.existsAbstractRepresentative({x.first});
         EXPECT_EQ(0ul, representative_false_x.getNonZeroCount());
         EXPECT_EQ(1ul, representative_false_x.getLeafCount());
         EXPECT_EQ(1ul, representative_false_x.getNodeCount());
         EXPECT_TRUE(representative_false_x == zero);
 
         // Abstract from TRUE
-        storm::dd::Bdd<DdType> representative_true_x = one.existsAbstractRepresentative({x.first});
+        storm::dd::Bdd representative_true_x = one.existsAbstractRepresentative({x.first});
         EXPECT_EQ(0ul, representative_true_x.getNonZeroCount());
         EXPECT_EQ(1ul, representative_true_x.getLeafCount());
         EXPECT_EQ(2ul, representative_true_x.getNodeCount());
         EXPECT_TRUE(representative_true_x == bddX0);
 
-        storm::dd::Bdd<DdType> representative_true_xyz = one.existsAbstractRepresentative({x.first, y.first, z.first});
+        storm::dd::Bdd representative_true_xyz = one.existsAbstractRepresentative({x.first, y.first, z.first});
         EXPECT_EQ(0ul, representative_true_xyz.getNonZeroCount());
         EXPECT_EQ(1ul, representative_true_xyz.getLeafCount());
         EXPECT_EQ(4ul, representative_true_xyz.getNodeCount());
         EXPECT_TRUE(representative_true_xyz == ((bddX0 && bddY0) && bddZ0));
 
-        storm::dd::Bdd<DdType> bddX1Y0Z0 = (bddX1 && bddY0) && bddZ0;
+        storm::dd::Bdd bddX1Y0Z0 = (bddX1 && bddY0) && bddZ0;
         EXPECT_EQ(1ul, bddX1Y0Z0.getNonZeroCount());
         EXPECT_EQ(1ul, bddX1Y0Z0.getLeafCount());
         EXPECT_EQ(4ul, bddX1Y0Z0.getNodeCount());
 
-        storm::dd::Bdd<DdType> representative_x = bddX1Y0Z0.existsAbstractRepresentative({x.first});
+        storm::dd::Bdd representative_x = bddX1Y0Z0.existsAbstractRepresentative({x.first});
         EXPECT_EQ(1ul, representative_x.getNonZeroCount());
         EXPECT_EQ(1ul, representative_x.getLeafCount());
         EXPECT_EQ(4ul, representative_x.getNodeCount());
         EXPECT_TRUE(bddX1Y0Z0 == representative_x);
 
-        storm::dd::Bdd<DdType> representative_y = bddX1Y0Z0.existsAbstractRepresentative({y.first});
+        storm::dd::Bdd representative_y = bddX1Y0Z0.existsAbstractRepresentative({y.first});
         EXPECT_EQ(1ul, representative_y.getNonZeroCount());
         EXPECT_EQ(1ul, representative_y.getLeafCount());
         EXPECT_EQ(4ul, representative_y.getNodeCount());
         EXPECT_TRUE(bddX1Y0Z0 == representative_y);
 
-        storm::dd::Bdd<DdType> representative_z = bddX1Y0Z0.existsAbstractRepresentative({z.first});
+        storm::dd::Bdd representative_z = bddX1Y0Z0.existsAbstractRepresentative({z.first});
         EXPECT_EQ(1ul, representative_z.getNonZeroCount());
         EXPECT_EQ(1ul, representative_z.getLeafCount());
         EXPECT_EQ(4ul, representative_z.getNodeCount());
         EXPECT_TRUE(bddX1Y0Z0 == representative_z);
 
-        storm::dd::Bdd<DdType> representative_xyz = bddX1Y0Z0.existsAbstractRepresentative({x.first, y.first, z.first});
+        storm::dd::Bdd representative_xyz = bddX1Y0Z0.existsAbstractRepresentative({x.first, y.first, z.first});
         EXPECT_EQ(1ul, representative_xyz.getNonZeroCount());
         EXPECT_EQ(1ul, representative_xyz.getLeafCount());
         EXPECT_EQ(4ul, representative_xyz.getNodeCount());
         EXPECT_TRUE(bddX1Y0Z0 == representative_xyz);
 
-        storm::dd::Bdd<DdType> bddX0Y0Z0 = (bddX0 && bddY0) && bddZ0;
-        storm::dd::Bdd<DdType> bddX1Y1Z1 = (bddX1 && bddY1) && bddZ1;
+        storm::dd::Bdd bddX0Y0Z0 = (bddX0 && bddY0) && bddZ0;
+        storm::dd::Bdd bddX1Y1Z1 = (bddX1 && bddY1) && bddZ1;
 
-        storm::dd::Bdd<DdType> bddAllTrueOrAllFalse = bddX0Y0Z0 || bddX1Y1Z1;
+        storm::dd::Bdd bddAllTrueOrAllFalse = bddX0Y0Z0 || bddX1Y1Z1;
 
         representative_x = bddAllTrueOrAllFalse.existsAbstractRepresentative({x.first});
         EXPECT_EQ(2ul, representative_x.getNonZeroCount());
@@ -208,18 +208,18 @@ TYPED_TEST(Dd, BddExistAbstractRepresentative) {
 }
 
 TYPED_TEST(Dd, AddMinExistAbstractRepresentative) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
 
     manager->execute([&]() {
-        storm::dd::Bdd<DdType> bddZero;
+        storm::dd::Bdd bddZero;
         ASSERT_NO_THROW(bddZero = manager->getBddZero());
-        storm::dd::Bdd<DdType> bddOne;
+        storm::dd::Bdd bddOne;
         ASSERT_NO_THROW(bddOne = manager->getBddOne());
 
-        storm::dd::Add<DdType, double> addZero;
+        storm::dd::Add<double> addZero;
         ASSERT_NO_THROW(addZero = manager->template getAddZero<double>());
-        storm::dd::Add<DdType, double> addOne;
+        storm::dd::Add<double> addOne;
         ASSERT_NO_THROW(addOne = manager->template getAddOne<double>());
 
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x;
@@ -229,45 +229,45 @@ TYPED_TEST(Dd, AddMinExistAbstractRepresentative) {
         ASSERT_NO_THROW(y = manager->addMetaVariable("y", 0, 1));
         ASSERT_NO_THROW(z = manager->addMetaVariable("z", 0, 1));
 
-        storm::dd::Bdd<DdType> bddX0 = manager->getEncoding(x.first, 0);
-        storm::dd::Bdd<DdType> bddX1 = manager->getEncoding(x.first, 1);
-        storm::dd::Bdd<DdType> bddY0 = manager->getEncoding(y.first, 0);
-        storm::dd::Bdd<DdType> bddY1 = manager->getEncoding(y.first, 1);
-        storm::dd::Bdd<DdType> bddZ0 = manager->getEncoding(z.first, 0);
-        storm::dd::Bdd<DdType> bddZ1 = manager->getEncoding(z.first, 1);
+        storm::dd::Bdd bddX0 = manager->getEncoding(x.first, 0);
+        storm::dd::Bdd bddX1 = manager->getEncoding(x.first, 1);
+        storm::dd::Bdd bddY0 = manager->getEncoding(y.first, 0);
+        storm::dd::Bdd bddY1 = manager->getEncoding(y.first, 1);
+        storm::dd::Bdd bddZ0 = manager->getEncoding(z.first, 0);
+        storm::dd::Bdd bddZ1 = manager->getEncoding(z.first, 1);
 
-        storm::dd::Add<DdType, double> complexAdd = ((bddX1 && (bddY1 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.4)) +
-                                                    ((bddX1 && (bddY1 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.7)) +
-                                                    ((bddX1 && (bddY0 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.3)) +
-                                                    ((bddX1 && (bddY0 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.3)) +
-                                                    ((bddX0 && (bddY1 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.9)) +
-                                                    ((bddX0 && (bddY1 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.5)) +
-                                                    ((bddX0 && (bddY0 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(1.0)) +
-                                                    ((bddX0 && (bddY0 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.0));
+        storm::dd::Add<double> complexAdd = ((bddX1 && (bddY1 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.4)) +
+                                            ((bddX1 && (bddY1 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.7)) +
+                                            ((bddX1 && (bddY0 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.3)) +
+                                            ((bddX1 && (bddY0 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.3)) +
+                                            ((bddX0 && (bddY1 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.9)) +
+                                            ((bddX0 && (bddY1 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.5)) +
+                                            ((bddX0 && (bddY0 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(1.0)) +
+                                            ((bddX0 && (bddY0 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.0));
 
         // Abstract from FALSE
-        storm::dd::Bdd<DdType> representative_false_x = addZero.minAbstractRepresentative({x.first});
+        storm::dd::Bdd representative_false_x = addZero.minAbstractRepresentative({x.first});
         EXPECT_EQ(0ul, representative_false_x.getNonZeroCount());
         EXPECT_EQ(1ul, representative_false_x.getLeafCount());
         EXPECT_EQ(2ul, representative_false_x.getNodeCount());
         EXPECT_TRUE(representative_false_x == bddX0);
 
         // Abstract from TRUE
-        storm::dd::Bdd<DdType> representative_true_x = addOne.minAbstractRepresentative({x.first});
+        storm::dd::Bdd representative_true_x = addOne.minAbstractRepresentative({x.first});
         EXPECT_EQ(0ul, representative_true_x.getNonZeroCount());
         EXPECT_EQ(1ul, representative_true_x.getLeafCount());
         EXPECT_EQ(2ul, representative_true_x.getNodeCount());
         EXPECT_TRUE(representative_true_x == bddX0);
 
-        storm::dd::Bdd<DdType> representative_true_xyz = addOne.minAbstractRepresentative({x.first, y.first, z.first});
+        storm::dd::Bdd representative_true_xyz = addOne.minAbstractRepresentative({x.first, y.first, z.first});
         EXPECT_EQ(0ul, representative_true_xyz.getNonZeroCount());
         EXPECT_EQ(1ul, representative_true_xyz.getLeafCount());
         EXPECT_EQ(4ul, representative_true_xyz.getNodeCount());
         EXPECT_TRUE(representative_true_xyz == ((bddX0 && bddY0) && bddZ0));
 
         // Abstract x
-        storm::dd::Bdd<DdType> representative_complex_x = complexAdd.minAbstractRepresentative({x.first});
-        storm::dd::Bdd<DdType> comparison_complex_x =
+        storm::dd::Bdd representative_complex_x = complexAdd.minAbstractRepresentative({x.first});
+        storm::dd::Bdd comparison_complex_x =
             (((bddX0 && (bddY0 && bddZ0))) || ((bddX1 && (bddY0 && bddZ1))) || ((bddX0 && (bddY1 && bddZ0))) || ((bddX1 && (bddY1 && bddZ1))));
         EXPECT_EQ(4ul, representative_complex_x.getNonZeroCount());
         EXPECT_EQ(1ul, representative_complex_x.getLeafCount());
@@ -275,8 +275,8 @@ TYPED_TEST(Dd, AddMinExistAbstractRepresentative) {
         EXPECT_TRUE(representative_complex_x == comparison_complex_x);
 
         // Abstract y
-        storm::dd::Bdd<DdType> representative_complex_y = complexAdd.minAbstractRepresentative({y.first});
-        storm::dd::Bdd<DdType> comparison_complex_y =
+        storm::dd::Bdd representative_complex_y = complexAdd.minAbstractRepresentative({y.first});
+        storm::dd::Bdd comparison_complex_y =
             (((bddX0 && (bddY0 && bddZ0))) || ((bddX0 && (bddY1 && bddZ1))) || ((bddX1 && (bddY0 && bddZ0))) || ((bddX1 && (bddY0 && bddZ1))));
         EXPECT_EQ(4ul, representative_complex_y.getNonZeroCount());
         EXPECT_EQ(1ul, representative_complex_y.getLeafCount());
@@ -284,8 +284,8 @@ TYPED_TEST(Dd, AddMinExistAbstractRepresentative) {
         EXPECT_TRUE(representative_complex_y == comparison_complex_y);
 
         // Abstract z
-        storm::dd::Bdd<DdType> representative_complex_z = complexAdd.minAbstractRepresentative({z.first});
-        storm::dd::Bdd<DdType> comparison_complex_z =
+        storm::dd::Bdd representative_complex_z = complexAdd.minAbstractRepresentative({z.first});
+        storm::dd::Bdd comparison_complex_z =
             (((bddX0 && (bddY0 && bddZ0))) || ((bddX0 && (bddY1 && bddZ0))) || ((bddX1 && (bddY0 && bddZ0))) || ((bddX1 && (bddY1 && bddZ1))));
         EXPECT_EQ(4ul, representative_complex_z.getNonZeroCount());
         EXPECT_EQ(1ul, representative_complex_z.getLeafCount());
@@ -293,8 +293,8 @@ TYPED_TEST(Dd, AddMinExistAbstractRepresentative) {
         EXPECT_TRUE(representative_complex_z == comparison_complex_z);
 
         // Abstract x, y, z
-        storm::dd::Bdd<DdType> representative_complex_xyz = complexAdd.minAbstractRepresentative({x.first, y.first, z.first});
-        storm::dd::Bdd<DdType> comparison_complex_xyz = (bddX0 && (bddY0 && bddZ0));
+        storm::dd::Bdd representative_complex_xyz = complexAdd.minAbstractRepresentative({x.first, y.first, z.first});
+        storm::dd::Bdd comparison_complex_xyz = (bddX0 && (bddY0 && bddZ0));
         EXPECT_EQ(1ul, representative_complex_xyz.getNonZeroCount());
         EXPECT_EQ(1ul, representative_complex_xyz.getLeafCount());
         EXPECT_EQ(4ul, representative_complex_xyz.getNodeCount());
@@ -303,18 +303,18 @@ TYPED_TEST(Dd, AddMinExistAbstractRepresentative) {
 }
 
 TYPED_TEST(Dd, AddMaxExistAbstractRepresentative) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
 
     manager->execute([&]() {
-        storm::dd::Bdd<DdType> bddZero;
+        storm::dd::Bdd bddZero;
         ASSERT_NO_THROW(bddZero = manager->getBddZero());
-        storm::dd::Bdd<DdType> bddOne;
+        storm::dd::Bdd bddOne;
         ASSERT_NO_THROW(bddOne = manager->getBddOne());
 
-        storm::dd::Add<DdType, double> addZero;
+        storm::dd::Add<double> addZero;
         ASSERT_NO_THROW(addZero = manager->template getAddZero<double>());
-        storm::dd::Add<DdType, double> addOne;
+        storm::dd::Add<double> addOne;
         ASSERT_NO_THROW(addOne = manager->template getAddOne<double>());
 
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x;
@@ -324,45 +324,45 @@ TYPED_TEST(Dd, AddMaxExistAbstractRepresentative) {
         ASSERT_NO_THROW(y = manager->addMetaVariable("y", 0, 1));
         ASSERT_NO_THROW(z = manager->addMetaVariable("z", 0, 1));
 
-        storm::dd::Bdd<DdType> bddX0 = manager->getEncoding(x.first, 0);
-        storm::dd::Bdd<DdType> bddX1 = manager->getEncoding(x.first, 1);
-        storm::dd::Bdd<DdType> bddY0 = manager->getEncoding(y.first, 0);
-        storm::dd::Bdd<DdType> bddY1 = manager->getEncoding(y.first, 1);
-        storm::dd::Bdd<DdType> bddZ0 = manager->getEncoding(z.first, 0);
-        storm::dd::Bdd<DdType> bddZ1 = manager->getEncoding(z.first, 1);
+        storm::dd::Bdd bddX0 = manager->getEncoding(x.first, 0);
+        storm::dd::Bdd bddX1 = manager->getEncoding(x.first, 1);
+        storm::dd::Bdd bddY0 = manager->getEncoding(y.first, 0);
+        storm::dd::Bdd bddY1 = manager->getEncoding(y.first, 1);
+        storm::dd::Bdd bddZ0 = manager->getEncoding(z.first, 0);
+        storm::dd::Bdd bddZ1 = manager->getEncoding(z.first, 1);
 
-        storm::dd::Add<DdType, double> complexAdd = ((bddX1 && (bddY1 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.4)) +
-                                                    ((bddX1 && (bddY1 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.7)) +
-                                                    ((bddX1 && (bddY0 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.3)) +
-                                                    ((bddX1 && (bddY0 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.3)) +
-                                                    ((bddX0 && (bddY1 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.9)) +
-                                                    ((bddX0 && (bddY1 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.5)) +
-                                                    ((bddX0 && (bddY0 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(1.0)) +
-                                                    ((bddX0 && (bddY0 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.0));
+        storm::dd::Add<double> complexAdd = ((bddX1 && (bddY1 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.4)) +
+                                            ((bddX1 && (bddY1 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.7)) +
+                                            ((bddX1 && (bddY0 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.3)) +
+                                            ((bddX1 && (bddY0 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.3)) +
+                                            ((bddX0 && (bddY1 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(0.9)) +
+                                            ((bddX0 && (bddY1 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.5)) +
+                                            ((bddX0 && (bddY0 && bddZ1)).template toAdd<double>() * manager->template getConstant<double>(1.0)) +
+                                            ((bddX0 && (bddY0 && bddZ0)).template toAdd<double>() * manager->template getConstant<double>(0.0));
 
         // Abstract from FALSE
-        storm::dd::Bdd<DdType> representative_false_x = addZero.maxAbstractRepresentative({x.first});
+        storm::dd::Bdd representative_false_x = addZero.maxAbstractRepresentative({x.first});
         EXPECT_EQ(0ul, representative_false_x.getNonZeroCount());
         EXPECT_EQ(1ul, representative_false_x.getLeafCount());
         EXPECT_EQ(2ul, representative_false_x.getNodeCount());
         EXPECT_TRUE(representative_false_x == bddX0);
 
         // Abstract from TRUE
-        storm::dd::Bdd<DdType> representative_true_x = addOne.maxAbstractRepresentative({x.first});
+        storm::dd::Bdd representative_true_x = addOne.maxAbstractRepresentative({x.first});
         EXPECT_EQ(0ul, representative_true_x.getNonZeroCount());
         EXPECT_EQ(1ul, representative_true_x.getLeafCount());
         EXPECT_EQ(2ul, representative_true_x.getNodeCount());
         EXPECT_TRUE(representative_true_x == bddX0);
 
-        storm::dd::Bdd<DdType> representative_true_xyz = addOne.maxAbstractRepresentative({x.first, y.first, z.first});
+        storm::dd::Bdd representative_true_xyz = addOne.maxAbstractRepresentative({x.first, y.first, z.first});
         EXPECT_EQ(0ul, representative_true_xyz.getNonZeroCount());
         EXPECT_EQ(1ul, representative_true_xyz.getLeafCount());
         EXPECT_EQ(4ul, representative_true_xyz.getNodeCount());
         EXPECT_TRUE(representative_true_xyz == ((bddX0 && bddY0) && bddZ0));
 
         // Abstract x
-        storm::dd::Bdd<DdType> representative_complex_x = complexAdd.maxAbstractRepresentative({x.first});
-        storm::dd::Bdd<DdType> comparison_complex_x =
+        storm::dd::Bdd representative_complex_x = complexAdd.maxAbstractRepresentative({x.first});
+        storm::dd::Bdd comparison_complex_x =
             (((bddX1 && (bddY0 && bddZ0))) || ((bddX0 && (bddY0 && bddZ1))) || ((bddX1 && (bddY1 && bddZ0))) || ((bddX0 && (bddY1 && bddZ1))));
         EXPECT_EQ(4ul, representative_complex_x.getNonZeroCount());
         EXPECT_EQ(1ul, representative_complex_x.getLeafCount());
@@ -370,8 +370,8 @@ TYPED_TEST(Dd, AddMaxExistAbstractRepresentative) {
         EXPECT_TRUE(representative_complex_x == comparison_complex_x);
 
         // Abstract y
-        storm::dd::Bdd<DdType> representative_complex_y = complexAdd.maxAbstractRepresentative({y.first});
-        storm::dd::Bdd<DdType> comparison_complex_y =
+        storm::dd::Bdd representative_complex_y = complexAdd.maxAbstractRepresentative({y.first});
+        storm::dd::Bdd comparison_complex_y =
             (((bddX0 && (bddY1 && bddZ0))) || ((bddX0 && (bddY0 && bddZ1))) || ((bddX1 && (bddY1 && bddZ0))) || ((bddX1 && (bddY1 && bddZ1))));
         EXPECT_EQ(4ul, representative_complex_y.getNonZeroCount());
         EXPECT_EQ(1ul, representative_complex_y.getLeafCount());
@@ -379,8 +379,8 @@ TYPED_TEST(Dd, AddMaxExistAbstractRepresentative) {
         EXPECT_TRUE(representative_complex_y == comparison_complex_y);
 
         // Abstract z
-        storm::dd::Bdd<DdType> representative_complex_z = complexAdd.maxAbstractRepresentative({z.first});
-        storm::dd::Bdd<DdType> comparison_complex_z =
+        storm::dd::Bdd representative_complex_z = complexAdd.maxAbstractRepresentative({z.first});
+        storm::dd::Bdd comparison_complex_z =
             (((bddX0 && (bddY0 && bddZ1))) || ((bddX0 && (bddY1 && bddZ1))) || ((bddX1 && (bddY0 && bddZ0))) || ((bddX1 && (bddY1 && bddZ0))));
         EXPECT_EQ(4ul, representative_complex_z.getNonZeroCount());
         EXPECT_EQ(1ul, representative_complex_z.getLeafCount());
@@ -388,8 +388,8 @@ TYPED_TEST(Dd, AddMaxExistAbstractRepresentative) {
         EXPECT_TRUE(representative_complex_z == comparison_complex_z);
 
         // Abstract x, y, z
-        storm::dd::Bdd<DdType> representative_complex_xyz = complexAdd.maxAbstractRepresentative({x.first, y.first, z.first});
-        storm::dd::Bdd<DdType> comparison_complex_xyz = (bddX0 && (bddY0 && bddZ1));
+        storm::dd::Bdd representative_complex_xyz = complexAdd.maxAbstractRepresentative({x.first, y.first, z.first});
+        storm::dd::Bdd comparison_complex_xyz = (bddX0 && (bddY0 && bddZ1));
         EXPECT_EQ(1ul, representative_complex_xyz.getNonZeroCount());
         EXPECT_EQ(1ul, representative_complex_xyz.getLeafCount());
         EXPECT_EQ(4ul, representative_complex_xyz.getNodeCount());
@@ -398,8 +398,8 @@ TYPED_TEST(Dd, AddMaxExistAbstractRepresentative) {
 }
 
 TYPED_TEST(Dd, AddGetMetaVariableTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
 
     manager->execute([&]() {
         ASSERT_NO_THROW(manager->addMetaVariable("x", 1, 9));
@@ -419,13 +419,13 @@ TYPED_TEST(Dd, AddGetMetaVariableTest) {
 }
 
 TYPED_TEST(Dd, EncodingTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
 
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
 
-        storm::dd::Bdd<DdType> encoding;
+        storm::dd::Bdd encoding;
         STORM_SILENT_ASSERT_THROW(encoding = manager->getEncoding(x.first, 0), storm::exceptions::InvalidArgumentException);
         STORM_SILENT_ASSERT_THROW(encoding = manager->getEncoding(x.first, 10), storm::exceptions::InvalidArgumentException);
         ASSERT_NO_THROW(encoding = manager->getEncoding(x.first, 4));
@@ -436,7 +436,7 @@ TYPED_TEST(Dd, EncodingTest) {
         EXPECT_EQ(5ul, encoding.getNodeCount());
         EXPECT_EQ(1ul, encoding.getLeafCount());
 
-        storm::dd::Add<DdType, double> add;
+        storm::dd::Add<double> add;
         ASSERT_NO_THROW(add = encoding.template toAdd<double>());
 
         // As an MTBDD, the 0-leaf is there, so the count is actually 2 and the node count is 6.
@@ -446,13 +446,13 @@ TYPED_TEST(Dd, EncodingTest) {
 }
 
 TYPED_TEST(Dd, RangeTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x;
         ASSERT_NO_THROW(x = manager->addMetaVariable("x", 1, 9));
 
-        storm::dd::Bdd<DdType> range;
+        storm::dd::Bdd range;
         ASSERT_NO_THROW(range = manager->getRange(x.first));
 
         EXPECT_EQ(9ul, range.getNonZeroCount());
@@ -462,12 +462,12 @@ TYPED_TEST(Dd, RangeTest) {
 }
 
 TYPED_TEST(Dd, DoubleIdentityTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
 
-        storm::dd::Add<DdType, double> identity;
+        storm::dd::Add<double> identity;
         ASSERT_NO_THROW(identity = manager->template getIdentity<double>(x.first));
 
         EXPECT_EQ(9ul, identity.getNonZeroCount());
@@ -477,12 +477,12 @@ TYPED_TEST(Dd, DoubleIdentityTest) {
 }
 
 TYPED_TEST(Dd, UintIdentityTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
 
-        storm::dd::Add<DdType, uint_fast64_t> identity;
+        storm::dd::Add<uint_fast64_t> identity;
         ASSERT_NO_THROW(identity = manager->template getIdentity<uint_fast64_t>(x.first));
 
         EXPECT_EQ(9ul, identity.getNonZeroCount());
@@ -492,8 +492,8 @@ TYPED_TEST(Dd, UintIdentityTest) {
 }
 
 TYPED_TEST(Dd, OperatorTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
         EXPECT_TRUE(manager->template getAddZero<double>() == manager->template getAddZero<double>());
@@ -502,10 +502,10 @@ TYPED_TEST(Dd, OperatorTest) {
         EXPECT_FALSE(manager->template getAddZero<double>() != manager->template getAddZero<double>());
         EXPECT_TRUE(manager->template getAddZero<double>() != manager->template getAddOne<double>());
 
-        storm::dd::Add<DdType, double> dd1 = manager->template getAddOne<double>();
-        storm::dd::Add<DdType, double> dd2 = manager->template getAddOne<double>();
-        storm::dd::Add<DdType, double> dd3 = dd1 + dd2;
-        storm::dd::Bdd<DdType> bdd;
+        storm::dd::Add<double> dd1 = manager->template getAddOne<double>();
+        storm::dd::Add<double> dd2 = manager->template getAddOne<double>();
+        storm::dd::Add<double> dd3 = dd1 + dd2;
+        storm::dd::Bdd bdd;
         EXPECT_TRUE(dd3 == manager->template getConstant<double>(2));
 
         dd3 += manager->template getAddZero<double>();
@@ -541,7 +541,7 @@ TYPED_TEST(Dd, OperatorTest) {
         bdd = dd1.equals(dd2);
         EXPECT_EQ(1ul, bdd.getNonZeroCount());
 
-        storm::dd::Bdd<DdType> bdd2 = dd1.notEquals(dd2);
+        storm::dd::Bdd bdd2 = dd1.notEquals(dd2);
         EXPECT_TRUE(bdd2 == !bdd);
 
         bdd = dd1.less(dd2);
@@ -560,7 +560,7 @@ TYPED_TEST(Dd, OperatorTest) {
         bdd = dd3.less(dd2);
         EXPECT_EQ(10ul, bdd.getNonZeroCount());
 
-        storm::dd::Add<DdType, double> dd4 = dd3.minimum(dd1);
+        storm::dd::Add<double> dd4 = dd3.minimum(dd1);
         dd4 *= manager->getEncoding(x.first, 2).template toAdd<double>();
         dd4 = dd4.sumAbstract({x.first});
         EXPECT_EQ(2, dd4.getValue());
@@ -578,14 +578,14 @@ TYPED_TEST(Dd, OperatorTest) {
 }
 
 TYPED_TEST(Dd, AbstractionTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
-        storm::dd::Add<DdType, double> dd1;
-        storm::dd::Add<DdType, double> dd2;
-        storm::dd::Add<DdType, double> dd3;
-        storm::dd::Bdd<DdType> bdd;
+        storm::dd::Add<double> dd1;
+        storm::dd::Add<double> dd2;
+        storm::dd::Add<double> dd3;
+        storm::dd::Bdd bdd;
 
         dd1 = manager->template getIdentity<double>(x.first);
         dd2 = manager->template getConstant<double>(5);
@@ -627,14 +627,14 @@ TYPED_TEST(Dd, AbstractionTest) {
 }
 
 TYPED_TEST(Dd, SwapTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
 
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
         std::pair<storm::expressions::Variable, storm::expressions::Variable> z = manager->addMetaVariable("z", 2, 8);
-        storm::dd::Add<DdType, double> dd1;
-        storm::dd::Add<DdType, double> dd2;
+        storm::dd::Add<double> dd1;
+        storm::dd::Add<double> dd2;
 
         dd1 = manager->template getIdentity<double>(x.first);
         STORM_SILENT_ASSERT_THROW(dd1 = dd1.swapVariables({std::make_pair(x.first, z.first)}), storm::exceptions::InvalidArgumentException);
@@ -644,15 +644,15 @@ TYPED_TEST(Dd, SwapTest) {
 }
 
 TYPED_TEST(Dd, MultiplyMatrixTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
 
-        storm::dd::Add<DdType, double> dd1 =
+        storm::dd::Add<double> dd1 =
             manager->template getIdentity<double>(x.first).equals(manager->template getIdentity<double>(x.second)).template toAdd<double>();
-        storm::dd::Add<DdType, double> dd2 = manager->getRange(x.second).template toAdd<double>();
-        storm::dd::Add<DdType, double> dd3;
+        storm::dd::Add<double> dd2 = manager->getRange(x.second).template toAdd<double>();
+        storm::dd::Add<double> dd3;
         dd1 *= manager->template getConstant<double>(2);
 
         ASSERT_NO_THROW(dd3 = dd1.multiplyMatrix(dd2, {x.second}));
@@ -662,17 +662,17 @@ TYPED_TEST(Dd, MultiplyMatrixTest) {
 }
 
 TYPED_TEST(Dd, MultiplyMatrixTest2) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 0, 2);
         std::pair<storm::expressions::Variable, storm::expressions::Variable> b = manager->addMetaVariable("b", 0, 2);
 
-        storm::dd::Add<DdType, double> p = manager->template getAddZero<double>();
+        storm::dd::Add<double> p = manager->template getAddZero<double>();
         p += (manager->getEncoding(x.first, 2, true) && manager->getEncoding(b.first, 0, true)).template toAdd<double>();
         p += (manager->getEncoding(x.first, 0, true) && manager->getEncoding(b.first, 2, true)).template toAdd<double>();
 
-        storm::dd::Add<DdType, double> q = manager->template getAddZero<double>();
+        storm::dd::Add<double> q = manager->template getAddZero<double>();
         q += (manager->getEncoding(x.first, 0, true) && manager->getEncoding(x.second, 0, true)).template toAdd<double>() *
              manager->template getConstant<double>(0.3);
         q += (manager->getEncoding(x.first, 1, true) && manager->getEncoding(x.second, 0, true)).template toAdd<double>() *
@@ -684,7 +684,7 @@ TYPED_TEST(Dd, MultiplyMatrixTest2) {
         q += (manager->getEncoding(x.first, 2, true) && manager->getEncoding(x.second, 0, true)).template toAdd<double>() *
              manager->template getConstant<double>(1);
 
-        storm::dd::Add<DdType, double> r = q.multiplyMatrix(p, {x.first});
+        storm::dd::Add<double> r = q.multiplyMatrix(p, {x.first});
 
         ASSERT_EQ(12ull, r.getNodeCount());
         ASSERT_EQ(4ull, r.getLeafCount());
@@ -693,12 +693,12 @@ TYPED_TEST(Dd, MultiplyMatrixTest2) {
 }
 
 TYPED_TEST(Dd, GetSetValueTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
 
-        storm::dd::Add<DdType, double> dd1 = manager->template getAddOne<double>();
+        storm::dd::Add<double> dd1 = manager->template getAddOne<double>();
         ASSERT_NO_THROW(dd1.setValue(x.first, 4, 2));
         EXPECT_EQ(2ul, dd1.getLeafCount());
 
@@ -713,16 +713,16 @@ TYPED_TEST(Dd, GetSetValueTest) {
 }
 
 TYPED_TEST(Dd, AddIteratorTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
         std::pair<storm::expressions::Variable, storm::expressions::Variable> y = manager->addMetaVariable("y", 0, 3);
 
-        storm::dd::Add<DdType, double> dd;
+        storm::dd::Add<double> dd;
         ASSERT_NO_THROW(dd = manager->getRange(x.first).template toAdd<double>());
 
-        storm::dd::AddIterator<DdType, double> it, ite;
+        storm::dd::AddIterator<double> it, ite;
         ASSERT_NO_THROW(it = dd.begin());
         ASSERT_NO_THROW(ite = dd.end());
         std::pair<storm::expressions::SimpleValuation, double> valuationValuePair;
@@ -759,13 +759,13 @@ TYPED_TEST(Dd, AddIteratorTest) {
 }
 
 TYPED_TEST(Dd, AddOddTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> a = manager->addMetaVariable("a");
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
 
-        storm::dd::Add<DdType, double> dd = manager->template getIdentity<double>(x.first);
+        storm::dd::Add<double> dd = manager->template getIdentity<double>(x.first);
         storm::dd::Odd odd;
         ASSERT_NO_THROW(odd = dd.createOdd());
         EXPECT_EQ(9ul, odd.getTotalOffset());
@@ -809,14 +809,14 @@ TYPED_TEST(Dd, AddOddTest) {
 }
 
 TYPED_TEST(Dd, BddOddTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> a = manager->addMetaVariable("a");
         std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
 
-        storm::dd::Add<DdType, double> dd = manager->template getIdentity<double>(x.first);
-        storm::dd::Bdd<DdType> bdd = dd.notZero();
+        storm::dd::Add<double> dd = manager->template getIdentity<double>(x.first);
+        storm::dd::Bdd bdd = dd.notZero();
         storm::dd::Odd odd;
         ASSERT_NO_THROW(odd = bdd.createOdd());
         EXPECT_EQ(9ul, odd.getTotalOffset());
@@ -829,7 +829,7 @@ TYPED_TEST(Dd, BddOddTest) {
             EXPECT_EQ(i + 1, ddAsVector[i]);
         }
 
-        storm::dd::Add<DdType, double> vectorAdd = storm::dd::Add<DdType, double>::fromVector(*manager, ddAsVector, odd, {x.first});
+        storm::dd::Add<double> vectorAdd = storm::dd::Add<double>::fromVector(*manager, ddAsVector, odd, {x.first});
 
         // Create a non-trivial matrix.
         dd = manager->template getIdentity<double>(x.first).equals(manager->template getIdentity<double>(x.second)).template toAdd<double>() *
@@ -862,13 +862,13 @@ TYPED_TEST(Dd, BddOddTest) {
 }
 
 TYPED_TEST(Dd, BddToExpressionTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    const storm::dd::DdType ddType = TestFixture::ddType;
+    auto manager(storm::dd::DdManager::create(ddType, this->env));
     manager->execute([&]() {
         std::pair<storm::expressions::Variable, storm::expressions::Variable> a = manager->addMetaVariable("a");
         std::pair<storm::expressions::Variable, storm::expressions::Variable> b = manager->addMetaVariable("b");
 
-        storm::dd::Bdd<DdType> bdd = manager->getBddOne();
+        storm::dd::Bdd bdd = manager->getBddOne();
         bdd &= manager->getEncoding(a.first, 1);
         bdd |= manager->getEncoding(b.first, 0);
 

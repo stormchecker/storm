@@ -312,7 +312,7 @@ class HybridCuddDoubleValueIterationEnvironment {
     static const MdpEngine engine = MdpEngine::Hybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -333,7 +333,7 @@ class HybridSylvanDoubleValueIterationEnvironment {
     static const MdpEngine engine = MdpEngine::Hybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -354,7 +354,7 @@ class HybridCuddDoubleSoundValueIterationEnvironment {
     static const MdpEngine engine = MdpEngine::Hybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -377,7 +377,7 @@ class HybridCuddDoubleOptimisticValueIterationEnvironment {
     static const MdpEngine engine = MdpEngine::Hybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -400,7 +400,7 @@ class HybridCuddDoubleGuessingValueIterationEnvironment {
     static const MdpEngine engine = MdpEngine::Hybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -423,7 +423,7 @@ class HybridSylvanRationalPolicyIterationEnvironment {
     static const MdpEngine engine = MdpEngine::Hybrid;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -443,7 +443,7 @@ class DdCuddDoubleValueIterationEnvironment {
     static const MdpEngine engine = MdpEngine::PrismDd;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -464,7 +464,7 @@ class JaniDdCuddDoubleValueIterationEnvironment {
     static const MdpEngine engine = MdpEngine::JaniDd;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -485,7 +485,7 @@ class DdSylvanDoubleValueIterationEnvironment {
     static const MdpEngine engine = MdpEngine::PrismDd;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -506,7 +506,7 @@ class DdCuddDoublePolicyIterationEnvironment {
     static const MdpEngine engine = MdpEngine::PrismDd;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -527,7 +527,7 @@ class DdSylvanRationalRationalSearchEnvironment {
     static const MdpEngine engine = MdpEngine::PrismDd;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
-    typedef storm::models::symbolic::Mdp<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Mdp<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -547,7 +547,7 @@ class MdpPrctlModelCheckerTest : public ::testing::Test {
    public:
     typedef typename TestType::ValueType ValueType;
     typedef typename storm::models::sparse::Mdp<ValueType> SparseModelType;
-    typedef typename storm::models::symbolic::Mdp<TestType::ddType, ValueType> SymbolicModelType;
+    typedef typename storm::models::symbolic::Mdp<ValueType> SymbolicModelType;
 
     MdpPrctlModelCheckerTest() : _environment(TestType::createEnvironment()) {}
 
@@ -626,12 +626,12 @@ class MdpPrctlModelCheckerTest : public ::testing::Test {
         program = program.preprocess(constantDefinitionString);
         if (TestType::engine == MdpEngine::Hybrid || TestType::engine == MdpEngine::PrismDd) {
             result.second = storm::api::extractFormulasFromProperties(storm::api::parsePropertiesForPrismProgram(formulasAsString, program));
-            result.first = storm::api::buildSymbolicModel<TestType::ddType, ValueType>(this->env(), program, result.second)->template as<MT>();
+            result.first = storm::api::buildSymbolicModel<ValueType>(this->env(), TestType::ddType, program, result.second)->template as<MT>();
         } else if (TestType::engine == MdpEngine::JaniDd) {
             auto janiData = storm::api::convertPrismToJani(program, storm::api::parsePropertiesForPrismProgram(formulasAsString, program));
             janiData.first.substituteFunctions();
             result.second = storm::api::extractFormulasFromProperties(janiData.second);
-            result.first = storm::api::buildSymbolicModel<TestType::ddType, ValueType>(this->env(), janiData.first, result.second)->template as<MT>();
+            result.first = storm::api::buildSymbolicModel<ValueType>(this->env(), TestType::ddType, janiData.first, result.second)->template as<MT>();
         }
         return result;
     }
@@ -732,8 +732,8 @@ class MdpPrctlModelCheckerTest : public ::testing::Test {
         if (isSparseModel()) {
             return std::make_unique<storm::modelchecker::ExplicitQualitativeCheckResult<ValueType>>(model->template as<SparseModelType>()->getInitialStates());
         } else {
-            return std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult<TestType::ddType>>(
-                model->template as<SymbolicModelType>()->getReachableStates(), model->template as<SymbolicModelType>()->getInitialStates());
+            return std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult>(model->template as<SymbolicModelType>()->getReachableStates(),
+                                                                                         model->template as<SymbolicModelType>()->getInitialStates());
         }
     }
 };

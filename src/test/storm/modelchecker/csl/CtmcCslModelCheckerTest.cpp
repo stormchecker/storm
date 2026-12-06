@@ -123,7 +123,7 @@ class HybridCuddGmmxxGmresEnvironment {
     static const CtmcEngine engine = CtmcEngine::PrismHybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Ctmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Ctmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -146,7 +146,7 @@ class JaniHybridCuddGmmxxGmresEnvironment {
     static const CtmcEngine engine = CtmcEngine::JaniHybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Ctmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Ctmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -169,7 +169,7 @@ class HybridSylvanGmmxxGmresEnvironment {
     static const CtmcEngine engine = CtmcEngine::PrismHybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Ctmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Ctmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -192,7 +192,7 @@ class CtmcCslModelCheckerTest : public ::testing::Test {
    public:
     typedef typename TestType::ValueType ValueType;
     typedef typename storm::models::sparse::Ctmc<ValueType> SparseModelType;
-    typedef typename storm::models::symbolic::Ctmc<TestType::ddType, ValueType> SymbolicModelType;
+    typedef typename storm::models::symbolic::Ctmc<ValueType> SymbolicModelType;
 
     CtmcCslModelCheckerTest() : _environment(TestType::createEnvironment()) {}
 
@@ -252,12 +252,12 @@ class CtmcCslModelCheckerTest : public ::testing::Test {
         program = program.preprocess(constantDefinitionString);
         if (TestType::engine == CtmcEngine::PrismHybrid) {
             result.second = storm::api::extractFormulasFromProperties(storm::api::parsePropertiesForPrismProgram(formulasAsString, program));
-            result.first = storm::api::buildSymbolicModel<TestType::ddType, ValueType>(this->env(), program, result.second)->template as<MT>();
+            result.first = storm::api::buildSymbolicModel<ValueType>(this->env(), TestType::ddType, program, result.second)->template as<MT>();
         } else if (TestType::engine == CtmcEngine::JaniHybrid) {
             auto janiData = storm::api::convertPrismToJani(program, storm::api::parsePropertiesForPrismProgram(formulasAsString, program));
             janiData.first.substituteFunctions();
             result.second = storm::api::extractFormulasFromProperties(janiData.second);
-            result.first = storm::api::buildSymbolicModel<TestType::ddType, ValueType>(this->env(), janiData.first, result.second)->template as<MT>();
+            result.first = storm::api::buildSymbolicModel<ValueType>(this->env(), TestType::ddType, janiData.first, result.second)->template as<MT>();
         }
         return result;
     }
@@ -320,8 +320,8 @@ class CtmcCslModelCheckerTest : public ::testing::Test {
         if (isSparseModel()) {
             return std::make_unique<storm::modelchecker::ExplicitQualitativeCheckResult<ValueType>>(model->template as<SparseModelType>()->getInitialStates());
         } else {
-            return std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult<TestType::ddType>>(
-                model->template as<SymbolicModelType>()->getReachableStates(), model->template as<SymbolicModelType>()->getInitialStates());
+            return std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult>(model->template as<SymbolicModelType>()->getReachableStates(),
+                                                                                         model->template as<SymbolicModelType>()->getInitialStates());
         }
     }
 };

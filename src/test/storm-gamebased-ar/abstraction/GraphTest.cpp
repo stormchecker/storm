@@ -4,6 +4,7 @@
 #include "storm-gamebased-ar/abstraction/MenuGameRefiner.h"
 #include "storm/environment/Environment.h"
 
+#include "storm-gamebased-ar/abstraction/AbstractionOptions.h"
 #include "storm-gamebased-ar/abstraction/prism/PrismMenuGameAbstractor.h"
 #include "storm-parsers/parser/PrismParser.h"
 #include "storm/builder/DdPrismModelBuilder.h"
@@ -30,7 +31,7 @@ class Cudd {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::CUDD;
+    static const storm::dd::DdType ddType = storm::dd::DdType::CUDD;
 };
 
 class Sylvan {
@@ -41,13 +42,13 @@ class Sylvan {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::Sylvan;
+    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;
 };
 
 template<typename TestType>
 class GraphTestAR : public ::testing::Test {
    public:
-    static const storm::dd::DdType DdType = TestType::DdType;
+    static const storm::dd::DdType ddType = TestType::ddType;
 
    protected:
     void SetUp() override {
@@ -62,7 +63,7 @@ typedef ::testing::Types<Cudd, Sylvan> TestingTypes;
 TYPED_TEST_SUITE(GraphTestAR, TestingTypes, );
 
 TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameDieSmall) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/die.pm");
 
     std::vector<storm::expressions::Expression> initialPredicates;
@@ -71,16 +72,18 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameDieSmall) {
     initialPredicates.push_back(manager.getVariableExpression("s") < manager.integer(3));
 
     auto smtSolverFactory = std::make_shared<storm::utility::solver::MathsatSmtSolverFactory>();
-    storm::gbar::abstraction::prism::PrismMenuGameAbstractor<DdType, double> abstractor(storm::Environment(), program, smtSolverFactory);
-    storm::gbar::abstraction::MenuGameRefiner<DdType, double> refiner(abstractor, smtSolverFactory->create(manager));
+    storm::gbar::abstraction::AbstractionOptions options;
+    options.ddType = ddType;
+    storm::gbar::abstraction::prism::PrismMenuGameAbstractor<double> abstractor(storm::Environment(), program, smtSolverFactory, options);
+    storm::gbar::abstraction::MenuGameRefiner<double> refiner(abstractor, smtSolverFactory->create(manager));
     refiner.refine(initialPredicates);
 
-    storm::gbar::abstraction::MenuGame<DdType, double> game = abstractor.abstract();
+    storm::gbar::abstraction::MenuGame<double> game = abstractor.abstract();
 
     // The target states are those states where !(s < 3).
-    storm::dd::Bdd<DdType> targetStates = !abstractor.getStates(initialPredicates[0]) && game.getReachableStates();
+    storm::dd::Bdd targetStates = !abstractor.getStates(initialPredicates[0]) && game.getReachableStates();
 
-    storm::utility::graph::SymbolicGameProb01Result<DdType> result =
+    storm::utility::graph::SymbolicGameProb01Result result =
         storm::utility::graph::performProb0(game, game.getQualitativeTransitionMatrix(), game.getReachableStates(), targetStates,
                                             storm::OptimizationDirection::Minimize, storm::OptimizationDirection::Minimize, true, true);
     EXPECT_EQ(0ull, result.getPlayer1States().getNonZeroCount());
@@ -130,17 +133,17 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameDieSmall) {
     ASSERT_TRUE(result.hasPlayer2Strategy());
 
     // Check the validity of the strategies. Start by checking whether only prob0 states have a strategy.
-    storm::dd::Bdd<DdType> nonProb0StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
+    storm::dd::Bdd nonProb0StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
     EXPECT_TRUE(nonProb0StatesWithStrategy.isZero());
 
     // Proceed by checking whether they select exactly one action in each state.
-    storm::dd::Add<DdType, double> stateDistributionsUnderStrategies =
+    storm::dd::Add<double> stateDistributionsUnderStrategies =
         (game.getTransitionMatrix() * result.player1Strategy.get().template toAdd<double>() * result.player2Strategy.get().template toAdd<double>())
             .sumAbstract(game.getColumnVariables());
     EXPECT_EQ(0ull, stateDistributionsUnderStrategies.getNonZeroCount());
 
     // Check that the number of distributions per state is one (or zero in the case where there are no prob0 states).
-    storm::dd::Add<DdType> stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
+    storm::dd::Add stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
     EXPECT_EQ(0.0, stateDistributionCount.getMax());
 
     result = storm::utility::graph::performProb1(game, game.getQualitativeTransitionMatrix(), game.getReachableStates(), targetStates,
@@ -174,7 +177,7 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameDieSmall) {
     EXPECT_TRUE(result.hasPlayer2Strategy());
 
     // Check the validity of the strategies. Start by checking whether only prob1 states have a strategy.
-    storm::dd::Bdd<DdType> nonProb1StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
+    storm::dd::Bdd nonProb1StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
     EXPECT_TRUE(nonProb1StatesWithStrategy.isZero());
 
     // Proceed by checking whether they select exactly one action in each state.
@@ -189,7 +192,7 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameDieSmall) {
 }
 
 TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameTwoDice) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/two_dice.nm");
     program = program.substituteConstantsFormulas();
     program = program.flattenModules(std::make_unique<storm::utility::solver::MathsatSmtSolverFactory>());
@@ -232,18 +235,19 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameTwoDice) {
     initialPredicates.push_back(manager.getVariableExpression("d2") == manager.integer(6));
 
     auto smtSolverFactory = std::make_shared<storm::utility::solver::MathsatSmtSolverFactory>();
-    storm::gbar::abstraction::prism::PrismMenuGameAbstractor<DdType, double> abstractor(storm::Environment(), program, smtSolverFactory);
-    storm::gbar::abstraction::MenuGameRefiner<DdType, double> refiner(abstractor, smtSolverFactory->create(manager));
+    storm::gbar::abstraction::AbstractionOptions options;
+    options.ddType = ddType;
+    storm::gbar::abstraction::prism::PrismMenuGameAbstractor<double> abstractor(storm::Environment(), program, smtSolverFactory, options);
+    storm::gbar::abstraction::MenuGameRefiner<double> refiner(abstractor, smtSolverFactory->create(manager));
     refiner.refine(initialPredicates);
 
-    storm::gbar::abstraction::MenuGame<DdType, double> game = abstractor.abstract();
+    storm::gbar::abstraction::MenuGame<double> game = abstractor.abstract();
 
     // The target states are those states where s1 == 7 & s2 == 7 & d1 + d2 == 2.
-    storm::dd::Bdd<DdType> targetStates = abstractor.getStates(initialPredicates[7]) && abstractor.getStates(initialPredicates[22]) &&
-                                          abstractor.getStates(initialPredicates[9]) && abstractor.getStates(initialPredicates[24]) &&
-                                          game.getReachableStates();
+    storm::dd::Bdd targetStates = abstractor.getStates(initialPredicates[7]) && abstractor.getStates(initialPredicates[22]) &&
+                                  abstractor.getStates(initialPredicates[9]) && abstractor.getStates(initialPredicates[24]) && game.getReachableStates();
 
-    storm::utility::graph::SymbolicGameProb01Result<DdType> result =
+    storm::utility::graph::SymbolicGameProb01Result result =
         storm::utility::graph::performProb0(game, game.getQualitativeTransitionMatrix(), game.getReachableStates(), targetStates,
                                             storm::OptimizationDirection::Minimize, storm::OptimizationDirection::Minimize, true, true);
     EXPECT_EQ(153ull, result.getPlayer1States().getNonZeroCount());
@@ -251,16 +255,16 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameTwoDice) {
     ASSERT_TRUE(result.hasPlayer2Strategy());
 
     // Check the validity of the strategies. Start by checking whether only prob0 states have a strategy.
-    storm::dd::Bdd<DdType> nonProb0StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
+    storm::dd::Bdd nonProb0StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
     EXPECT_TRUE(nonProb0StatesWithStrategy.isZero());
 
     // Proceed by checking whether they select exactly one exaction in each state.
-    storm::dd::Add<DdType, double> stateDistributionsUnderStrategies =
+    storm::dd::Add<double> stateDistributionsUnderStrategies =
         (game.getTransitionMatrix() * result.player1Strategy.get().template toAdd<double>() * result.player2Strategy.get().template toAdd<double>())
             .sumAbstract(game.getColumnVariables());
     EXPECT_EQ(153ull, stateDistributionsUnderStrategies.getNonZeroCount());
 
-    storm::dd::Add<DdType> stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
+    storm::dd::Add stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
     EXPECT_EQ(1.0, stateDistributionCount.getMax());
 
     result = storm::utility::graph::performProb1(game, game.getQualitativeTransitionMatrix(), game.getReachableStates(), targetStates,
@@ -294,7 +298,7 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameTwoDice) {
     EXPECT_TRUE(result.hasPlayer2Strategy());
 
     // Check the validity of the strategies. Start by checking whether only prob1 states have a strategy.
-    storm::dd::Bdd<DdType> nonProb1StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
+    storm::dd::Bdd nonProb1StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
     EXPECT_TRUE(nonProb1StatesWithStrategy.isZero());
 
     // Proceed by checking whether they select exactly one action in each state.
@@ -309,7 +313,7 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameTwoDice) {
 }
 
 TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameWlan) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/wlan0-2-4.nm");
     program = program.substituteConstantsFormulas();
     program = program.flattenModules(std::make_unique<storm::utility::solver::MathsatSmtSolverFactory>());
@@ -420,16 +424,18 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameWlan) {
     initialPredicates.push_back(manager.getVariableExpression("bc2") == manager.integer(1));
 
     auto smtSolverFactory = std::make_shared<storm::utility::solver::MathsatSmtSolverFactory>();
-    storm::gbar::abstraction::prism::PrismMenuGameAbstractor<DdType, double> abstractor(storm::Environment(), program, smtSolverFactory);
-    storm::gbar::abstraction::MenuGameRefiner<DdType, double> refiner(abstractor, smtSolverFactory->create(manager));
+    storm::gbar::abstraction::AbstractionOptions options;
+    options.ddType = ddType;
+    storm::gbar::abstraction::prism::PrismMenuGameAbstractor<double> abstractor(storm::Environment(), program, smtSolverFactory, options);
+    storm::gbar::abstraction::MenuGameRefiner<double> refiner(abstractor, smtSolverFactory->create(manager));
     refiner.refine(initialPredicates);
 
-    storm::gbar::abstraction::MenuGame<DdType, double> game = abstractor.abstract();
+    storm::gbar::abstraction::MenuGame<double> game = abstractor.abstract();
 
     // The target states are those states where col == 2.
-    storm::dd::Bdd<DdType> targetStates = abstractor.getStates(initialPredicates[2]) && game.getReachableStates();
+    storm::dd::Bdd targetStates = abstractor.getStates(initialPredicates[2]) && game.getReachableStates();
 
-    storm::utility::graph::SymbolicGameProb01Result<DdType> result =
+    storm::utility::graph::SymbolicGameProb01Result result =
         storm::utility::graph::performProb0(game, game.getQualitativeTransitionMatrix(), game.getReachableStates(), targetStates,
                                             storm::OptimizationDirection::Minimize, storm::OptimizationDirection::Minimize, true, true);
     EXPECT_EQ(2831ull, result.getPlayer1States().getNonZeroCount());
@@ -437,17 +443,17 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameWlan) {
     EXPECT_TRUE(result.hasPlayer2Strategy());
 
     // Check the validity of the strategies. Start by checking whether only prob0 states have a strategy.
-    storm::dd::Bdd<DdType> nonProb0StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
+    storm::dd::Bdd nonProb0StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
     EXPECT_TRUE(nonProb0StatesWithStrategy.isZero());
 
     // Proceed by checking whether they select exactly one action in each state.
-    storm::dd::Add<DdType, double> stateDistributionsUnderStrategies =
+    storm::dd::Add<double> stateDistributionsUnderStrategies =
         (game.getTransitionMatrix() * result.player1Strategy.get().template toAdd<double>() * result.player2Strategy.get().template toAdd<double>())
             .sumAbstract(game.getColumnVariables());
     EXPECT_EQ(2831ull, stateDistributionsUnderStrategies.getNonZeroCount());
 
     // Check that the number of distributions per state is one (or zero in the case where there are no prob0 states).
-    storm::dd::Add<DdType> stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
+    storm::dd::Add stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
     EXPECT_EQ(1.0, stateDistributionCount.getMax());
 
     result = storm::utility::graph::performProb1(game, game.getQualitativeTransitionMatrix(), game.getReachableStates(), targetStates,
@@ -481,7 +487,7 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameWlan) {
     EXPECT_TRUE(result.hasPlayer2Strategy());
 
     // Check the validity of the strategies. Start by checking whether only prob1 states have a strategy.
-    storm::dd::Bdd<DdType> nonProb1StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
+    storm::dd::Bdd nonProb1StatesWithStrategy = !result.getPlayer1States() && result.player1Strategy.get();
     EXPECT_TRUE(nonProb1StatesWithStrategy.isZero());
 
     // Proceed by checking whether they select exactly one action in each state.
