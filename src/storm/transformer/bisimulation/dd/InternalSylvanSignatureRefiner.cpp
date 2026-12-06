@@ -25,11 +25,9 @@ namespace bisimulation {
 
 static const uint64_t NO_ELEMENT_MARKER = -1ull;
 
-InternalSylvanSignatureRefinerBase::InternalSylvanSignatureRefinerBase(storm::dd::DdManager<storm::dd::DdType::Sylvan> const& manager,
-                                                                       storm::expressions::Variable const& blockVariable,
+InternalSylvanSignatureRefinerBase::InternalSylvanSignatureRefinerBase(storm::dd::DdManager const& manager, storm::expressions::Variable const& blockVariable,
                                                                        std::set<storm::expressions::Variable> const& stateVariables,
-                                                                       storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nondeterminismVariables,
-                                                                       storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nonBlockVariables,
+                                                                       storm::dd::Bdd const& nondeterminismVariables, storm::dd::Bdd const& nonBlockVariables,
                                                                        InternalSignatureRefinerOptions const& options)
     : manager(manager),
       blockVariable(blockVariable),
@@ -48,18 +46,16 @@ InternalSylvanSignatureRefinerBase::InternalSylvanSignatureRefinerBase(storm::dd
 
 template<typename ValueType>
 InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::InternalSignatureRefiner(
-    storm::dd::DdManager<storm::dd::DdType::Sylvan> const& manager, storm::expressions::Variable const& blockVariable,
-    std::set<storm::expressions::Variable> const& stateVariables, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nondeterminismVariables,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nonBlockVariables, InternalSignatureRefinerOptions const& options)
+    storm::dd::DdManager const& manager, storm::expressions::Variable const& blockVariable, std::set<storm::expressions::Variable> const& stateVariables,
+    storm::dd::Bdd const& nondeterminismVariables, storm::dd::Bdd const& nonBlockVariables, InternalSignatureRefinerOptions const& options)
     : storm::dd::bisimulation::InternalSylvanSignatureRefinerBase(manager, blockVariable, stateVariables, nondeterminismVariables, nonBlockVariables, options) {
     // Intentionally left empty.
 }
 
 template<typename ValueType>
-Partition<storm::dd::DdType::Sylvan, ValueType> InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::refine(
-    Partition<storm::dd::DdType::Sylvan, ValueType> const& oldPartition, Signature<storm::dd::DdType::Sylvan, ValueType> const& signature) {
-    std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, boost::optional<storm::dd::Bdd<storm::dd::DdType::Sylvan>>> newPartitionDds =
-        refine(oldPartition, signature.getSignatureAdd());
+Partition<ValueType> InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::refine(Partition<ValueType> const& oldPartition,
+                                                                                            Signature<ValueType> const& signature) {
+    std::pair<storm::dd::Bdd, boost::optional<storm::dd::Bdd>> newPartitionDds = refine(oldPartition, signature.getSignatureAdd());
     ++numberOfRefinements;
 
     return oldPartition.replacePartition(newPartitionDds.first, nextFreeBlockIndex, nextFreeBlockIndex, newPartitionDds.second);
@@ -76,9 +72,8 @@ void InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::clearCaches
 }
 
 template<typename ValueType>
-std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, boost::optional<storm::dd::Bdd<storm::dd::DdType::Sylvan>>>
-InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::refine(Partition<storm::dd::DdType::Sylvan, ValueType> const& oldPartition,
-                                                                       storm::dd::Add<storm::dd::DdType::Sylvan, ValueType> const& signatureAdd) {
+std::pair<storm::dd::Bdd, boost::optional<storm::dd::Bdd>> InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::refine(
+    Partition<ValueType> const& oldPartition, storm::dd::Add<ValueType> const& signatureAdd) {
     STORM_LOG_ASSERT(oldPartition.storedAsBdd(), "Expecting partition to be stored as BDD for Sylvan.");
 
     nextFreeBlockIndex = options.reuseBlockNumbers ? oldPartition.getNextFreeBlockIndex() : 0;
@@ -86,19 +81,21 @@ InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::refine(Partition
 
     // Perform the actual recursive refinement step.
     std::pair<BDD, BDD> result(0, 0);
-    result.first =
-        RUN(sylvan_refine_partition, signatureAdd.getInternalAdd().getSylvanMtbdd().GetMTBDD(), oldPartition.asBdd().getInternalBdd().getSylvanBdd().GetBDD(),
-            nondeterminismVariables.getInternalBdd().getSylvanBdd().GetBDD(), nonBlockVariables.getInternalBdd().getSylvanBdd().GetBDD(), this);
+    result.first = RUN(sylvan_refine_partition, signatureAdd.template getInternalAdd<storm::dd::DdType::Sylvan>().getSylvanMtbdd().GetMTBDD(),
+                       oldPartition.asBdd().template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                       nondeterminismVariables.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                       nonBlockVariables.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(), this);
 
     // Construct resulting BDD from the obtained node and the meta information.
-    storm::dd::InternalBdd<storm::dd::DdType::Sylvan> internalNewPartitionBdd(&manager.getInternalDdManager(), sylvan::Bdd(result.first));
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> newPartitionBdd(oldPartition.asBdd().getDdManager(), internalNewPartitionBdd,
-                                                              oldPartition.asBdd().getContainedMetaVariables());
+    storm::dd::InternalBdd<storm::dd::DdType::Sylvan> internalNewPartitionBdd(&manager.template getInternalDdManager<storm::dd::DdType::Sylvan>(),
+                                                                              sylvan::Bdd(result.first));
+    storm::dd::Bdd newPartitionBdd(oldPartition.asBdd().getDdManager(), internalNewPartitionBdd, oldPartition.asBdd().getContainedMetaVariables());
 
-    boost::optional<storm::dd::Bdd<storm::dd::DdType::Sylvan>> optionalChangedBdd;
+    boost::optional<storm::dd::Bdd> optionalChangedBdd;
     if (options.createChangedStates && result.second != 0) {
-        storm::dd::InternalBdd<storm::dd::DdType::Sylvan> internalChangedBdd(&manager.getInternalDdManager(), sylvan::Bdd(result.second));
-        storm::dd::Bdd<storm::dd::DdType::Sylvan> changedBdd(oldPartition.asBdd().getDdManager(), internalChangedBdd, stateVariables);
+        storm::dd::InternalBdd<storm::dd::DdType::Sylvan> internalChangedBdd(&manager.template getInternalDdManager<storm::dd::DdType::Sylvan>(),
+                                                                             sylvan::Bdd(result.second));
+        storm::dd::Bdd changedBdd(oldPartition.asBdd().getDdManager(), internalChangedBdd, stateVariables);
         optionalChangedBdd = changedBdd;
     }
 
@@ -290,7 +287,8 @@ TASK_3(BDD, sylvan_assign_block, BDD, sig, BDD, previous_block, InternalSylvanSi
         CALL(sylvan_grow, refiner);
     }
 
-    return CALL(sylvan_encode_block, refiner->blockCube.getInternalBdd().getSylvanBdd().GetBDD(), refiner->numberOfBlockVariables, c);
+    return CALL(sylvan_encode_block, refiner->blockCube.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                refiner->numberOfBlockVariables, c);
 }
 
 TASK_5(BDD, sylvan_refine_partition, BDD, dd, BDD, previous_partition, BDD, nondetvars, BDD, vars, InternalSylvanSignatureRefinerBase*, refiner) {
@@ -384,11 +382,9 @@ TASK_5(BDD, sylvan_refine_partition, BDD, dd, BDD, previous_partition, BDD, nond
 #pragma GCC diagnostic pop
 
 #else
-InternalSylvanSignatureRefinerBase::InternalSylvanSignatureRefinerBase(storm::dd::DdManager<storm::dd::DdType::Sylvan> const& manager,
-                                                                       storm::expressions::Variable const& blockVariable,
+InternalSylvanSignatureRefinerBase::InternalSylvanSignatureRefinerBase(storm::dd::DdManager const& manager, storm::expressions::Variable const& blockVariable,
                                                                        std::set<storm::expressions::Variable> const& stateVariables,
-                                                                       storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nondeterminismVariables,
-                                                                       storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nonBlockVariables,
+                                                                       storm::dd::Bdd const& nondeterminismVariables, storm::dd::Bdd const& nonBlockVariables,
                                                                        InternalSignatureRefinerOptions const& options) {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
@@ -397,9 +393,8 @@ InternalSylvanSignatureRefinerBase::InternalSylvanSignatureRefinerBase(storm::dd
 
 template<typename ValueType>
 InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::InternalSignatureRefiner(
-    storm::dd::DdManager<storm::dd::DdType::Sylvan> const& manager, storm::expressions::Variable const& blockVariable,
-    std::set<storm::expressions::Variable> const& stateVariables, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nondeterminismVariables,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nonBlockVariables, InternalSignatureRefinerOptions const& options)
+    storm::dd::DdManager const& manager, storm::expressions::Variable const& blockVariable, std::set<storm::expressions::Variable> const& stateVariables,
+    storm::dd::Bdd const& nondeterminismVariables, storm::dd::Bdd const& nonBlockVariables, InternalSignatureRefinerOptions const& options)
     : storm::dd::bisimulation::InternalSylvanSignatureRefinerBase(manager, blockVariable, stateVariables, nondeterminismVariables, nonBlockVariables, options) {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
@@ -407,8 +402,8 @@ InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::InternalSignatur
 }
 
 template<typename ValueType>
-Partition<storm::dd::DdType::Sylvan, ValueType> InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::refine(
-    Partition<storm::dd::DdType::Sylvan, ValueType> const& oldPartition, Signature<storm::dd::DdType::Sylvan, ValueType> const& signature) {
+Partition<ValueType> InternalSignatureRefiner<storm::dd::DdType::Sylvan, ValueType>::refine(Partition<ValueType> const& oldPartition,
+                                                                                            Signature<ValueType> const& signature) {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
                     "version of Storm with Sylvan support.");
