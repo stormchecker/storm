@@ -8,15 +8,11 @@
 #include "storm/expressions/Expression.h"
 #include "storm/expressions/Variable.h"
 
-#include "storm/dd/DdType.h"
-
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType>
 class AbstractionInformation;
 
-template<storm::dd::DdType DdType>
 class LocalExpressionInformation {
    public:
     /*!
@@ -24,7 +20,7 @@ class LocalExpressionInformation {
      *
      * @param abstractionInformation The object storing global information about the abstraction.
      */
-    LocalExpressionInformation(AbstractionInformation<DdType> const& abstractionInformation);
+    LocalExpressionInformation(AbstractionInformation const& abstractionInformation);
 
     /*!
      * Adds the expression and therefore indirectly may cause blocks of variables to be merged.
@@ -138,8 +134,7 @@ class LocalExpressionInformation {
      */
     std::set<uint_fast64_t> const& getExpressionBlock(uint64_t index) const;
 
-    template<storm::dd::DdType DdTypePrime>
-    friend std::ostream& operator<<(std::ostream& out, LocalExpressionInformation<DdTypePrime> const& partition);
+    friend std::ostream& operator<<(std::ostream& out, LocalExpressionInformation const& partition);
 
    private:
     /*!
@@ -166,11 +161,10 @@ class LocalExpressionInformation {
     std::unordered_map<storm::expressions::Variable, std::set<uint_fast64_t>> variableToExpressionsMapping;
 
     // The object storing the abstraction information.
-    std::reference_wrapper<AbstractionInformation<DdType> const> abstractionInformation;
+    std::reference_wrapper<AbstractionInformation const> abstractionInformation;
 };
 
-template<storm::dd::DdType DdType>
-std::ostream& operator<<(std::ostream& out, LocalExpressionInformation<DdType> const& partition);
+std::ostream& operator<<(std::ostream& out, LocalExpressionInformation const& partition);
 
 }  // namespace abstraction
 }  // namespace storm::gbar

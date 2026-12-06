@@ -11,12 +11,10 @@
 
 namespace storm {
 namespace modelchecker {
-template<storm::dd::DdType Type, typename ValueType>
-HybridQuantitativeCheckResult<Type, ValueType>::HybridQuantitativeCheckResult(storm::dd::Bdd<Type> const& reachableStates,
-                                                                              storm::dd::Bdd<Type> const& symbolicStates,
-                                                                              storm::dd::Add<Type, ValueType> const& symbolicValues,
-                                                                              storm::dd::Bdd<Type> const& explicitStates, storm::dd::Odd const& odd,
-                                                                              std::vector<ValueType> const& explicitValues)
+template<typename ValueType>
+HybridQuantitativeCheckResult<ValueType>::HybridQuantitativeCheckResult(storm::dd::Bdd const& reachableStates, storm::dd::Bdd const& symbolicStates,
+                                                                        storm::dd::Add<ValueType> const& symbolicValues, storm::dd::Bdd const& explicitStates,
+                                                                        storm::dd::Odd const& odd, std::vector<ValueType> const& explicitValues)
     : reachableStates(reachableStates),
       symbolicStates(symbolicStates),
       symbolicValues(symbolicValues),
@@ -26,16 +24,16 @@ HybridQuantitativeCheckResult<Type, ValueType>::HybridQuantitativeCheckResult(st
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::unique_ptr<CheckResult> HybridQuantitativeCheckResult<Type, ValueType>::clone() const {
-    return std::make_unique<HybridQuantitativeCheckResult<Type, ValueType>>(this->reachableStates, this->symbolicStates, this->symbolicValues,
-                                                                            this->explicitStates, this->odd, this->explicitValues);
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridQuantitativeCheckResult<ValueType>::clone() const {
+    return std::make_unique<HybridQuantitativeCheckResult<ValueType>>(this->reachableStates, this->symbolicStates, this->symbolicValues, this->explicitStates,
+                                                                      this->odd, this->explicitValues);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::unique_ptr<CheckResult> HybridQuantitativeCheckResult<Type, ValueType>::compareAgainstBound(storm::logic::ComparisonType comparisonType,
-                                                                                                 ValueType const& bound) const {
-    storm::dd::Bdd<Type> symbolicResult = symbolicStates;
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridQuantitativeCheckResult<ValueType>::compareAgainstBound(storm::logic::ComparisonType comparisonType,
+                                                                                           ValueType const& bound) const {
+    storm::dd::Bdd symbolicResult = symbolicStates;
 
     // First compute the symbolic part of the result.
     if (comparisonType == storm::logic::ComparisonType::Less) {
@@ -49,16 +47,16 @@ std::unique_ptr<CheckResult> HybridQuantitativeCheckResult<Type, ValueType>::com
     }
 
     // Then translate the explicit part to a symbolic format and simultaneously to a qualitative result.
-    symbolicResult |= storm::dd::Bdd<Type>::template fromVector<ValueType>(this->reachableStates.getDdManager(), this->explicitValues, this->odd,
-                                                                           this->symbolicValues.getContainedMetaVariables(), comparisonType,
-                                                                           storm::utility::convertNumber<ValueType>(bound));
+    symbolicResult |= storm::dd::Bdd::template fromVector<ValueType>(this->reachableStates.getDdManager(), this->explicitValues, this->odd,
+                                                                     this->symbolicValues.getContainedMetaVariables(), comparisonType,
+                                                                     storm::utility::convertNumber<ValueType>(bound));
 
-    return std::unique_ptr<SymbolicQualitativeCheckResult<Type>>(new SymbolicQualitativeCheckResult<Type>(reachableStates, symbolicResult));
+    return std::unique_ptr<SymbolicQualitativeCheckResult>(new SymbolicQualitativeCheckResult(reachableStates, symbolicResult));
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::unique_ptr<CheckResult> HybridQuantitativeCheckResult<Type, ValueType>::toExplicitQuantitativeCheckResult() const {
-    storm::dd::Bdd<Type> allStates = symbolicStates || explicitStates;
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridQuantitativeCheckResult<ValueType>::toExplicitQuantitativeCheckResult() const {
+    storm::dd::Bdd allStates = symbolicStates || explicitStates;
     storm::dd::Odd allStatesOdd = allStates.createOdd();
 
     std::vector<ValueType> fullExplicitValues = symbolicValues.toVector(allStatesOdd);
@@ -66,43 +64,43 @@ std::unique_ptr<CheckResult> HybridQuantitativeCheckResult<Type, ValueType>::toE
     return std::unique_ptr<CheckResult>(new ExplicitQuantitativeCheckResult<ValueType>(std::move(fullExplicitValues)));
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool HybridQuantitativeCheckResult<Type, ValueType>::isHybrid() const {
+template<typename ValueType>
+bool HybridQuantitativeCheckResult<ValueType>::isHybrid() const {
     return true;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool HybridQuantitativeCheckResult<Type, ValueType>::isResultForAllStates() const {
+template<typename ValueType>
+bool HybridQuantitativeCheckResult<ValueType>::isResultForAllStates() const {
     return (symbolicStates || explicitStates) == reachableStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool HybridQuantitativeCheckResult<Type, ValueType>::isHybridQuantitativeCheckResult() const {
+template<typename ValueType>
+bool HybridQuantitativeCheckResult<ValueType>::isHybridQuantitativeCheckResult() const {
     return true;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& HybridQuantitativeCheckResult<Type, ValueType>::getSymbolicStates() const {
+template<typename ValueType>
+storm::dd::Bdd const& HybridQuantitativeCheckResult<ValueType>::getSymbolicStates() const {
     return symbolicStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> const& HybridQuantitativeCheckResult<Type, ValueType>::getSymbolicValueVector() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& HybridQuantitativeCheckResult<ValueType>::getSymbolicValueVector() const {
     return symbolicValues;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& HybridQuantitativeCheckResult<Type, ValueType>::getExplicitStates() const {
+template<typename ValueType>
+storm::dd::Bdd const& HybridQuantitativeCheckResult<ValueType>::getExplicitStates() const {
     return explicitStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Odd const& HybridQuantitativeCheckResult<Type, ValueType>::getOdd() const {
+template<typename ValueType>
+storm::dd::Odd const& HybridQuantitativeCheckResult<ValueType>::getOdd() const {
     return odd;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::vector<ValueType> const& HybridQuantitativeCheckResult<Type, ValueType>::getExplicitValueVector() const {
+template<typename ValueType>
+std::vector<ValueType> const& HybridQuantitativeCheckResult<ValueType>::getExplicitValueVector() const {
     return explicitValues;
 }
 
@@ -143,8 +141,8 @@ void printRange(std::ostream& out, ValueType const& min, ValueType const& max) {
     out << " (range)";
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::ostream& HybridQuantitativeCheckResult<Type, ValueType>::writeToStream(std::ostream& out) const {
+template<typename ValueType>
+std::ostream& HybridQuantitativeCheckResult<ValueType>::writeToStream(std::ostream& out) const {
     uint64_t totalNumberOfStates = this->symbolicStates.getNonZeroCount() + this->explicitStates.getNonZeroCount();
     bool minMaxSupported = std::is_same<ValueType, double>::value || std::is_same<ValueType, storm::RationalNumber>::value;
     bool printAsRange = false;
@@ -197,19 +195,19 @@ std::ostream& HybridQuantitativeCheckResult<Type, ValueType>::writeToStream(std:
     return out;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void HybridQuantitativeCheckResult<Type, ValueType>::filter(QualitativeCheckResult const& filter) {
+template<typename ValueType>
+void HybridQuantitativeCheckResult<ValueType>::filter(QualitativeCheckResult const& filter) {
     STORM_LOG_THROW(filter.isSymbolicQualitativeCheckResult(), storm::exceptions::InvalidOperationException,
                     "Cannot filter hybrid check result with non-symbolic filter.");
 
     // First, we filter the symbolic values.
-    this->symbolicStates = this->symbolicStates && filter.asSymbolicQualitativeCheckResult<Type>().getTruthValuesVector();
+    this->symbolicStates = this->symbolicStates && filter.asSymbolicQualitativeCheckResult().getTruthValuesVector();
     this->symbolicValues *= symbolicStates.template toAdd<ValueType>();
 
     // Next, we filter the explicit values.
 
     // Start by computing the new set of states that is stored explictly and the corresponding ODD.
-    this->explicitStates = this->explicitStates && filter.asSymbolicQualitativeCheckResult<Type>().getTruthValuesVector();
+    this->explicitStates = this->explicitStates && filter.asSymbolicQualitativeCheckResult().getTruthValuesVector();
     storm::dd::Odd newOdd = explicitStates.createOdd();
 
     // Then compute the new vector of explicit values and set the new data fields.
@@ -218,12 +216,11 @@ void HybridQuantitativeCheckResult<Type, ValueType>::filter(QualitativeCheckResu
     this->odd = newOdd;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename HybridQuantitativeCheckResult<Type, ValueType>::ExtendedValueType HybridQuantitativeCheckResult<Type, ValueType>::getMin() const {
+template<typename ValueType>
+typename HybridQuantitativeCheckResult<ValueType>::ExtendedValueType HybridQuantitativeCheckResult<ValueType>::getMin() const {
     // In order to not get false zeros, we need to set the values of all states whose values is not stored
     // symbolically to infinity.
-    storm::dd::Add<Type, ValueType> tmp =
-        symbolicStates.ite(this->symbolicValues, reachableStates.getDdManager().getConstant(storm::utility::infinity<ValueType>()));
+    storm::dd::Add<ValueType> tmp = symbolicStates.ite(this->symbolicValues, reachableStates.getDdManager().getConstant(storm::utility::infinity<ValueType>()));
     ExtendedValueType min = storm::utility::fromSentinel(tmp.getMin());
     if (!explicitStates.isZero()) {
         for (auto const& element : explicitValues) {
@@ -233,8 +230,8 @@ typename HybridQuantitativeCheckResult<Type, ValueType>::ExtendedValueType Hybri
     return min;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename HybridQuantitativeCheckResult<Type, ValueType>::ExtendedValueType HybridQuantitativeCheckResult<Type, ValueType>::getMax() const {
+template<typename ValueType>
+typename HybridQuantitativeCheckResult<ValueType>::ExtendedValueType HybridQuantitativeCheckResult<ValueType>::getMax() const {
     ExtendedValueType max = storm::utility::fromSentinel(this->symbolicValues.getMax());
     if (!explicitStates.isZero()) {
         for (auto const& element : explicitValues) {
@@ -244,8 +241,8 @@ typename HybridQuantitativeCheckResult<Type, ValueType>::ExtendedValueType Hybri
     return max;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename HybridQuantitativeCheckResult<Type, ValueType>::ExtendedValueType HybridQuantitativeCheckResult<Type, ValueType>::sum() const {
+template<typename ValueType>
+typename HybridQuantitativeCheckResult<ValueType>::ExtendedValueType HybridQuantitativeCheckResult<ValueType>::sum() const {
     // The sentinel has to be recognised before the symbolic leaves are added up: two of them would sum to twice the
     // sentinel, which is a value like any other. This goes away together with the sentinel on the decision diagram
     // leaves. The explicit values below are converted one by one and need no such guard.
@@ -259,15 +256,15 @@ typename HybridQuantitativeCheckResult<Type, ValueType>::ExtendedValueType Hybri
     return sum;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename HybridQuantitativeCheckResult<Type, ValueType>::ExtendedValueType HybridQuantitativeCheckResult<Type, ValueType>::average() const {
+template<typename ValueType>
+typename HybridQuantitativeCheckResult<ValueType>::ExtendedValueType HybridQuantitativeCheckResult<ValueType>::average() const {
     return this->sum() / storm::utility::convertNumber<ExtendedValueType>((symbolicStates || explicitStates).getNonZeroCount());
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void HybridQuantitativeCheckResult<Type, ValueType>::oneMinus() {
-    storm::dd::Add<Type, ValueType> one = symbolicValues.getDdManager().template getAddOne<ValueType>();
-    storm::dd::Add<Type, ValueType> zero = symbolicValues.getDdManager().template getAddZero<ValueType>();
+template<typename ValueType>
+void HybridQuantitativeCheckResult<ValueType>::oneMinus() {
+    storm::dd::Add<ValueType> one = symbolicValues.getDdManager().template getAddOne<ValueType>();
+    storm::dd::Add<ValueType> zero = symbolicValues.getDdManager().template getAddZero<ValueType>();
     symbolicValues = symbolicStates.ite(one - symbolicValues, zero);
 
     for (auto& element : explicitValues) {
@@ -276,10 +273,8 @@ void HybridQuantitativeCheckResult<Type, ValueType>::oneMinus() {
 }
 
 // Explicitly instantiate the class.
-template class HybridQuantitativeCheckResult<storm::dd::DdType::CUDD>;
-template class HybridQuantitativeCheckResult<storm::dd::DdType::Sylvan>;
-
-template class HybridQuantitativeCheckResult<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class HybridQuantitativeCheckResult<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class HybridQuantitativeCheckResult<double>;
+template class HybridQuantitativeCheckResult<storm::RationalNumber>;
+template class HybridQuantitativeCheckResult<storm::RationalFunction>;
 }  // namespace modelchecker
 }  // namespace storm

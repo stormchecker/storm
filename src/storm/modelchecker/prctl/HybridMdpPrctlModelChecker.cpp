@@ -61,9 +61,9 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::computeUntil
                     "Formula needs to specify whether minimal or maximal values are to be computed on nondeterministic model.");
     std::unique_ptr<CheckResult> leftResultPointer = this->check(env, pathFormula.getLeftSubformula());
     std::unique_ptr<CheckResult> rightResultPointer = this->check(env, pathFormula.getRightSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& leftResult = leftResultPointer->asSymbolicQualitativeCheckResult<DdType>();
-    SymbolicQualitativeCheckResult<DdType> const& rightResult = rightResultPointer->asSymbolicQualitativeCheckResult<DdType>();
-    return storm::modelchecker::helper::HybridMdpPrctlHelper<DdType, ValueType>::computeUntilProbabilities(
+    SymbolicQualitativeCheckResult const& leftResult = leftResultPointer->asSymbolicQualitativeCheckResult();
+    SymbolicQualitativeCheckResult const& rightResult = rightResultPointer->asSymbolicQualitativeCheckResult();
+    return storm::modelchecker::helper::HybridMdpPrctlHelper<ValueType>::computeUntilProbabilities(
         env, checkTask.getOptimizationDirection(), this->getModel(), this->getModel().getTransitionMatrix(), leftResult.getTruthValuesVector(),
         rightResult.getTruthValuesVector(), checkTask.isQualitativeSet());
 }
@@ -75,8 +75,8 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::computeGloba
     STORM_LOG_THROW(checkTask.isOptimizationDirectionSet(), storm::exceptions::InvalidPropertyException,
                     "Formula needs to specify whether minimal or maximal values are to be computed on nondeterministic model.");
     std::unique_ptr<CheckResult> subResultPointer = this->check(env, pathFormula.getSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& subResult = subResultPointer->asSymbolicQualitativeCheckResult<DdType>();
-    return storm::modelchecker::helper::HybridMdpPrctlHelper<DdType, ValueType>::computeGloballyProbabilities(
+    SymbolicQualitativeCheckResult const& subResult = subResultPointer->asSymbolicQualitativeCheckResult();
+    return storm::modelchecker::helper::HybridMdpPrctlHelper<ValueType>::computeGloballyProbabilities(
         env, checkTask.getOptimizationDirection(), this->getModel(), this->getModel().getTransitionMatrix(), subResult.getTruthValuesVector(),
         checkTask.isQualitativeSet());
 }
@@ -88,8 +88,8 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::computeNextP
     STORM_LOG_THROW(checkTask.isOptimizationDirectionSet(), storm::exceptions::InvalidPropertyException,
                     "Formula needs to specify whether minimal or maximal values are to be computed on nondeterministic model.");
     std::unique_ptr<CheckResult> subResultPointer = this->check(env, pathFormula.getSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& subResult = subResultPointer->asSymbolicQualitativeCheckResult<DdType>();
-    return storm::modelchecker::helper::HybridMdpPrctlHelper<DdType, ValueType>::computeNextProbabilities(
+    SymbolicQualitativeCheckResult const& subResult = subResultPointer->asSymbolicQualitativeCheckResult();
+    return storm::modelchecker::helper::HybridMdpPrctlHelper<ValueType>::computeNextProbabilities(
         env, checkTask.getOptimizationDirection(), this->getModel(), this->getModel().getTransitionMatrix(), subResult.getTruthValuesVector());
 }
 
@@ -104,9 +104,9 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::computeBound
     STORM_LOG_THROW(pathFormula.hasIntegerUpperBound(), storm::exceptions::InvalidPropertyException, "Formula needs to have discrete upper time bound.");
     std::unique_ptr<CheckResult> leftResultPointer = this->check(env, pathFormula.getLeftSubformula());
     std::unique_ptr<CheckResult> rightResultPointer = this->check(env, pathFormula.getRightSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& leftResult = leftResultPointer->asSymbolicQualitativeCheckResult<DdType>();
-    SymbolicQualitativeCheckResult<DdType> const& rightResult = rightResultPointer->asSymbolicQualitativeCheckResult<DdType>();
-    return storm::modelchecker::helper::HybridMdpPrctlHelper<DdType, ValueType>::computeBoundedUntilProbabilities(
+    SymbolicQualitativeCheckResult const& leftResult = leftResultPointer->asSymbolicQualitativeCheckResult();
+    SymbolicQualitativeCheckResult const& rightResult = rightResultPointer->asSymbolicQualitativeCheckResult();
+    return storm::modelchecker::helper::HybridMdpPrctlHelper<ValueType>::computeBoundedUntilProbabilities(
         env, checkTask.getOptimizationDirection(), this->getModel(), this->getModel().getTransitionMatrix(), leftResult.getTruthValuesVector(),
         rightResult.getTruthValuesVector(), pathFormula.getNonStrictUpperBound<uint64_t>());
 }
@@ -119,9 +119,9 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::computeCumul
                     "Formula needs to specify whether minimal or maximal values are to be computed on nondeterministic model.");
     STORM_LOG_THROW(rewardPathFormula.hasIntegerBound(), storm::exceptions::InvalidPropertyException, "Formula needs to have a discrete time bound.");
     auto rewardModel = storm::utility::createFilteredRewardModel(this->getModel(), checkTask);
-    return storm::modelchecker::helper::HybridMdpPrctlHelper<DdType, ValueType>::computeCumulativeRewards(
-        env, checkTask.getOptimizationDirection(), this->getModel(), this->getModel().getTransitionMatrix(), rewardModel.get(),
-        rewardPathFormula.getNonStrictBound<uint64_t>());
+    return storm::modelchecker::helper::HybridMdpPrctlHelper<ValueType>::computeCumulativeRewards(env, checkTask.getOptimizationDirection(), this->getModel(),
+                                                                                                  this->getModel().getTransitionMatrix(), rewardModel.get(),
+                                                                                                  rewardPathFormula.getNonStrictBound<uint64_t>());
 }
 
 template<typename ModelType>
@@ -131,7 +131,7 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::computeInsta
     STORM_LOG_THROW(checkTask.isOptimizationDirectionSet(), storm::exceptions::InvalidPropertyException,
                     "Formula needs to specify whether minimal or maximal values are to be computed on nondeterministic model.");
     STORM_LOG_THROW(rewardPathFormula.hasIntegerBound(), storm::exceptions::InvalidPropertyException, "Formula needs to have a discrete time bound.");
-    return storm::modelchecker::helper::HybridMdpPrctlHelper<DdType, ValueType>::computeInstantaneousRewards(
+    return storm::modelchecker::helper::HybridMdpPrctlHelper<ValueType>::computeInstantaneousRewards(
         env, checkTask.getOptimizationDirection(), this->getModel(), this->getModel().getTransitionMatrix(),
         checkTask.isRewardModelSet() ? this->getModel().getRewardModel(checkTask.getRewardModel()) : this->getModel().getRewardModel(""),
         rewardPathFormula.getBound<uint64_t>());
@@ -144,9 +144,9 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::computeReach
     STORM_LOG_THROW(checkTask.isOptimizationDirectionSet(), storm::exceptions::InvalidPropertyException,
                     "Formula needs to specify whether minimal or maximal values are to be computed on nondeterministic model.");
     std::unique_ptr<CheckResult> subResultPointer = this->check(env, eventuallyFormula.getSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& subResult = subResultPointer->asSymbolicQualitativeCheckResult<DdType>();
+    SymbolicQualitativeCheckResult const& subResult = subResultPointer->asSymbolicQualitativeCheckResult();
     auto rewardModel = storm::utility::createFilteredRewardModel(this->getModel(), checkTask);
-    return storm::modelchecker::helper::HybridMdpPrctlHelper<DdType, ValueType>::computeReachabilityRewards(
+    return storm::modelchecker::helper::HybridMdpPrctlHelper<ValueType>::computeReachabilityRewards(
         env, checkTask.getOptimizationDirection(), this->getModel(), this->getModel().getTransitionMatrix(), rewardModel.get(),
         subResult.getTruthValuesVector(), checkTask.isQualitativeSet());
 }
@@ -158,8 +158,8 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::computeReach
     STORM_LOG_THROW(checkTask.isOptimizationDirectionSet(), storm::exceptions::InvalidPropertyException,
                     "Formula needs to specify whether minimal or maximal values are to be computed on nondeterministic model.");
     std::unique_ptr<CheckResult> subResultPointer = this->check(env, eventuallyFormula.getSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& subResult = subResultPointer->asSymbolicQualitativeCheckResult<DdType>();
-    return storm::modelchecker::helper::HybridMdpPrctlHelper<DdType, ValueType>::computeReachabilityTimes(
+    SymbolicQualitativeCheckResult const& subResult = subResultPointer->asSymbolicQualitativeCheckResult();
+    return storm::modelchecker::helper::HybridMdpPrctlHelper<ValueType>::computeReachabilityTimes(
         env, checkTask.getOptimizationDirection(), this->getModel(), this->getModel().getTransitionMatrix(), subResult.getTruthValuesVector(),
         checkTask.isQualitativeSet());
 }
@@ -167,27 +167,27 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::computeReach
 template<typename ModelType>
 std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::checkMultiObjectiveFormula(
     Environment const& env, CheckTask<storm::logic::MultiObjectiveFormula, ValueType> const& checkTask) {
-    auto sparseModel = storm::transformer::SymbolicMdpToSparseMdpTransformer<DdType, ValueType>::translate(this->getModel());
+    auto sparseModel = storm::transformer::SymbolicMdpToSparseMdpTransformer<ValueType>::translate(this->getModel());
     std::unique_ptr<CheckResult> explicitResult =
         multiobjective::performMultiObjectiveModelChecking(env, *sparseModel, checkTask.getFormula(), checkTask.isProduceSchedulersSet());
 
     // Convert the explicit result
     if (explicitResult->isExplicitQualitativeCheckResult()) {
         if (explicitResult->template asExplicitQualitativeCheckResult<ValueType>()[*sparseModel->getInitialStates().begin()]) {
-            return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(
+            return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQualitativeCheckResult(
                 this->getModel().getReachableStates(), this->getModel().getInitialStates(), this->getModel().getManager().getBddOne()));
         } else {
-            return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(
+            return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQualitativeCheckResult(
                 this->getModel().getReachableStates(), this->getModel().getInitialStates(), this->getModel().getManager().getBddZero()));
         }
     } else if (explicitResult->isExplicitQuantitativeCheckResult()) {
         ValueType const res = storm::utility::toSentinel<ValueType>(
             explicitResult->template asExplicitQuantitativeCheckResult<ValueType>()[*sparseModel->getInitialStates().begin()]);
-        return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>(
+        return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>(
             this->getModel().getReachableStates(), this->getModel().getInitialStates(), this->getModel().getManager().template getConstant<ValueType>(res)));
     } else if (explicitResult->isExplicitParetoCurveCheckResult()) {
         ExplicitParetoCurveCheckResult<ValueType> const& paretoResult = explicitResult->template asExplicitParetoCurveCheckResult<ValueType>();
-        return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicParetoCurveCheckResult<DdType, ValueType>(
+        return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicParetoCurveCheckResult<ValueType>(
             this->getModel().getInitialStates(), paretoResult.getPoints(), paretoResult.getUnderApproximation(), paretoResult.getOverApproximation()));
     } else {
         STORM_LOG_THROW(false, storm::exceptions::UnexpectedException, "The obtained checkresult has an unexpected type.");
@@ -195,9 +195,8 @@ std::unique_ptr<CheckResult> HybridMdpPrctlModelChecker<ModelType>::checkMultiOb
     }
 }
 
-template class HybridMdpPrctlModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::CUDD, double>>;
-template class HybridMdpPrctlModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, double>>;
-template class HybridMdpPrctlModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
+template class HybridMdpPrctlModelChecker<storm::models::symbolic::Mdp<double>>;
+template class HybridMdpPrctlModelChecker<storm::models::symbolic::Mdp<storm::RationalNumber>>;
 
 }  // namespace modelchecker
 }  // namespace storm

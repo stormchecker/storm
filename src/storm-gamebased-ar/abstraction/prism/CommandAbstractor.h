@@ -11,7 +11,6 @@
 
 #include "storm/expressions/ExpressionEvaluator.h"
 
-#include "storm/dd/DdType.h"
 #include "storm/expressions/Expression.h"
 
 #include "storm/solver/SmtSolver.h"
@@ -24,10 +23,10 @@ class SmtSolverFactory;
 }  // namespace utility
 
 namespace dd {
-template<storm::dd::DdType DdType>
+
 class Bdd;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Add;
 }  // namespace dd
 
@@ -40,14 +39,13 @@ class Assignment;
 
 namespace storm::gbar {
 namespace abstraction {
-template<storm::dd::DdType DdType>
+
 class AbstractionInformation;
 
-template<storm::dd::DdType DdType>
 struct BottomStateResult;
 
 namespace prism {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class CommandAbstractor {
    public:
     /*!
@@ -58,7 +56,7 @@ class CommandAbstractor {
      * @param smtSolverFactory A factory that is to be used for creating new SMT solvers.
      * @param useDecomposition A flag indicating whether to use the decomposition during abstraction.
      */
-    CommandAbstractor(storm::prism::Command const& command, AbstractionInformation<DdType>& abstractionInformation,
+    CommandAbstractor(storm::prism::Command const& command, AbstractionInformation& abstractionInformation,
                       std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory, bool useDecomposition,
                       bool addPredicatesForValidBlocks, bool debug);
 
@@ -96,7 +94,7 @@ class CommandAbstractor {
      * @return The abstraction of the command in the form of a BDD together with the number of DD variables
      * used to encode the choices of player 2.
      */
-    GameBddResult<DdType> abstract();
+    GameBddResult abstract();
 
     /*!
      * Retrieves the transitions to bottom states of this command.
@@ -105,14 +103,14 @@ class CommandAbstractor {
      * @param numberOfPlayer2Variables The number of variables used to encode the choices of player 2.
      * @return The bottom state transitions in the form of a BDD.
      */
-    BottomStateResult<DdType> getBottomStateTransitions(storm::dd::Bdd<DdType> const& reachableStates, uint_fast64_t numberOfPlayer2Variables);
+    BottomStateResult getBottomStateTransitions(storm::dd::Bdd const& reachableStates, uint_fast64_t numberOfPlayer2Variables);
 
     /*!
      * Retrieves an ADD that maps the encoding of the command and its updates to their probabilities.
      *
      * @return The command-update probability ADD.
      */
-    storm::dd::Add<DdType, ValueType> getCommandUpdateProbabilitiesAdd() const;
+    storm::dd::Add<ValueType> getCommandUpdateProbabilitiesAdd() const;
 
     /*!
      * Retrieves the concrete command that is abstracted by this abstract command.
@@ -163,8 +161,8 @@ class CommandAbstractor {
      * @param model The model to translate.
      * @return The source state encoded as a DD.
      */
-    storm::dd::Bdd<DdType> getSourceStateBdd(storm::solver::SmtSolver::ModelReference const& model,
-                                             std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> const& variablePredicates) const;
+    storm::dd::Bdd getSourceStateBdd(storm::solver::SmtSolver::ModelReference const& model,
+                                     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> const& variablePredicates) const;
 
     /*!
      * Translates the given model to a distribution over successor states.
@@ -172,8 +170,8 @@ class CommandAbstractor {
      * @param model The model to translate.
      * @return The source state encoded as a DD.
      */
-    storm::dd::Bdd<DdType> getDistributionBdd(storm::solver::SmtSolver::ModelReference const& model,
-                                              std::vector<std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>>> const& variablePredicates) const;
+    storm::dd::Bdd getDistributionBdd(storm::solver::SmtSolver::ModelReference const& model,
+                                      std::vector<std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>>> const& variablePredicates) const;
 
     /*!
      * Recomputes the cached BDD. This needs to be triggered if any relevant predicates change.
@@ -196,27 +194,27 @@ class CommandAbstractor {
      * @return A BDD that represents the state identities for predicates that are irrelevant for the
      * successor states.
      */
-    storm::dd::Bdd<DdType> computeMissingUpdateIdentities() const;
+    storm::dd::Bdd computeMissingUpdateIdentities() const;
 
     /*!
      * Retrieves the abstraction information object.
      *
      * @return The abstraction information object.
      */
-    AbstractionInformation<DdType> const& getAbstractionInformation() const;
+    AbstractionInformation const& getAbstractionInformation() const;
 
     /*!
      * Retrieves the abstraction information object.
      *
      * @return The abstraction information object.
      */
-    AbstractionInformation<DdType>& getAbstractionInformation();
+    AbstractionInformation& getAbstractionInformation();
 
     // An SMT responsible for this abstract command.
     std::unique_ptr<storm::solver::SmtSolver> smtSolver;
 
     // The abstraction-related information.
-    std::reference_wrapper<AbstractionInformation<DdType>> abstractionInformation;
+    std::reference_wrapper<AbstractionInformation> abstractionInformation;
 
     // The concrete command this abstract command refers to.
     std::reference_wrapper<storm::prism::Command const> command;
@@ -225,7 +223,7 @@ class CommandAbstractor {
     std::set<storm::expressions::Variable> assignedVariables;
 
     // The local expression-related information.
-    LocalExpressionInformation<DdType> localExpressionInformation;
+    LocalExpressionInformation localExpressionInformation;
 
     // The evaluator used to translate the probability expressions.
     storm::expressions::ExpressionEvaluator<ValueType> evaluator;
@@ -240,7 +238,7 @@ class CommandAbstractor {
 
     // The most recent result of a call to computeDd. If nothing has changed regarding the relevant
     // predicates, this result may be reused.
-    GameBddResult<DdType> cachedDd;
+    GameBddResult cachedDd;
 
     // All relevant decision variables over which to perform AllSat.
     std::vector<storm::expressions::Variable> decisionVariables;
@@ -260,10 +258,10 @@ class CommandAbstractor {
 
     // The abstract guard of the command. This is only used if the guard is not a predicate, because it can
     // then be used to constrain the bottom state abstractor.
-    storm::dd::Bdd<DdType> abstractGuard;
+    storm::dd::Bdd abstractGuard;
 
     // A state-set abstractor used to determine the bottom states if not all guards were added.
-    StateSetAbstractor<DdType, ValueType> bottomStateAbstractor;
+    StateSetAbstractor<ValueType> bottomStateAbstractor;
 
     // A flag that indicates whether or not debug mode is enabled.
     bool debug;

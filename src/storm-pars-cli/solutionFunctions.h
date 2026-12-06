@@ -5,7 +5,6 @@
 #include <vector>
 
 #include "storm/adapters/RationalFunctionAdapter.h"
-#include "storm/dd/DdType.h"
 #include "storm/models/sparse/ModelForward.h"
 
 namespace storm {
@@ -21,7 +20,7 @@ namespace storm::modelchecker {
 class CheckResult;
 }
 namespace storm::models::symbolic {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Model;
 }
 namespace storm::cli {
@@ -40,8 +39,8 @@ template<typename ValueType>
 void computeSolutionFunctionsWithSparseEngine(storm::Environment const& env, std::shared_ptr<storm::models::sparse::Model<ValueType>> const& model,
                                               storm::cli::SymbolicInput const& input);
 
-template<storm::dd::DdType DdType, typename ValueType>
-void computeSolutionFunctionsWithSymbolicEngine(storm::Environment const& env, std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model,
+template<typename ValueType>
+void computeSolutionFunctionsWithSymbolicEngine(storm::Environment const& env, std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model,
                                                 storm::cli::SymbolicInput const& input);
 
 extern template void verifyProperties<storm::RationalFunction>(
@@ -52,8 +51,7 @@ extern template void verifyProperties<storm::RationalFunction>(
 extern template void computeSolutionFunctionsWithSparseEngine<storm::RationalFunction>(
     storm::Environment const&, std::shared_ptr<storm::models::sparse::Model<storm::RationalFunction>> const&, storm::cli::SymbolicInput const&);
 
-extern template void computeSolutionFunctionsWithSymbolicEngine<storm::dd::DdType::Sylvan, storm::RationalFunction>(
-    storm::Environment const&, std::shared_ptr<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction>> const&,
-    storm::cli::SymbolicInput const&);
+extern template void computeSolutionFunctionsWithSymbolicEngine<storm::RationalFunction>(
+    storm::Environment const&, std::shared_ptr<storm::models::symbolic::Model<storm::RationalFunction>> const&, storm::cli::SymbolicInput const&);
 
 }  // namespace storm::pars

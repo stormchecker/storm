@@ -14,14 +14,12 @@ bool QualitativeResult::isExplicit() const {
     return false;
 }
 
-template<storm::dd::DdType Type>
-SymbolicQualitativeResult<Type>& QualitativeResult::asSymbolicQualitativeResult() {
-    return static_cast<SymbolicQualitativeResult<Type>&>(*this);
+SymbolicQualitativeResult& QualitativeResult::asSymbolicQualitativeResult() {
+    return static_cast<SymbolicQualitativeResult&>(*this);
 }
 
-template<storm::dd::DdType Type>
-SymbolicQualitativeResult<Type> const& QualitativeResult::asSymbolicQualitativeResult() const {
-    return static_cast<SymbolicQualitativeResult<Type> const&>(*this);
+SymbolicQualitativeResult const& QualitativeResult::asSymbolicQualitativeResult() const {
+    return static_cast<SymbolicQualitativeResult const&>(*this);
 }
 
 ExplicitQualitativeResult& QualitativeResult::asExplicitQualitativeResult() {

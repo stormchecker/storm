@@ -7,101 +7,100 @@
 namespace storm {
 namespace solver {
 
-template<storm::dd::DdType DdType, typename ValueType>
-SymbolicEquationSolver<DdType, ValueType>::SymbolicEquationSolver(storm::dd::Bdd<DdType> const& allRows) : allRows(allRows) {
+template<typename ValueType>
+SymbolicEquationSolver<ValueType>::SymbolicEquationSolver(storm::dd::Bdd const& allRows) : allRows(allRows) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::DdManager<DdType>& SymbolicEquationSolver<DdType, ValueType>::getDdManager() const {
+template<typename ValueType>
+storm::dd::DdManager& SymbolicEquationSolver<ValueType>::getDdManager() const {
     return this->allRows.getDdManager();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void SymbolicEquationSolver<DdType, ValueType>::setAllRows(storm::dd::Bdd<DdType> const& allRows) {
+template<typename ValueType>
+void SymbolicEquationSolver<ValueType>::setAllRows(storm::dd::Bdd const& allRows) {
     this->allRows = allRows;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> const& SymbolicEquationSolver<DdType, ValueType>::getAllRows() const {
+template<typename ValueType>
+storm::dd::Bdd const& SymbolicEquationSolver<ValueType>::getAllRows() const {
     return this->allRows;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void SymbolicEquationSolver<DdType, ValueType>::setLowerBounds(storm::dd::Add<DdType, ValueType> const& lowerBounds) {
+template<typename ValueType>
+void SymbolicEquationSolver<ValueType>::setLowerBounds(storm::dd::Add<ValueType> const& lowerBounds) {
     this->lowerBounds = lowerBounds;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void SymbolicEquationSolver<DdType, ValueType>::setLowerBound(ValueType const& lowerBound) {
+template<typename ValueType>
+void SymbolicEquationSolver<ValueType>::setLowerBound(ValueType const& lowerBound) {
     this->lowerBound = lowerBound;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void SymbolicEquationSolver<DdType, ValueType>::setUpperBounds(storm::dd::Add<DdType, ValueType> const& upperBounds) {
+template<typename ValueType>
+void SymbolicEquationSolver<ValueType>::setUpperBounds(storm::dd::Add<ValueType> const& upperBounds) {
     this->upperBounds = upperBounds;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void SymbolicEquationSolver<DdType, ValueType>::setUpperBound(ValueType const& upperBound) {
+template<typename ValueType>
+void SymbolicEquationSolver<ValueType>::setUpperBound(ValueType const& upperBound) {
     this->upperBound = upperBound;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void SymbolicEquationSolver<DdType, ValueType>::setBounds(ValueType const& lowerBound, ValueType const& upperBound) {
+template<typename ValueType>
+void SymbolicEquationSolver<ValueType>::setBounds(ValueType const& lowerBound, ValueType const& upperBound) {
     setLowerBound(lowerBound);
     setUpperBound(upperBound);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void SymbolicEquationSolver<DdType, ValueType>::setBounds(storm::dd::Add<DdType, ValueType> const& lowerBounds,
-                                                          storm::dd::Add<DdType, ValueType> const& upperBounds) {
+template<typename ValueType>
+void SymbolicEquationSolver<ValueType>::setBounds(storm::dd::Add<ValueType> const& lowerBounds, storm::dd::Add<ValueType> const& upperBounds) {
     setLowerBounds(lowerBounds);
     setUpperBounds(upperBounds);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool SymbolicEquationSolver<DdType, ValueType>::hasLowerBound() const {
+template<typename ValueType>
+bool SymbolicEquationSolver<ValueType>::hasLowerBound() const {
     return static_cast<bool>(lowerBound);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-ValueType const& SymbolicEquationSolver<DdType, ValueType>::getLowerBound() const {
+template<typename ValueType>
+ValueType const& SymbolicEquationSolver<ValueType>::getLowerBound() const {
     return lowerBound.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool SymbolicEquationSolver<DdType, ValueType>::hasLowerBounds() const {
+template<typename ValueType>
+bool SymbolicEquationSolver<ValueType>::hasLowerBounds() const {
     return static_cast<bool>(lowerBounds);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> const& SymbolicEquationSolver<DdType, ValueType>::getLowerBounds() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& SymbolicEquationSolver<ValueType>::getLowerBounds() const {
     return lowerBounds.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool SymbolicEquationSolver<DdType, ValueType>::hasUpperBound() const {
+template<typename ValueType>
+bool SymbolicEquationSolver<ValueType>::hasUpperBound() const {
     return static_cast<bool>(upperBound);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-ValueType const& SymbolicEquationSolver<DdType, ValueType>::getUpperBound() const {
+template<typename ValueType>
+ValueType const& SymbolicEquationSolver<ValueType>::getUpperBound() const {
     return upperBound.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool SymbolicEquationSolver<DdType, ValueType>::hasUpperBounds() const {
+template<typename ValueType>
+bool SymbolicEquationSolver<ValueType>::hasUpperBounds() const {
     return static_cast<bool>(upperBounds);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> const& SymbolicEquationSolver<DdType, ValueType>::getUpperBounds() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& SymbolicEquationSolver<ValueType>::getUpperBounds() const {
     return upperBounds.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> SymbolicEquationSolver<DdType, ValueType>::getLowerBoundsVector() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> SymbolicEquationSolver<ValueType>::getLowerBoundsVector() const {
     STORM_LOG_THROW(lowerBound || lowerBounds, storm::exceptions::UnmetRequirementException, "Requiring lower bounds, but did not get any.");
     if (lowerBounds) {
         return lowerBounds.get();
@@ -110,8 +109,8 @@ storm::dd::Add<DdType, ValueType> SymbolicEquationSolver<DdType, ValueType>::get
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> SymbolicEquationSolver<DdType, ValueType>::getUpperBoundsVector() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> SymbolicEquationSolver<ValueType>::getUpperBoundsVector() const {
     STORM_LOG_THROW(upperBound || upperBounds, storm::exceptions::UnmetRequirementException, "Requiring upper bounds, but did not get any.");
     if (upperBounds) {
         return upperBounds.get();
@@ -120,9 +119,8 @@ storm::dd::Add<DdType, ValueType> SymbolicEquationSolver<DdType, ValueType>::get
     }
 }
 
-template class SymbolicEquationSolver<storm::dd::DdType::CUDD, double>;
-template class SymbolicEquationSolver<storm::dd::DdType::Sylvan, double>;
-template class SymbolicEquationSolver<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class SymbolicEquationSolver<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class SymbolicEquationSolver<double>;
+template class SymbolicEquationSolver<storm::RationalNumber>;
+template class SymbolicEquationSolver<storm::RationalFunction>;
 }  // namespace solver
 }  // namespace storm

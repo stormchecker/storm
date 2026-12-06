@@ -18,53 +18,49 @@ class CheckResult;
 
 namespace helper {
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class HybridMdpPrctlHelper {
    public:
-    typedef typename storm::models::symbolic::NondeterministicModel<DdType, ValueType>::RewardModelType RewardModelType;
+    typedef typename storm::models::symbolic::NondeterministicModel<ValueType>::RewardModelType RewardModelType;
 
     static std::unique_ptr<CheckResult> computeBoundedUntilProbabilities(Environment const& env, OptimizationDirection dir,
-                                                                         storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-                                                                         storm::dd::Add<DdType, ValueType> const& transitionMatrix,
-                                                                         storm::dd::Bdd<DdType> const& phiStates, storm::dd::Bdd<DdType> const& psiStates,
-                                                                         uint_fast64_t stepBound);
+                                                                         storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                         storm::dd::Add<ValueType> const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                         storm::dd::Bdd const& psiStates, uint_fast64_t stepBound);
 
     static std::unique_ptr<CheckResult> computeNextProbabilities(Environment const& env, OptimizationDirection dir,
-                                                                 storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-                                                                 storm::dd::Add<DdType, ValueType> const& transitionMatrix,
-                                                                 storm::dd::Bdd<DdType> const& nextStates);
+                                                                 storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                 storm::dd::Add<ValueType> const& transitionMatrix, storm::dd::Bdd const& nextStates);
 
     static std::unique_ptr<CheckResult> computeUntilProbabilities(Environment const& env, OptimizationDirection dir,
-                                                                  storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-                                                                  storm::dd::Add<DdType, ValueType> const& transitionMatrix,
-                                                                  storm::dd::Bdd<DdType> const& phiStates, storm::dd::Bdd<DdType> const& psiStates,
-                                                                  bool qualitative);
+                                                                  storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                  storm::dd::Add<ValueType> const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                  storm::dd::Bdd const& psiStates, bool qualitative);
 
     static std::unique_ptr<CheckResult> computeGloballyProbabilities(Environment const& env, OptimizationDirection dir,
-                                                                     storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-                                                                     storm::dd::Add<DdType, ValueType> const& transitionMatrix,
-                                                                     storm::dd::Bdd<DdType> const& psiStates, bool qualitative);
+                                                                     storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                     storm::dd::Add<ValueType> const& transitionMatrix, storm::dd::Bdd const& psiStates,
+                                                                     bool qualitative);
 
     static std::unique_ptr<CheckResult> computeCumulativeRewards(Environment const& env, OptimizationDirection dir,
-                                                                 storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-                                                                 storm::dd::Add<DdType, ValueType> const& transitionMatrix, RewardModelType const& rewardModel,
+                                                                 storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                 storm::dd::Add<ValueType> const& transitionMatrix, RewardModelType const& rewardModel,
                                                                  uint_fast64_t stepBound);
 
     static std::unique_ptr<CheckResult> computeInstantaneousRewards(Environment const& env, OptimizationDirection dir,
-                                                                    storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-                                                                    storm::dd::Add<DdType, ValueType> const& transitionMatrix,
-                                                                    RewardModelType const& rewardModel, uint_fast64_t stepBound);
+                                                                    storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                    storm::dd::Add<ValueType> const& transitionMatrix, RewardModelType const& rewardModel,
+                                                                    uint_fast64_t stepBound);
 
     static std::unique_ptr<CheckResult> computeReachabilityRewards(Environment const& env, OptimizationDirection dir,
-                                                                   storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-                                                                   storm::dd::Add<DdType, ValueType> const& transitionMatrix,
-                                                                   RewardModelType const& rewardModel, storm::dd::Bdd<DdType> const& targetStates,
-                                                                   bool qualitative);
+                                                                   storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                   storm::dd::Add<ValueType> const& transitionMatrix, RewardModelType const& rewardModel,
+                                                                   storm::dd::Bdd const& targetStates, bool qualitative);
 
     static std::unique_ptr<CheckResult> computeReachabilityTimes(Environment const& env, OptimizationDirection dir,
-                                                                 storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-                                                                 storm::dd::Add<DdType, ValueType> const& transitionMatrix,
-                                                                 storm::dd::Bdd<DdType> const& targetStates, bool qualitative);
+                                                                 storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                 storm::dd::Add<ValueType> const& transitionMatrix, storm::dd::Bdd const& targetStates,
+                                                                 bool qualitative);
 };
 
 }  // namespace helper

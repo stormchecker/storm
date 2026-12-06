@@ -7,6 +7,20 @@ namespace storm {
 namespace dd {
 namespace bisimulation {
 
+template<typename ValueType>
+class Partition;
+
+template<typename ValueType>
+class Signature;
+
+/// The backend-independent interface of the backend-specific signature refiners.
+template<typename ValueType>
+class SignatureRefinerInterface {
+   public:
+    virtual ~SignatureRefinerInterface() = default;
+    virtual Partition<ValueType> refine(Partition<ValueType> const& oldPartition, Signature<ValueType> const& signature) = 0;
+};
+
 template<storm::dd::DdType DdType, typename ValueType>
 class InternalSignatureRefiner;
 

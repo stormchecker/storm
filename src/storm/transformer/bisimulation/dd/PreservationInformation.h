@@ -5,8 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "storm/dd/DdType.h"
-
 #include "storm/logic/Formula.h"
 
 #include "storm/expressions/Expression.h"
@@ -14,23 +12,22 @@
 namespace storm {
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType T, class V>
+template<class V>
 class Model;
 }
 }  // namespace models
 namespace dd {
 namespace bisimulation {
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class PreservationInformation {
    public:
     PreservationInformation() = default;
 
-    PreservationInformation(storm::models::symbolic::Model<DdType, ValueType> const& model);
-    PreservationInformation(storm::models::symbolic::Model<DdType, ValueType> const& model, std::vector<std::string> const& labels);
-    PreservationInformation(storm::models::symbolic::Model<DdType, ValueType> const& model, std::vector<storm::expressions::Expression> const& expressions);
-    PreservationInformation(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                            std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas);
+    PreservationInformation(storm::models::symbolic::Model<ValueType> const& model);
+    PreservationInformation(storm::models::symbolic::Model<ValueType> const& model, std::vector<std::string> const& labels);
+    PreservationInformation(storm::models::symbolic::Model<ValueType> const& model, std::vector<storm::expressions::Expression> const& expressions);
+    PreservationInformation(storm::models::symbolic::Model<ValueType> const& model, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas);
 
     void addLabel(std::string const& label);
     void addExpression(storm::expressions::Expression const& expression);

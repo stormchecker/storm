@@ -1,7 +1,5 @@
 #pragma once
 
-#include "storm/dd/DdType.h"
-
 #include "storm-gamebased-ar/abstraction/prism/CommandAbstractor.h"
 
 #include "storm/expressions/Expression.h"
@@ -17,17 +15,15 @@ class Module;
 
 namespace storm::gbar {
 namespace abstraction {
-template<storm::dd::DdType DdType>
+
 class AbstractionInformation;
 
-template<storm::dd::DdType DdType>
 struct BottomStateResult;
 
-template<storm::dd::DdType DdType>
 struct GameBddResult;
 
 namespace prism {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class ModuleAbstractor {
    public:
     /*!
@@ -38,7 +34,7 @@ class ModuleAbstractor {
      * @param smtSolverFactory A factory that is to be used for creating new SMT solvers.
      * @param useDecomposition A flag that governs whether to use the decomposition in the abstraction.
      */
-    ModuleAbstractor(storm::prism::Module const& module, AbstractionInformation<DdType>& abstractionInformation,
+    ModuleAbstractor(storm::prism::Module const& module, AbstractionInformation& abstractionInformation,
                      std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory, bool useDecomposition, bool addPredicatesForValidBlocks,
                      bool debug);
 
@@ -83,7 +79,7 @@ class ModuleAbstractor {
      *
      * @return The abstraction of the module in the form of a BDD together with how many option variables were used.
      */
-    GameBddResult<DdType> abstract();
+    GameBddResult abstract();
 
     /*!
      * Retrieves the transitions to bottom states of this module.
@@ -92,28 +88,28 @@ class ModuleAbstractor {
      * @param numberOfPlayer2Variables The number of variables used to encode the choices of player 2.
      * @return The bottom states and the necessary transitions.
      */
-    BottomStateResult<DdType> getBottomStateTransitions(storm::dd::Bdd<DdType> const& reachableStates, uint_fast64_t numberOfPlayer2Variables);
+    BottomStateResult getBottomStateTransitions(storm::dd::Bdd const& reachableStates, uint_fast64_t numberOfPlayer2Variables);
 
     /*!
      * Retrieves an ADD that maps the encodings of commands and their updates to their probabilities.
      *
      * @return The command-update probability ADD.
      */
-    storm::dd::Add<DdType, ValueType> getCommandUpdateProbabilitiesAdd() const;
+    storm::dd::Add<ValueType> getCommandUpdateProbabilitiesAdd() const;
 
     /*!
      * Retrieves the abstract commands of this abstract module.
      *
      * @return The abstract commands.
      */
-    std::vector<CommandAbstractor<DdType, ValueType>> const& getCommands() const;
+    std::vector<CommandAbstractor<ValueType>> const& getCommands() const;
 
     /*!
      * Retrieves the abstract commands of this abstract module.
      *
      * @return The abstract commands.
      */
-    std::vector<CommandAbstractor<DdType, ValueType>>& getCommands();
+    std::vector<CommandAbstractor<ValueType>>& getCommands();
 
     void notifyGuardsArePredicates();
 
@@ -123,16 +119,16 @@ class ModuleAbstractor {
      *
      * @return The abstraction information.
      */
-    AbstractionInformation<DdType> const& getAbstractionInformation() const;
+    AbstractionInformation const& getAbstractionInformation() const;
 
     // A factory that can be used to create new SMT solvers.
     std::shared_ptr<storm::utility::solver::SmtSolverFactory> smtSolverFactory;
 
     // The DD-related information.
-    std::reference_wrapper<AbstractionInformation<DdType> const> abstractionInformation;
+    std::reference_wrapper<AbstractionInformation const> abstractionInformation;
 
     // The abstract commands of the abstract module.
-    std::vector<CommandAbstractor<DdType, ValueType>> commands;
+    std::vector<CommandAbstractor<ValueType>> commands;
 
     // The concrete module this abstract module refers to.
     std::reference_wrapper<storm::prism::Module const> module;

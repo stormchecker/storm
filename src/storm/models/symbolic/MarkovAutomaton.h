@@ -11,15 +11,15 @@ namespace symbolic {
 /*!
  * This class represents a discrete-time Markov decision process.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-class MarkovAutomaton : public NondeterministicModel<Type, ValueType> {
+template<typename ValueType = double>
+class MarkovAutomaton : public NondeterministicModel<ValueType> {
    public:
-    typedef typename NondeterministicModel<Type, ValueType>::RewardModelType RewardModelType;
+    typedef typename NondeterministicModel<ValueType>::RewardModelType RewardModelType;
 
-    MarkovAutomaton(MarkovAutomaton<Type, ValueType> const& other) = default;
-    MarkovAutomaton& operator=(MarkovAutomaton<Type, ValueType> const& other) = default;
-    MarkovAutomaton(MarkovAutomaton<Type, ValueType>&& other) = default;
-    MarkovAutomaton& operator=(MarkovAutomaton<Type, ValueType>&& other) = default;
+    MarkovAutomaton(MarkovAutomaton<ValueType> const& other) = default;
+    MarkovAutomaton& operator=(MarkovAutomaton<ValueType> const& other) = default;
+    MarkovAutomaton(MarkovAutomaton<ValueType>&& other) = default;
+    MarkovAutomaton& operator=(MarkovAutomaton<ValueType>&& other) = default;
 
     /*!
      * Constructs a model from the given data.
@@ -39,10 +39,9 @@ class MarkovAutomaton : public NondeterministicModel<Type, ValueType> {
      * @param labelToExpressionMap A mapping from label names to their defining expressions.
      * @param rewardModels The reward models associated with the model.
      */
-    MarkovAutomaton(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> markovianMarker, storm::dd::Bdd<Type> reachableStates,
-                    storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
-                    std::set<storm::expressions::Variable> const& rowVariables,
-                    std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
+    MarkovAutomaton(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd markovianMarker, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates,
+                    storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+                    std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter,
                     std::set<storm::expressions::Variable> const& columnVariables,
                     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
                     std::set<storm::expressions::Variable> const& nondeterminismVariables,
@@ -67,29 +66,29 @@ class MarkovAutomaton : public NondeterministicModel<Type, ValueType> {
      * @param rewardModels The reward models associated with the model.
      * @param exitRateVector The exit rate of each Markovian state. If given, the transition matrix must be probabilistic.
      */
-    MarkovAutomaton(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> markovianMarker, storm::dd::Bdd<Type> reachableStates,
-                    storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
-                    std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
+    MarkovAutomaton(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd markovianMarker, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates,
+                    storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+                    std::set<storm::expressions::Variable> const& columnVariables,
                     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
                     std::set<storm::expressions::Variable> const& nondeterminismVariables,
-                    std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap = std::map<std::string, storm::dd::Bdd<Type>>(),
+                    std::map<std::string, storm::dd::Bdd> labelToBddMap = std::map<std::string, storm::dd::Bdd>(),
                     std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>(),
-                    std::optional<storm::dd::Add<Type, ValueType>> exitRateVector = std::nullopt);
+                    std::optional<storm::dd::Add<ValueType>> exitRateVector = std::nullopt);
 
-    storm::dd::Bdd<Type> const& getMarkovianMarker() const;
-    storm::dd::Bdd<Type> const& getMarkovianStates() const;
-    storm::dd::Bdd<Type> const& getMarkovianChoices() const;
-    storm::dd::Bdd<Type> const& getProbabilisticStates() const;
+    storm::dd::Bdd const& getMarkovianMarker() const;
+    storm::dd::Bdd const& getMarkovianStates() const;
+    storm::dd::Bdd const& getMarkovianChoices() const;
+    storm::dd::Bdd const& getProbabilisticStates() const;
 
     bool hasHybridStates() const;
     bool isClosed();
 
-    MarkovAutomaton<Type, ValueType> close();
+    MarkovAutomaton<ValueType> close();
 
-    storm::dd::Add<Type, ValueType> const& getExitRateVector() const;
+    storm::dd::Add<ValueType> const& getExitRateVector() const;
 
     template<typename NewValueType>
-    std::shared_ptr<MarkovAutomaton<Type, NewValueType>> toValueType() const;
+    std::shared_ptr<MarkovAutomaton<NewValueType>> toValueType() const;
 
    private:
     /*!
@@ -103,11 +102,11 @@ class MarkovAutomaton : public NondeterministicModel<Type, ValueType> {
      */
     void convertToExitRatesAndProbabilities();
 
-    storm::dd::Bdd<Type> markovianMarker;
-    storm::dd::Bdd<Type> markovianStates;
-    storm::dd::Bdd<Type> markovianChoices;
-    storm::dd::Bdd<Type> probabilisticStates;
-    storm::dd::Add<Type, ValueType> exitRateVector;
+    storm::dd::Bdd markovianMarker;
+    storm::dd::Bdd markovianStates;
+    storm::dd::Bdd markovianChoices;
+    storm::dd::Bdd probabilisticStates;
+    storm::dd::Add<ValueType> exitRateVector;
 };
 
 }  // namespace symbolic

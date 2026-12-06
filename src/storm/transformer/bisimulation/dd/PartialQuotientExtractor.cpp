@@ -12,9 +12,9 @@ namespace storm {
 namespace dd {
 namespace bisimulation {
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-PartialQuotientExtractor<DdType, ValueType, ExportValueType>::PartialQuotientExtractor(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                                                                                       storm::dd::bisimulation::QuotientFormat const& quotientFormat)
+template<typename ValueType, typename ExportValueType>
+PartialQuotientExtractor<ValueType, ExportValueType>::PartialQuotientExtractor(storm::models::symbolic::Model<ValueType> const& model,
+                                                                               storm::dd::bisimulation::QuotientFormat const& quotientFormat)
     : model(model), quotientFormat(quotientFormat) {
     if (this->quotientFormat != storm::dd::bisimulation::QuotientFormat::Dd) {
         STORM_LOG_ERROR("Only DD-based partial quotient extraction is currently supported. Switching to DD-based extraction.");
@@ -22,9 +22,9 @@ PartialQuotientExtractor<DdType, ValueType, ExportValueType>::PartialQuotientExt
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-std::shared_ptr<storm::models::Model<ExportValueType>> PartialQuotientExtractor<DdType, ValueType, ExportValueType>::extract(
-    Partition<DdType, ValueType> const& partition, PreservationInformation<DdType, ValueType> const& preservationInformation) {
+template<typename ValueType, typename ExportValueType>
+std::shared_ptr<storm::models::Model<ExportValueType>> PartialQuotientExtractor<ValueType, ExportValueType>::extract(
+    Partition<ValueType> const& partition, PreservationInformation<ValueType> const& preservationInformation) {
     auto start = std::chrono::high_resolution_clock::now();
     std::shared_ptr<storm::models::Model<ExportValueType>> result;
 
@@ -39,9 +39,9 @@ std::shared_ptr<storm::models::Model<ExportValueType>> PartialQuotientExtractor<
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>> PartialQuotientExtractor<DdType, ValueType, ExportValueType>::extractDdQuotient(
-    Partition<DdType, ValueType> const& partition, PreservationInformation<DdType, ValueType> const& preservationInformation) {
+template<typename ValueType, typename ExportValueType>
+std::shared_ptr<storm::models::symbolic::Model<ExportValueType>> PartialQuotientExtractor<ValueType, ExportValueType>::extractDdQuotient(
+    Partition<ValueType> const& partition, PreservationInformation<ValueType> const& preservationInformation) {
     auto modelType = model.getType();
     if (modelType == storm::models::ModelType::Dtmc || modelType == storm::models::ModelType::Mdp) {
         // Sanity checks.
@@ -54,14 +54,14 @@ std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>> Partial
         std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> blockMetaVariablePairs = {
             std::make_pair(partition.getBlockVariable(), partition.getPrimedBlockVariable())};
 
-        storm::dd::Bdd<DdType> partitionAsBdd = partition.storedAsBdd() ? partition.asBdd() : partition.asAdd().notZero();
+        storm::dd::Bdd partitionAsBdd = partition.storedAsBdd() ? partition.asBdd() : partition.asAdd().notZero();
 
         auto start = std::chrono::high_resolution_clock::now();
         partitionAsBdd = partitionAsBdd.renameVariables(model.getColumnVariables(), model.getRowVariables());
-        storm::dd::Bdd<DdType> reachableStates = partitionAsBdd.existsAbstract(model.getRowVariables());
-        storm::dd::Bdd<DdType> initialStates = (model.getInitialStates() && partitionAsBdd).existsAbstract(model.getRowVariables());
+        storm::dd::Bdd reachableStates = partitionAsBdd.existsAbstract(model.getRowVariables());
+        storm::dd::Bdd initialStates = (model.getInitialStates() && partitionAsBdd).existsAbstract(model.getRowVariables());
 
-        std::map<std::string, storm::dd::Bdd<DdType>> preservedLabelBdds;
+        std::map<std::string, storm::dd::Bdd> preservedLabelBdds;
         for (auto const& label : preservationInformation.getLabels()) {
             preservedLabelBdds.emplace(label, (model.getStates(label) && partitionAsBdd).existsAbstract(model.getRowVariables()));
         }
@@ -87,8 +87,8 @@ std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>> Partial
         std::set<storm::expressions::Variable> blockPrimeAndColumnVariables;
         std::set_union(blockPrimeVariableSet.begin(), blockPrimeVariableSet.end(), model.getColumnVariables().begin(), model.getColumnVariables().end(),
                        std::inserter(blockPrimeAndColumnVariables, blockPrimeAndColumnVariables.end()));
-        storm::dd::Add<DdType, ValueType> partitionAsAdd = partitionAsBdd.template toAdd<ValueType>();
-        storm::dd::Add<DdType, ValueType> quotientTransitionMatrix = model.getTransitionMatrix().multiplyMatrix(
+        storm::dd::Add<ValueType> partitionAsAdd = partitionAsBdd.template toAdd<ValueType>();
+        storm::dd::Add<ValueType> quotientTransitionMatrix = model.getTransitionMatrix().multiplyMatrix(
             partitionAsAdd.renameVariables(blockAndRowVariables, blockPrimeAndColumnVariables), model.getColumnVariables());
 
         quotientTransitionMatrix = quotientTransitionMatrix * partitionAsAdd;
@@ -104,36 +104,36 @@ std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>> Partial
 
         STORM_LOG_TRACE("Quotient transition matrix extracted in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << "ms.");
 
-        storm::dd::Bdd<DdType> quotientTransitionMatrixBdd = quotientTransitionMatrix.notZero();
+        storm::dd::Bdd quotientTransitionMatrixBdd = quotientTransitionMatrix.notZero();
         std::set<storm::expressions::Variable> nonSourceVariables;
         std::set_union(blockPrimeVariableSet.begin(), blockPrimeVariableSet.end(), model.getRowVariables().begin(), model.getRowVariables().end(),
                        std::inserter(nonSourceVariables, nonSourceVariables.begin()));
-        storm::dd::Bdd<DdType> deadlockStates = !quotientTransitionMatrixBdd.existsAbstract(nonSourceVariables) && reachableStates;
+        storm::dd::Bdd deadlockStates = !quotientTransitionMatrixBdd.existsAbstract(nonSourceVariables) && reachableStates;
 
         start = std::chrono::high_resolution_clock::now();
-        std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<DdType, ValueType>> quotientRewardModels;
+        std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> quotientRewardModels;
         for (auto const& rewardModelName : preservationInformation.getRewardModelNames()) {
             auto const& rewardModel = model.getRewardModel(rewardModelName);
 
-            boost::optional<storm::dd::Add<DdType, ValueType>> quotientStateRewards;
+            boost::optional<storm::dd::Add<ValueType>> quotientStateRewards;
             if (rewardModel.hasStateRewards()) {
                 quotientStateRewards = rewardModel.getStateRewardVector() * partitionAsAdd;
             }
 
-            boost::optional<storm::dd::Add<DdType, ValueType>> quotientStateActionRewards;
+            boost::optional<storm::dd::Add<ValueType>> quotientStateActionRewards;
             if (rewardModel.hasStateActionRewards()) {
                 quotientStateActionRewards = rewardModel.getStateActionRewardVector() * partitionAsAdd;
             }
 
-            quotientRewardModels.emplace(rewardModelName, storm::models::symbolic::StandardRewardModel<DdType, ValueType>(
-                                                              quotientStateRewards, quotientStateActionRewards, boost::none));
+            quotientRewardModels.emplace(
+                rewardModelName, storm::models::symbolic::StandardRewardModel<ValueType>(quotientStateRewards, quotientStateActionRewards, boost::none));
         }
         end = std::chrono::high_resolution_clock::now();
         STORM_LOG_TRACE("Reward models extracted in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << "ms.");
 
-        std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> result;
+        std::shared_ptr<storm::models::symbolic::Model<ValueType>> result;
         if (modelType == storm::models::ModelType::Dtmc) {
-            result = std::make_shared<storm::models::symbolic::Mdp<DdType, ValueType>>(
+            result = std::make_shared<storm::models::symbolic::Mdp<ValueType>>(
                 model.getManager().asSharedPointer(), reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, blockVariableSet,
                 blockPrimeVariableSet, blockMetaVariablePairs, model.getRowVariables(), preservedLabelBdds, quotientRewardModels);
         } else if (modelType == storm::models::ModelType::Mdp) {
@@ -141,7 +141,7 @@ std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>> Partial
             std::set_union(model.getRowVariables().begin(), model.getRowVariables().end(), model.getNondeterminismVariables().begin(),
                            model.getNondeterminismVariables().end(), std::inserter(allNondeterminismVariables, allNondeterminismVariables.begin()));
 
-            result = std::make_shared<storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType>>(
+            result = std::make_shared<storm::models::symbolic::StochasticTwoPlayerGame<ValueType>>(
                 model.getManager().asSharedPointer(), reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, blockVariableSet,
                 blockPrimeVariableSet, blockMetaVariablePairs, model.getRowVariables(), model.getNondeterminismVariables(), allNondeterminismVariables,
                 preservedLabelBdds, quotientRewardModels);
@@ -155,12 +155,11 @@ std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>> Partial
     }
 }
 
-template class PartialQuotientExtractor<storm::dd::DdType::CUDD, double>;
-template class PartialQuotientExtractor<storm::dd::DdType::Sylvan, double>;
+template class PartialQuotientExtractor<double>;
+template class PartialQuotientExtractor<storm::RationalNumber>;
+template class PartialQuotientExtractor<storm::RationalFunction>;
 
-template class PartialQuotientExtractor<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class PartialQuotientExtractor<storm::dd::DdType::Sylvan, storm::RationalNumber, double>;
-template class PartialQuotientExtractor<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class PartialQuotientExtractor<storm::RationalNumber, double>;
 
 }  // namespace bisimulation
 }  // namespace dd

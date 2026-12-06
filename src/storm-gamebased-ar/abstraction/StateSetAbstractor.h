@@ -4,7 +4,7 @@
 #include <memory>
 #include <set>
 
-#include "storm/dd/DdType.h"
+#include "storm/dd/Bdd.h"
 
 #include "storm/solver/SmtSolver.h"
 #include "storm/utility/solver.h"
@@ -18,21 +18,14 @@ class SmtSolverFactory;
 }
 }  // namespace utility
 
-namespace dd {
-template<storm::dd::DdType DdType>
-class Bdd;
-
-template<storm::dd::DdType DdType, typename ValueType>
-class Add;
-}  // namespace dd
 }  // namespace storm
 
 namespace storm::gbar {
 namespace abstraction {
-template<storm::dd::DdType DdType>
+
 class AbstractionInformation;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class StateSetAbstractor {
    public:
     StateSetAbstractor(StateSetAbstractor const& other) = default;
@@ -49,7 +42,7 @@ class StateSetAbstractor {
      * supposed to abstract.
      * @param smtSolverFactory A factory that can create new SMT solvers.
      */
-    StateSetAbstractor(AbstractionInformation<DdType>& abstractionInformation, std::vector<storm::expressions::Expression> const& statePredicates,
+    StateSetAbstractor(AbstractionInformation& abstractionInformation, std::vector<storm::expressions::Expression> const& statePredicates,
                        std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory =
                            std::make_shared<storm::utility::solver::MathsatSmtSolverFactory>());
 
@@ -73,14 +66,14 @@ class StateSetAbstractor {
      *
      * @param newConstraint The BDD used as the constraint.
      */
-    void constrain(storm::dd::Bdd<DdType> const& newConstraint);
+    void constrain(storm::dd::Bdd const& newConstraint);
 
     /*!
      * Retrieves the set of abstract states matching all predicates added to this abstractor.
      *
      * @return The set of matching abstract states in the form of a BDD
      */
-    storm::dd::Bdd<DdType> getAbstractStates();
+    storm::dd::Bdd getAbstractStates();
 
    private:
     /*!
@@ -111,30 +104,30 @@ class StateSetAbstractor {
      * @param model The model to translate.
      * @return The state encoded as a DD.
      */
-    storm::dd::Bdd<DdType> getStateBdd(storm::solver::SmtSolver::ModelReference const& model) const;
+    storm::dd::Bdd getStateBdd(storm::solver::SmtSolver::ModelReference const& model) const;
 
     /*!
      * Retrieves the abstraction information.
      *
      * @return The abstraction information.
      */
-    AbstractionInformation<DdType>& getAbstractionInformation();
+    AbstractionInformation& getAbstractionInformation();
 
     /*!
      * Retrieves the abstraction information.
      *
      * @return The abstraction information.
      */
-    AbstractionInformation<DdType> const& getAbstractionInformation() const;
+    AbstractionInformation const& getAbstractionInformation() const;
 
     // The SMT solver used for abstracting the set of states.
     std::unique_ptr<storm::solver::SmtSolver> smtSolver;
 
     // The abstraction-related information.
-    std::reference_wrapper<AbstractionInformation<DdType>> abstractionInformation;
+    std::reference_wrapper<AbstractionInformation> abstractionInformation;
 
     // The local expression-related information.
-    LocalExpressionInformation<DdType> localExpressionInformation;
+    LocalExpressionInformation localExpressionInformation;
 
     // The set of relevant predicates and the corresponding decision variables.
     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> relevantPredicatesAndVariables;
@@ -150,10 +143,10 @@ class StateSetAbstractor {
 
     // The cached BDD representing the abstraction. This variable is written to in refinement steps (if work
     // needed to be done).
-    storm::dd::Bdd<DdType> cachedBdd;
+    storm::dd::Bdd cachedBdd;
 
     // This BDD currently constrains the search for solutions.
-    storm::dd::Bdd<DdType> constraint;
+    storm::dd::Bdd constraint;
 };
 }  // namespace abstraction
 }  // namespace storm::gbar

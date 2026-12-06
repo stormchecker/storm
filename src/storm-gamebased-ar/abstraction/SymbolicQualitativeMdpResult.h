@@ -7,16 +7,15 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type>
-class SymbolicQualitativeMdpResult : public SymbolicQualitativeResult<Type> {
+class SymbolicQualitativeMdpResult : public SymbolicQualitativeResult {
    public:
     SymbolicQualitativeMdpResult() = default;
 
-    SymbolicQualitativeMdpResult(storm::dd::Bdd<Type> const& states);
+    SymbolicQualitativeMdpResult(storm::dd::Bdd const& states);
 
-    virtual storm::dd::Bdd<Type> const& getStates() const override;
+    virtual storm::dd::Bdd const& getStates() const override;
 
-    storm::dd::Bdd<Type> states;
+    storm::dd::Bdd states;
 };
 
 }  // namespace abstraction

@@ -10,42 +10,41 @@ namespace storm {
 namespace models {
 namespace symbolic {
 
-template<storm::dd::DdType Type, typename ValueType>
-Dtmc<Type, ValueType>::Dtmc(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-                            storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
-                            std::set<storm::expressions::Variable> const& rowVariables,
-                            std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
-                            std::set<storm::expressions::Variable> const& columnVariables,
-                            std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-                            std::map<std::string, storm::expressions::Expression> labelToExpressionMap,
-                            std::unordered_map<std::string, RewardModelType> const& rewardModels)
-    : DeterministicModel<Type, ValueType>(storm::models::ModelType::Dtmc, manager, reachableStates, initialStates, deadlockStates, transitionMatrix,
-                                          rowVariables, rowExpressionAdapter, columnVariables, rowColumnMetaVariablePairs, labelToExpressionMap, rewardModels) {
+template<typename ValueType>
+Dtmc<ValueType>::Dtmc(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates,
+                      storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+                      std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter,
+                      std::set<storm::expressions::Variable> const& columnVariables,
+                      std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
+                      std::map<std::string, storm::expressions::Expression> labelToExpressionMap,
+                      std::unordered_map<std::string, RewardModelType> const& rewardModels)
+    : DeterministicModel<ValueType>(storm::models::ModelType::Dtmc, manager, reachableStates, initialStates, deadlockStates, transitionMatrix, rowVariables,
+                                    rowExpressionAdapter, columnVariables, rowColumnMetaVariablePairs, labelToExpressionMap, rewardModels) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-Dtmc<Type, ValueType>::Dtmc(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-                            storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
-                            std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
-                            std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-                            std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap, std::unordered_map<std::string, RewardModelType> const& rewardModels)
-    : DeterministicModel<Type, ValueType>(storm::models::ModelType::Dtmc, manager, reachableStates, initialStates, deadlockStates, transitionMatrix,
-                                          rowVariables, columnVariables, rowColumnMetaVariablePairs, labelToBddMap, rewardModels) {
+template<typename ValueType>
+Dtmc<ValueType>::Dtmc(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates,
+                      storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+                      std::set<storm::expressions::Variable> const& columnVariables,
+                      std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
+                      std::map<std::string, storm::dd::Bdd> labelToBddMap, std::unordered_map<std::string, RewardModelType> const& rewardModels)
+    : DeterministicModel<ValueType>(storm::models::ModelType::Dtmc, manager, reachableStates, initialStates, deadlockStates, transitionMatrix, rowVariables,
+                                    columnVariables, rowColumnMetaVariablePairs, labelToBddMap, rewardModels) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void Dtmc<Type, ValueType>::reduceToStateBasedRewards() {
+template<typename ValueType>
+void Dtmc<ValueType>::reduceToStateBasedRewards() {
     for (auto& rewardModel : this->getRewardModels()) {
         rewardModel.second.reduceToStateBasedRewards(this->getTransitionMatrix(), this->getRowVariables(), this->getColumnVariables(), true);
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 template<typename NewValueType>
-std::shared_ptr<Dtmc<Type, NewValueType>> Dtmc<Type, ValueType>::toValueType() const {
-    typedef typename DeterministicModel<Type, NewValueType>::RewardModelType NewRewardModelType;
+std::shared_ptr<Dtmc<NewValueType>> Dtmc<ValueType>::toValueType() const {
+    typedef typename DeterministicModel<NewValueType>::RewardModelType NewRewardModelType;
     std::unordered_map<std::string, NewRewardModelType> newRewardModels;
 
     for (auto const& e : this->getRewardModels()) {
@@ -60,19 +59,18 @@ std::shared_ptr<Dtmc<Type, NewValueType>> Dtmc<Type, ValueType>::toValueType() c
         newLabelToBddMap.emplace(labelExpressionPair.first, this->getStates(labelExpressionPair.first));
     }
 
-    return std::make_shared<Dtmc<Type, NewValueType>>(this->getManagerAsSharedPointer(), this->getReachableStates(), this->getInitialStates(),
-                                                      this->getDeadlockStates(), this->getTransitionMatrix().template toValueType<NewValueType>(),
-                                                      this->getRowVariables(), this->getColumnVariables(), this->getRowColumnMetaVariablePairs(),
-                                                      newLabelToBddMap, newRewardModels);
+    return std::make_shared<Dtmc<NewValueType>>(this->getManagerAsSharedPointer(), this->getReachableStates(), this->getInitialStates(),
+                                                this->getDeadlockStates(), this->getTransitionMatrix().template toValueType<NewValueType>(),
+                                                this->getRowVariables(), this->getColumnVariables(), this->getRowColumnMetaVariablePairs(), newLabelToBddMap,
+                                                newRewardModels);
 }
 
 // Explicitly instantiate the template class.
-template class Dtmc<storm::dd::DdType::CUDD, double>;
+template class Dtmc<double>;
+template class Dtmc<storm::RationalNumber>;
+template class Dtmc<storm::RationalFunction>;
 
-template class Dtmc<storm::dd::DdType::Sylvan, double>;
-template class Dtmc<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template std::shared_ptr<Dtmc<storm::dd::DdType::Sylvan, double>> Dtmc<storm::dd::DdType::Sylvan, storm::RationalNumber>::toValueType() const;
-template class Dtmc<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template std::shared_ptr<Dtmc<double>> Dtmc<storm::RationalNumber>::toValueType() const;
 
 }  // namespace symbolic
 }  // namespace models

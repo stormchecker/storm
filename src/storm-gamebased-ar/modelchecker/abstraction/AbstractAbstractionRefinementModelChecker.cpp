@@ -243,20 +243,19 @@ void AbstractAbstractionRefinementModelChecker<ModelType>::printBoundsInformatio
     STORM_LOG_THROW(bounds.first->isSymbolicQuantitativeCheckResult() && bounds.second->isSymbolicQuantitativeCheckResult(),
                     storm::exceptions::NotSupportedException, "Expected symbolic bounds.");
 
-    printBoundsInformation(bounds.first->asSymbolicQuantitativeCheckResult<DdType, ValueType>(),
-                           bounds.second->asSymbolicQuantitativeCheckResult<DdType, ValueType>());
+    printBoundsInformation(bounds.first->asSymbolicQuantitativeCheckResult<ValueType>(), bounds.second->asSymbolicQuantitativeCheckResult<ValueType>());
 }
 
 template<typename ModelType>
 void AbstractAbstractionRefinementModelChecker<ModelType>::printBoundsInformation(
-    storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType> const& lowerBounds,
-    storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType> const& upperBounds) {
+    storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType> const& lowerBounds,
+    storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType> const& upperBounds) {
     // If there is exactly one value that we stored, we print the current bounds as an interval.
     if (lowerBounds.getStates().getNonZeroCount() == 1 && upperBounds.getStates().getNonZeroCount() == 1) {
         STORM_LOG_TRACE("Obtained bounds [" << lowerBounds.getValueVector().getMax() << ", " << upperBounds.getValueVector().getMax() << "] on actual result.");
     } else {
-        storm::dd::Add<DdType, ValueType> diffs = upperBounds.getValueVector() - lowerBounds.getValueVector();
-        storm::dd::Bdd<DdType> maxDiffRepresentative = diffs.maxAbstractRepresentative(diffs.getContainedMetaVariables());
+        storm::dd::Add<ValueType> diffs = upperBounds.getValueVector() - lowerBounds.getValueVector();
+        storm::dd::Bdd maxDiffRepresentative = diffs.maxAbstractRepresentative(diffs.getContainedMetaVariables());
 
         std::pair<ValueType, ValueType> bounds;
         bounds.first = (lowerBounds.getValueVector() * maxDiffRepresentative.template toAdd<ValueType>()).getMax();
@@ -273,14 +272,14 @@ void AbstractAbstractionRefinementModelChecker<ModelType>::filterInitialStates(
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>>& bounds) {
     STORM_LOG_THROW(abstractModel.isSymbolicModel(), storm::exceptions::NotSupportedException, "Expected symbolic model.");
 
-    filterInitialStates(*abstractModel.template as<storm::models::symbolic::Model<DdType, ValueType>>(), bounds);
+    filterInitialStates(*abstractModel.template as<storm::models::symbolic::Model<ValueType>>(), bounds);
 }
 
 template<typename ModelType>
 void AbstractAbstractionRefinementModelChecker<ModelType>::filterInitialStates(
-    storm::models::symbolic::Model<DdType, ValueType> const& abstractModel,
+    storm::models::symbolic::Model<ValueType> const& abstractModel,
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>>& bounds) {
-    storm::modelchecker::SymbolicQualitativeCheckResult<DdType> initialStateFilter(abstractModel.getReachableStates(), abstractModel.getInitialStates());
+    storm::modelchecker::SymbolicQualitativeCheckResult initialStateFilter(abstractModel.getReachableStates(), abstractModel.getInitialStates());
     bounds.first->filter(initialStateFilter);
     bounds.second->filter(initialStateFilter);
 }
@@ -290,14 +289,13 @@ bool AbstractAbstractionRefinementModelChecker<ModelType>::skipQuantitativeSolut
     storm::models::Model<ValueType> const& abstractModel, storm::gbar::abstraction::QualitativeResultMinMax const& qualitativeResults) {
     STORM_LOG_THROW(abstractModel.isSymbolicModel(), storm::exceptions::NotSupportedException, "Expected symbolic model.");
 
-    return skipQuantitativeSolution(*abstractModel.template as<storm::models::symbolic::Model<DdType, ValueType>>(),
-                                    qualitativeResults.asSymbolicQualitativeResultMinMax<DdType>());
+    return skipQuantitativeSolution(*abstractModel.template as<storm::models::symbolic::Model<ValueType>>(),
+                                    qualitativeResults.asSymbolicQualitativeResultMinMax());
 }
 
 template<typename ModelType>
 bool AbstractAbstractionRefinementModelChecker<ModelType>::skipQuantitativeSolution(
-    storm::models::symbolic::Model<DdType, ValueType> const& abstractModel,
-    storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults) {
+    storm::models::symbolic::Model<ValueType> const& abstractModel, storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults) {
     bool isRewardFormula =
         checkTask->getFormula().isEventuallyFormula() && checkTask->getFormula().asEventuallyFormula().getContext() == storm::logic::FormulaContext::Reward;
     if (isRewardFormula) {
@@ -325,41 +323,38 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
                                                                                 storm::gbar::abstraction::QualitativeResultMinMax const& qualitativeResults) {
     STORM_LOG_ASSERT(abstractModel.isSymbolicModel(), "Expected symbolic abstract model.");
 
-    return computeQuantitativeResult(env, *abstractModel.template as<storm::models::symbolic::Model<DdType, ValueType>>(),
-                                     constraintStates.asSymbolicStateSet<DdType>(), targetStates.asSymbolicStateSet<DdType>(),
-                                     qualitativeResults.asSymbolicQualitativeResultMinMax<DdType>());
+    return computeQuantitativeResult(env, *abstractModel.template as<storm::models::symbolic::Model<ValueType>>(), constraintStates.asSymbolicStateSet(),
+                                     targetStates.asSymbolicStateSet(), qualitativeResults.asSymbolicQualitativeResultMinMax());
 }
 
 template<typename ModelType>
 std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>>
 AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
-    Environment const& env, storm::models::symbolic::Model<DdType, ValueType> const& abstractModel,
-    storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
-    storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults) {
+    Environment const& env, storm::models::symbolic::Model<ValueType> const& abstractModel, storm::gbar::abstraction::SymbolicStateSet const& constraintStates,
+    storm::gbar::abstraction::SymbolicStateSet const& targetStates, storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults) {
     STORM_LOG_THROW(abstractModel.isOfType(storm::models::ModelType::Dtmc) || abstractModel.isOfType(storm::models::ModelType::Mdp) ||
                         abstractModel.isOfType(storm::models::ModelType::S2pg),
                     storm::exceptions::NotSupportedException, "Abstract model type is not supported.");
 
     if (abstractModel.isOfType(storm::models::ModelType::Dtmc)) {
-        return computeQuantitativeResult(env, *abstractModel.template as<storm::models::symbolic::Dtmc<DdType, ValueType>>(), constraintStates, targetStates,
+        return computeQuantitativeResult(env, *abstractModel.template as<storm::models::symbolic::Dtmc<ValueType>>(), constraintStates, targetStates,
                                          qualitativeResults);
     } else if (abstractModel.isOfType(storm::models::ModelType::Mdp)) {
-        return computeQuantitativeResult(env, *abstractModel.template as<storm::models::symbolic::Mdp<DdType, ValueType>>(), constraintStates, targetStates,
+        return computeQuantitativeResult(env, *abstractModel.template as<storm::models::symbolic::Mdp<ValueType>>(), constraintStates, targetStates,
                                          qualitativeResults);
     } else {
-        return computeQuantitativeResult(env, *abstractModel.template as<storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType>>(),
-                                         constraintStates, targetStates, qualitativeResults);
+        return computeQuantitativeResult(env, *abstractModel.template as<storm::models::symbolic::StochasticTwoPlayerGame<ValueType>>(), constraintStates,
+                                         targetStates, qualitativeResults);
     }
 }
 
 template<typename ModelType>
 std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>>
 AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
-    Environment const& env, storm::models::symbolic::Dtmc<DdType, ValueType> const& abstractModel,
-    storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
-    storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults) {
+    Environment const& env, storm::models::symbolic::Dtmc<ValueType> const& abstractModel, storm::gbar::abstraction::SymbolicStateSet const& constraintStates,
+    storm::gbar::abstraction::SymbolicStateSet const& targetStates, storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults) {
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> result;
-    storm::dd::Bdd<DdType> maybe;
+    storm::dd::Bdd maybe;
 
     bool isRewardFormula =
         checkTask->getFormula().isEventuallyFormula() && checkTask->getFormula().asEventuallyFormula().getContext() == storm::logic::FormulaContext::Reward;
@@ -369,27 +364,27 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
         maybe = !(qualitativeResults.getProb0Min().getStates() || qualitativeResults.getProb1Min().getStates()) && abstractModel.getReachableStates();
     }
 
-    storm::dd::Add<DdType, ValueType> startValues;
+    storm::dd::Add<ValueType> startValues;
     if (this->getReuseQuantitativeResults() && lastBounds.first) {
-        startValues = maybe.ite(lastBounds.first->asSymbolicQuantitativeCheckResult<DdType, ValueType>().getValueVector(),
+        startValues = maybe.ite(lastBounds.first->asSymbolicQuantitativeCheckResult<ValueType>().getValueVector(),
                                 abstractModel.getManager().template getAddZero<ValueType>());
     } else {
         startValues = abstractModel.getManager().template getAddZero<ValueType>();
     }
 
     if (isRewardFormula) {
-        storm::dd::Add<DdType, ValueType> values = storm::modelchecker::helper::SymbolicDtmcPrctlHelper<DdType, ValueType>::computeReachabilityRewards(
+        storm::dd::Add<ValueType> values = storm::modelchecker::helper::SymbolicDtmcPrctlHelper<ValueType>::computeReachabilityRewards(
             env, abstractModel, abstractModel.getTransitionMatrix(),
             checkTask->isRewardModelSet() ? abstractModel.getRewardModel(checkTask->getRewardModel()) : abstractModel.getRewardModel(""), maybe,
             targetStates.getStates(), !qualitativeResults.getProb1Min().getStates() && abstractModel.getReachableStates(), startValues);
 
-        result.first = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>>(abstractModel.getReachableStates(), values);
+        result.first = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>>(abstractModel.getReachableStates(), values);
         result.second = result.first->clone();
     } else {
-        storm::dd::Add<DdType, ValueType> values = storm::modelchecker::helper::SymbolicDtmcPrctlHelper<DdType, ValueType>::computeUntilProbabilities(
+        storm::dd::Add<ValueType> values = storm::modelchecker::helper::SymbolicDtmcPrctlHelper<ValueType>::computeUntilProbabilities(
             env, abstractModel, abstractModel.getTransitionMatrix(), maybe, qualitativeResults.getProb1Min().getStates(), startValues);
 
-        result.first = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>>(abstractModel.getReachableStates(), values);
+        result.first = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>>(abstractModel.getReachableStates(), values);
         result.second = result.first->clone();
     }
 
@@ -399,12 +394,11 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
 template<typename ModelType>
 std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>>
 AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
-    Environment const& env, storm::models::symbolic::Mdp<DdType, ValueType> const& abstractModel,
-    storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
-    storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults) {
+    Environment const& env, storm::models::symbolic::Mdp<ValueType> const& abstractModel, storm::gbar::abstraction::SymbolicStateSet const& constraintStates,
+    storm::gbar::abstraction::SymbolicStateSet const& targetStates, storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults) {
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> result;
-    storm::dd::Bdd<DdType> maybeMin;
-    storm::dd::Bdd<DdType> maybeMax;
+    storm::dd::Bdd maybeMin;
+    storm::dd::Bdd maybeMax;
 
     bool isRewardFormula =
         checkTask->getFormula().isEventuallyFormula() && checkTask->getFormula().asEventuallyFormula().getContext() == storm::logic::FormulaContext::Reward;
@@ -416,9 +410,9 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
         maybeMax = !(qualitativeResults.getProb0Max().getStates() || qualitativeResults.getProb1Max().getStates()) && abstractModel.getReachableStates();
     }
 
-    storm::dd::Add<DdType, ValueType> minStartValues;
+    storm::dd::Add<ValueType> minStartValues;
     if (this->getReuseQuantitativeResults() && lastBounds.first) {
-        minStartValues = maybeMin.ite(lastBounds.first->asSymbolicQuantitativeCheckResult<DdType, ValueType>().getValueVector(),
+        minStartValues = maybeMin.ite(lastBounds.first->asSymbolicQuantitativeCheckResult<ValueType>().getValueVector(),
                                       abstractModel.getManager().template getAddZero<ValueType>());
     } else {
         minStartValues = abstractModel.getManager().template getAddZero<ValueType>();
@@ -426,7 +420,7 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
 
     uint64_t abstractionPlayer = this->getAbstractionPlayer();
     if (isRewardFormula) {
-        result.first = storm::modelchecker::helper::SymbolicMdpPrctlHelper<DdType, ValueType>::computeReachabilityRewards(
+        result.first = storm::modelchecker::helper::SymbolicMdpPrctlHelper<ValueType>::computeReachabilityRewards(
             env, abstractionPlayer == 1 ? storm::OptimizationDirection::Minimize : checkTask->getOptimizationDirection(), abstractModel,
             abstractModel.getTransitionMatrix(), abstractModel.getTransitionMatrix().notZero(),
             checkTask->isRewardModelSet() ? abstractModel.getRewardModel(checkTask->getRewardModel()) : abstractModel.getRewardModel(""), maybeMin,
@@ -435,25 +429,25 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
         if (abstractionPlayer == 0) {
             result.second = result.first->clone();
         } else {
-            result.second = storm::modelchecker::helper::SymbolicMdpPrctlHelper<DdType, ValueType>::computeReachabilityRewards(
+            result.second = storm::modelchecker::helper::SymbolicMdpPrctlHelper<ValueType>::computeReachabilityRewards(
                 env, storm::OptimizationDirection::Maximize, abstractModel, abstractModel.getTransitionMatrix(), abstractModel.getTransitionMatrix().notZero(),
                 checkTask->isRewardModelSet() ? abstractModel.getRewardModel(checkTask->getRewardModel()) : abstractModel.getRewardModel(""), maybeMin,
                 targetStates.getStates(), !qualitativeResults.getProb1Max().getStates() && abstractModel.getReachableStates(),
-                maybeMax.ite(result.first->asSymbolicQuantitativeCheckResult<DdType, ValueType>().getValueVector(),
+                maybeMax.ite(result.first->asSymbolicQuantitativeCheckResult<ValueType>().getValueVector(),
                              abstractModel.getManager().template getAddZero<ValueType>()));
         }
     } else {
-        result.first = storm::modelchecker::helper::SymbolicMdpPrctlHelper<DdType, ValueType>::computeUntilProbabilities(
+        result.first = storm::modelchecker::helper::SymbolicMdpPrctlHelper<ValueType>::computeUntilProbabilities(
             env, abstractionPlayer == 1 ? storm::OptimizationDirection::Minimize : checkTask->getOptimizationDirection(), abstractModel,
             abstractModel.getTransitionMatrix(), maybeMin, qualitativeResults.getProb1Min().getStates(), minStartValues);
 
         if (abstractionPlayer == 0) {
             result.second = result.first->clone();
         } else {
-            result.second = storm::modelchecker::helper::SymbolicMdpPrctlHelper<DdType, ValueType>::computeUntilProbabilities(
+            result.second = storm::modelchecker::helper::SymbolicMdpPrctlHelper<ValueType>::computeUntilProbabilities(
                 env, storm::OptimizationDirection::Maximize, abstractModel, abstractModel.getTransitionMatrix(), maybeMax,
                 qualitativeResults.getProb1Max().getStates(),
-                maybeMax.ite(result.first->asSymbolicQuantitativeCheckResult<DdType, ValueType>().getValueVector(),
+                maybeMax.ite(result.first->asSymbolicQuantitativeCheckResult<ValueType>().getValueVector(),
                              abstractModel.getManager().template getAddZero<ValueType>()));
         }
     }
@@ -464,12 +458,12 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
 template<typename ModelType>
 std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>>
 AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
-    Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType> const& abstractModel,
-    storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
-    storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults) {
+    Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& abstractModel,
+    storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates,
+    storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults) {
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> result;
-    storm::dd::Bdd<DdType> maybeMin;
-    storm::dd::Bdd<DdType> maybeMax;
+    storm::dd::Bdd maybeMin;
+    storm::dd::Bdd maybeMax;
 
     bool isRewardFormula =
         checkTask->getFormula().isEventuallyFormula() && checkTask->getFormula().asEventuallyFormula().getContext() == storm::logic::FormulaContext::Reward;
@@ -478,9 +472,9 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
         maybeMax = !(qualitativeResults.getProb0Max().getStates() || qualitativeResults.getProb1Max().getStates()) && abstractModel.getReachableStates();
     }
 
-    storm::dd::Add<DdType, ValueType> minStartValues;
+    storm::dd::Add<ValueType> minStartValues;
     if (this->getReuseQuantitativeResults() && lastBounds.first) {
-        minStartValues = maybeMin.ite(lastBounds.first->asSymbolicQuantitativeCheckResult<DdType, ValueType>().getValueVector(),
+        minStartValues = maybeMin.ite(lastBounds.first->asSymbolicQuantitativeCheckResult<ValueType>().getValueVector(),
                                       abstractModel.getManager().template getAddZero<ValueType>());
     } else {
         minStartValues = abstractModel.getManager().template getAddZero<ValueType>();
@@ -497,7 +491,7 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
             env, abstractModel, this->getAbstractionPlayer() == 1 ? storm::OptimizationDirection::Maximize : checkTask->getOptimizationDirection(),
             this->getAbstractionPlayer() == 2 ? storm::OptimizationDirection::Maximize : checkTask->getOptimizationDirection(), maybeMin,
             qualitativeResults.getProb1Max().getStates(),
-            maybeMax.ite(result.first->asSymbolicQuantitativeCheckResult<DdType, ValueType>().getValueVector(),
+            maybeMax.ite(result.first->asSymbolicQuantitativeCheckResult<ValueType>().getValueVector(),
                          abstractModel.getManager().template getAddZero<ValueType>()));
     }
 
@@ -506,35 +500,34 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQuantitativeResult(
 
 template<typename ModelType>
 std::unique_ptr<storm::modelchecker::CheckResult> AbstractAbstractionRefinementModelChecker<ModelType>::computeReachabilityProbabilitiesHelper(
-    Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType> const& abstractModel,
-    storm::OptimizationDirection const& player1Direction, storm::OptimizationDirection const& player2Direction, storm::dd::Bdd<DdType> const& maybeStates,
-    storm::dd::Bdd<DdType> const& prob1States, storm::dd::Add<DdType, ValueType> const& startValues) {
+    Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& abstractModel,
+    storm::OptimizationDirection const& player1Direction, storm::OptimizationDirection const& player2Direction, storm::dd::Bdd const& maybeStates,
+    storm::dd::Bdd const& prob1States, storm::dd::Add<ValueType> const& startValues) {
     STORM_LOG_TRACE("Performing quantative solution step. Player 1: " << player1Direction << ", player 2: " << player2Direction << ".");
 
     // Compute the ingredients of the equation system.
-    storm::dd::Add<DdType, ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
-    storm::dd::Add<DdType, ValueType> submatrix = maybeStatesAdd * abstractModel.getTransitionMatrix();
-    storm::dd::Add<DdType, ValueType> prob1StatesAsColumn =
-        prob1States.template toAdd<ValueType>().swapVariables(abstractModel.getRowColumnMetaVariablePairs());
-    storm::dd::Add<DdType, ValueType> subvector = submatrix * prob1StatesAsColumn;
+    storm::dd::Add<ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
+    storm::dd::Add<ValueType> submatrix = maybeStatesAdd * abstractModel.getTransitionMatrix();
+    storm::dd::Add<ValueType> prob1StatesAsColumn = prob1States.template toAdd<ValueType>().swapVariables(abstractModel.getRowColumnMetaVariablePairs());
+    storm::dd::Add<ValueType> subvector = submatrix * prob1StatesAsColumn;
     subvector = subvector.sumAbstract(abstractModel.getColumnVariables());
 
     // Cut away all columns targeting non-maybe states.
     submatrix *= maybeStatesAdd.swapVariables(abstractModel.getRowColumnMetaVariablePairs());
 
     // Cut the starting vector to the maybe states of this query.
-    storm::dd::Add<DdType, ValueType> startVector = maybeStates.ite(startValues, abstractModel.getManager().template getAddZero<ValueType>());
+    storm::dd::Add<ValueType> startVector = maybeStates.ite(startValues, abstractModel.getManager().template getAddZero<ValueType>());
 
     // Create the solver and solve the equation system.
-    storm::solver::SymbolicGameSolverFactory<DdType, ValueType> solverFactory;
-    std::unique_ptr<storm::solver::SymbolicGameSolver<DdType, ValueType>> solver =
+    storm::solver::SymbolicGameSolverFactory<ValueType> solverFactory;
+    std::unique_ptr<storm::solver::SymbolicGameSolver<ValueType>> solver =
         solverFactory.create(submatrix, maybeStates, abstractModel.getIllegalPlayer1Mask(), abstractModel.getIllegalPlayer2Mask(),
                              abstractModel.getRowVariables(), abstractModel.getColumnVariables(), abstractModel.getRowColumnMetaVariablePairs(),
                              abstractModel.getPlayer1Variables(), abstractModel.getPlayer2Variables());
     auto values = solver->solveGame(env, player1Direction, player2Direction, startVector, subvector);
 
-    return std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>>(abstractModel.getReachableStates(),
-                                                                                                     prob1States.template toAdd<ValueType>() + values);
+    return std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>>(abstractModel.getReachableStates(),
+                                                                                             prob1States.template toAdd<ValueType>() + values);
 }
 
 template<typename ModelType>
@@ -543,47 +536,47 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
     storm::gbar::abstraction::StateSet const& targetStates) {
     STORM_LOG_ASSERT(abstractModel.isSymbolicModel(), "Expected symbolic abstract model.");
 
-    return computeQualitativeResult(env, *abstractModel.template as<storm::models::symbolic::Model<DdType, ValueType>>(),
-                                    constraintStates.asSymbolicStateSet<DdType>(), targetStates.asSymbolicStateSet<DdType>());
+    return computeQualitativeResult(env, *abstractModel.template as<storm::models::symbolic::Model<ValueType>>(), constraintStates.asSymbolicStateSet(),
+                                    targetStates.asSymbolicStateSet());
 }
 
 template<typename ModelType>
 std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstractionRefinementModelChecker<ModelType>::computeQualitativeResult(
-    Environment const& env, storm::models::symbolic::Model<DdType, ValueType> const& abstractModel,
-    storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates) {
+    Environment const& env, storm::models::symbolic::Model<ValueType> const& abstractModel, storm::gbar::abstraction::SymbolicStateSet const& constraintStates,
+    storm::gbar::abstraction::SymbolicStateSet const& targetStates) {
     STORM_LOG_THROW(abstractModel.isOfType(storm::models::ModelType::Dtmc) || abstractModel.isOfType(storm::models::ModelType::Mdp) ||
                         abstractModel.isOfType(storm::models::ModelType::S2pg),
                     storm::exceptions::NotSupportedException, "Expected discrete-time abstract model.");
 
     if (abstractModel.isOfType(storm::models::ModelType::Dtmc)) {
-        return computeQualitativeResult(env, *abstractModel.template as<storm::models::symbolic::Dtmc<DdType, ValueType>>(), constraintStates, targetStates);
+        return computeQualitativeResult(env, *abstractModel.template as<storm::models::symbolic::Dtmc<ValueType>>(), constraintStates, targetStates);
     } else if (abstractModel.isOfType(storm::models::ModelType::Mdp)) {
-        return computeQualitativeResult(env, *abstractModel.template as<storm::models::symbolic::Mdp<DdType, ValueType>>(), constraintStates, targetStates);
+        return computeQualitativeResult(env, *abstractModel.template as<storm::models::symbolic::Mdp<ValueType>>(), constraintStates, targetStates);
     } else {
-        return computeQualitativeResult(env, *abstractModel.template as<storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType>>(),
-                                        constraintStates, targetStates);
+        return computeQualitativeResult(env, *abstractModel.template as<storm::models::symbolic::StochasticTwoPlayerGame<ValueType>>(), constraintStates,
+                                        targetStates);
     }
 }
 
 template<typename ModelType>
 std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstractionRefinementModelChecker<ModelType>::computeQualitativeResult(
-    Environment const& env, storm::models::symbolic::Dtmc<DdType, ValueType> const& abstractModel,
-    storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates) {
+    Environment const& env, storm::models::symbolic::Dtmc<ValueType> const& abstractModel, storm::gbar::abstraction::SymbolicStateSet const& constraintStates,
+    storm::gbar::abstraction::SymbolicStateSet const& targetStates) {
     STORM_LOG_DEBUG("Computing qualitative solution for DTMC.");
-    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeMdpResultMinMax<DdType>> result =
-        std::make_unique<storm::gbar::abstraction::SymbolicQualitativeMdpResultMinMax<DdType>>();
+    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeMdpResultMinMax> result =
+        std::make_unique<storm::gbar::abstraction::SymbolicQualitativeMdpResultMinMax>();
 
     auto start = std::chrono::high_resolution_clock::now();
     bool isRewardFormula =
         checkTask->getFormula().isEventuallyFormula() && checkTask->getFormula().asEventuallyFormula().getContext() == storm::logic::FormulaContext::Reward;
-    storm::dd::Bdd<DdType> transitionMatrixBdd = abstractModel.getTransitionMatrix().notZero();
+    storm::dd::Bdd transitionMatrixBdd = abstractModel.getTransitionMatrix().notZero();
     if (isRewardFormula) {
         auto prob1 = storm::utility::graph::performProb1(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates());
-        result->prob1Min = result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(prob1);
+        result->prob1Min = result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult(prob1);
     } else {
         auto prob01 = storm::utility::graph::performProb01(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates());
-        result->prob0Min = result->prob0Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(prob01.first);
-        result->prob1Min = result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(prob01.second);
+        result->prob0Min = result->prob0Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult(prob01.first);
+        result->prob1Min = result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult(prob01.second);
     }
     auto end = std::chrono::high_resolution_clock::now();
 
@@ -595,16 +588,16 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
 
 template<typename ModelType>
 std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstractionRefinementModelChecker<ModelType>::computeQualitativeResult(
-    Environment const& env, storm::models::symbolic::Mdp<DdType, ValueType> const& abstractModel,
-    storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates) {
+    Environment const& env, storm::models::symbolic::Mdp<ValueType> const& abstractModel, storm::gbar::abstraction::SymbolicStateSet const& constraintStates,
+    storm::gbar::abstraction::SymbolicStateSet const& targetStates) {
     STORM_LOG_DEBUG("Computing qualitative solution for MDP.");
-    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeMdpResultMinMax<DdType>> result =
-        std::make_unique<storm::gbar::abstraction::SymbolicQualitativeMdpResultMinMax<DdType>>();
+    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeMdpResultMinMax> result =
+        std::make_unique<storm::gbar::abstraction::SymbolicQualitativeMdpResultMinMax>();
 
     auto start = std::chrono::high_resolution_clock::now();
     bool isRewardFormula =
         checkTask->getFormula().isEventuallyFormula() && checkTask->getFormula().asEventuallyFormula().getContext() == storm::logic::FormulaContext::Reward;
-    storm::dd::Bdd<DdType> transitionMatrixBdd = abstractModel.getTransitionMatrix().notZero();
+    storm::dd::Bdd transitionMatrixBdd = abstractModel.getTransitionMatrix().notZero();
     uint64_t abstractionPlayer = this->getAbstractionPlayer();
     if (this->getReuseQualitativeResults()) {
         if (isRewardFormula) {
@@ -612,10 +605,10 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
             if (abstractionPlayer == 1 || checkTask->getOptimizationDirection() == storm::OptimizationDirection::Minimize) {
                 auto states = storm::utility::graph::performProb1E(
                     abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates(),
-                    lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax<DdType>().getProb1Min().getStates()
+                    lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax().getProb1Min().getStates()
                                            : storm::utility::graph::performProbGreater0E(abstractModel, transitionMatrixBdd, constraintStates.getStates(),
                                                                                          targetStates.getStates()));
-                result->prob1Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(states);
+                result->prob1Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult(states);
                 computedMin = true;
             }
 
@@ -623,7 +616,7 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
                 auto states = storm::utility::graph::performProb1A(
                     abstractModel, transitionMatrixBdd, targetStates.getStates(),
                     storm::utility::graph::performProbGreater0A(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates()));
-                result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(states);
+                result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult(states);
                 if (!computedMin) {
                     result->prob1Min = result->prob1Max;
                 }
@@ -635,26 +628,25 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
             bool computedMax = false;
             if (abstractionPlayer == 1 || checkTask->getOptimizationDirection() == storm::OptimizationDirection::Maximize) {
                 auto states = storm::utility::graph::performProb0A(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates());
-                result->prob0Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(states);
+                result->prob0Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult(states);
                 states = storm::utility::graph::performProb1E(
                     abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates(),
-                    lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax<DdType>().getProb1Min().getStates()
+                    lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax().getProb1Min().getStates()
                                            : storm::utility::graph::performProbGreater0E(abstractModel, transitionMatrixBdd, constraintStates.getStates(),
                                                                                          targetStates.getStates()));
-                result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(states);
+                result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult(states);
                 computedMax = true;
             }
 
             if (abstractionPlayer == 1 || checkTask->getOptimizationDirection() == storm::OptimizationDirection::Minimize) {
                 auto states = storm::utility::graph::performProb1A(
                     abstractModel, transitionMatrixBdd,
-                    lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax<DdType>().getProb1Min().getStates()
-                                           : targetStates.getStates(),
+                    lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax().getProb1Min().getStates() : targetStates.getStates(),
                     storm::utility::graph::performProbGreater0A(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates()));
-                result->prob1Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(states);
+                result->prob1Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult(states);
 
                 states = storm::utility::graph::performProb0E(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates());
-                result->prob0Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(states);
+                result->prob0Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult(states);
 
                 if (!computedMax) {
                     result->prob0Max = result->prob0Min;
@@ -672,7 +664,7 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
                 auto prob1 = storm::utility::graph::performProb1E(
                     abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates(),
                     storm::utility::graph::performProbGreater0E(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates()));
-                result->prob1Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(prob1);
+                result->prob1Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult(prob1);
                 computedMin = true;
             }
 
@@ -680,7 +672,7 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
                 auto prob1 = storm::utility::graph::performProb1A(
                     abstractModel, transitionMatrixBdd, targetStates.getStates(),
                     storm::utility::graph::performProbGreater0A(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates()));
-                result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(prob1);
+                result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult(prob1);
                 if (!computedMin) {
                     result->prob1Min = result->prob1Max;
                 }
@@ -692,16 +684,16 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
             if (abstractionPlayer == 1 || checkTask->getOptimizationDirection() == storm::OptimizationDirection::Minimize) {
                 auto prob01 =
                     storm::utility::graph::performProb01Min(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates());
-                result->prob0Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(prob01.first);
-                result->prob1Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(prob01.second);
+                result->prob0Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult(prob01.first);
+                result->prob1Min = storm::gbar::abstraction::SymbolicQualitativeMdpResult(prob01.second);
                 computedMin = true;
             }
 
             if (abstractionPlayer == 1 || checkTask->getOptimizationDirection() == storm::OptimizationDirection::Maximize) {
                 auto prob01 =
                     storm::utility::graph::performProb01Max(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates());
-                result->prob0Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(prob01.first);
-                result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult<DdType>(prob01.second);
+                result->prob0Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult(prob01.first);
+                result->prob1Max = storm::gbar::abstraction::SymbolicQualitativeMdpResult(prob01.second);
                 if (!computedMin) {
                     result->prob0Min = result->prob0Max;
                     result->prob1Min = result->prob1Max;
@@ -731,10 +723,10 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
 
 template<typename ModelType>
 std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstractionRefinementModelChecker<ModelType>::computeQualitativeResult(
-    Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType> const& abstractModel,
-    storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates) {
+    Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& abstractModel,
+    storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates) {
     STORM_LOG_DEBUG("Computing qualitative solution for S2PG.");
-    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax<DdType>> result;
+    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax> result;
 
     // Obtain the player optimization directions.
     uint64_t abstractionPlayer = this->getAbstractionPlayer();
@@ -743,7 +735,7 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
     storm::OptimizationDirection modelNondeterminismDirection = this->getCheckTask().getOptimizationDirection();
 
     // Convert the transition matrix to a BDD to use it in the qualitative algorithms.
-    storm::dd::Bdd<DdType> transitionMatrixBdd = abstractModel.getTransitionMatrix().toBdd();
+    storm::dd::Bdd transitionMatrixBdd = abstractModel.getTransitionMatrix().toBdd();
 
     // Remembers whether we need to synthesize schedulers.
     bool requiresSchedulers = this->requiresSchedulerSynthesis();
@@ -753,7 +745,7 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
         result = computeQualitativeResultReuse(abstractModel, transitionMatrixBdd, constraintStates, targetStates, abstractionPlayer,
                                                modelNondeterminismDirection, requiresSchedulers);
     } else {
-        result = std::make_unique<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax<DdType>>();
+        result = std::make_unique<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax>();
 
         result->prob0Min = storm::utility::graph::performProb0(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates(),
                                                                abstractionPlayer == 1 ? storm::OptimizationDirection::Minimize : modelNondeterminismDirection,
@@ -795,13 +787,13 @@ std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> AbstractAbstr
 }
 
 template<typename ModelType>
-std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax<AbstractAbstractionRefinementModelChecker<ModelType>::DdType>>
+std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax>
 AbstractAbstractionRefinementModelChecker<ModelType>::computeQualitativeResultReuse(
-    storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType> const& abstractModel, storm::dd::Bdd<DdType> const& transitionMatrixBdd,
-    storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
+    storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& abstractModel, storm::dd::Bdd const& transitionMatrixBdd,
+    storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates,
     uint64_t abstractionPlayer, storm::OptimizationDirection const& modelNondeterminismDirection, bool requiresSchedulers) {
-    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax<DdType>> result =
-        std::make_unique<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax<DdType>>();
+    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax> result =
+        std::make_unique<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax>();
 
     // Depending on the model nondeterminism direction, we choose a different order of operations.
     if (modelNondeterminismDirection == storm::OptimizationDirection::Minimize) {
@@ -811,10 +803,10 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQualitativeResultRe
                                                                requiresSchedulers, requiresSchedulers);
 
         // (2) min/min: compute prob1 using the MDP functions
-        storm::dd::Bdd<DdType> candidates = abstractModel.getReachableStates() && !result->getProb0Min().getStates();
-        storm::dd::Bdd<DdType> prob1MinMinMdp = storm::utility::graph::performProb1A(
+        storm::dd::Bdd candidates = abstractModel.getReachableStates() && !result->getProb0Min().getStates();
+        storm::dd::Bdd prob1MinMinMdp = storm::utility::graph::performProb1A(
             abstractModel, transitionMatrixBdd,
-            lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax<DdType>().getProb1Min().getStates() : targetStates.getStates(),
+            lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax().getProb1Min().getStates() : targetStates.getStates(),
             candidates);
 
         // (3) min/min: compute prob1 using the game functions
@@ -835,8 +827,7 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQualitativeResultRe
             abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates(),
             abstractionPlayer == 1 ? storm::OptimizationDirection::Maximize : modelNondeterminismDirection,
             abstractionPlayer == 2 ? storm::OptimizationDirection::Maximize : modelNondeterminismDirection, requiresSchedulers, requiresSchedulers,
-            lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax<DdType>().getProb1Max().getStates()
-                                   : boost::optional<storm::dd::Bdd<DdType>>());
+            lastQualitativeResults ? lastQualitativeResults->asSymbolicQualitativeResultMinMax().getProb1Max().getStates() : boost::optional<storm::dd::Bdd>());
     } else {
         // (1) max/max: compute prob0 using the game functions
         result->prob0Max = storm::utility::graph::performProb0(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates(),
@@ -844,11 +835,11 @@ AbstractAbstractionRefinementModelChecker<ModelType>::computeQualitativeResultRe
                                                                requiresSchedulers, requiresSchedulers);
 
         // (2) max/max: compute prob1 using the MDP functions, reuse prob1 states of last iteration to constrain the candidate states.
-        storm::dd::Bdd<DdType> candidates = abstractModel.getReachableStates() && !result->getProb0Max().getStates();
+        storm::dd::Bdd candidates = abstractModel.getReachableStates() && !result->getProb0Max().getStates();
         if (this->getReuseQualitativeResults() && lastQualitativeResults) {
-            candidates &= lastQualitativeResults->asSymbolicQualitativeResultMinMax<DdType>().getProb1Max().getStates();
+            candidates &= lastQualitativeResults->asSymbolicQualitativeResultMinMax().getProb1Max().getStates();
         }
-        storm::dd::Bdd<DdType> prob1MaxMaxMdp =
+        storm::dd::Bdd prob1MaxMaxMdp =
             storm::utility::graph::performProb1E(abstractModel, transitionMatrixBdd, constraintStates.getStates(), targetStates.getStates(), candidates);
 
         // (3) max/max: compute prob1 using the game functions, reuse prob1 states from the MDP precomputation
@@ -877,15 +868,15 @@ std::unique_ptr<storm::modelchecker::CheckResult> AbstractAbstractionRefinementM
     storm::models::Model<ValueType> const& abstractModel) {
     STORM_LOG_THROW(abstractModel.isSymbolicModel(), storm::exceptions::NotSupportedException, "Expected symbolic model.");
 
-    return checkForResultAfterQualitativeCheck(*abstractModel.template as<storm::models::symbolic::Model<DdType, ValueType>>());
+    return checkForResultAfterQualitativeCheck(*abstractModel.template as<storm::models::symbolic::Model<ValueType>>());
 }
 
 template<typename ModelType>
 std::unique_ptr<storm::modelchecker::CheckResult> AbstractAbstractionRefinementModelChecker<ModelType>::checkForResultAfterQualitativeCheck(
-    storm::models::symbolic::Model<DdType, ValueType> const& abstractModel) {
+    storm::models::symbolic::Model<ValueType> const& abstractModel) {
     std::unique_ptr<storm::modelchecker::CheckResult> result;
 
-    auto const& symbolicQualitativeResultMinMax = lastQualitativeResults->asSymbolicQualitativeResultMinMax<DdType>();
+    auto const& symbolicQualitativeResultMinMax = lastQualitativeResults->asSymbolicQualitativeResultMinMax();
 
     bool isRewardFormula =
         checkTask->getFormula().isEventuallyFormula() && checkTask->getFormula().asEventuallyFormula().getContext() == storm::logic::FormulaContext::Reward;
@@ -893,7 +884,7 @@ std::unique_ptr<storm::modelchecker::CheckResult> AbstractAbstractionRefinementM
         // In the reachability reward case, we can give an answer if all initial states of the system are infinity
         // states in the min result.
         if ((abstractModel.getInitialStates() && !symbolicQualitativeResultMinMax.getProb1Min().getStates()) == abstractModel.getInitialStates()) {
-            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>>(
+            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>>(
                 abstractModel.getReachableStates(), abstractModel.getInitialStates(),
                 abstractModel.getInitialStates().ite(abstractModel.getManager().getConstant(storm::utility::infinity<ValueType>()),
                                                      abstractModel.getManager().template getAddZero<ValueType>()));
@@ -905,21 +896,21 @@ std::unique_ptr<storm::modelchecker::CheckResult> AbstractAbstractionRefinementM
         // and the probability bound was 0 or if there are initial states with probability < 1 in the max case
         // and the probability bound was 1.
         if ((abstractModel.getInitialStates() && symbolicQualitativeResultMinMax.getProb1Min().getStates()) == abstractModel.getInitialStates()) {
-            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>>(
+            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>>(
                 abstractModel.getReachableStates(), abstractModel.getInitialStates(), abstractModel.getManager().template getAddOne<ValueType>());
         } else if ((abstractModel.getInitialStates() && symbolicQualitativeResultMinMax.getProb0Max().getStates()) == abstractModel.getInitialStates()) {
-            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>>(
+            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>>(
                 abstractModel.getReachableStates(), abstractModel.getInitialStates(), abstractModel.getManager().template getAddZero<ValueType>());
         } else if (checkTask->isBoundSet() && checkTask->getBoundThreshold() == storm::utility::zero<ValueType>() &&
                    (abstractModel.getInitialStates() && symbolicQualitativeResultMinMax.getProb0Min().getStates()) != abstractModel.getInitialStates()) {
-            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>>(
+            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>>(
                 abstractModel.getReachableStates(), abstractModel.getInitialStates(),
                 (abstractModel.getInitialStates() && symbolicQualitativeResultMinMax.getProb0Min().getStates())
                     .ite(abstractModel.getManager().template getConstant<ValueType>(storm::utility::convertNumber<ValueType>(0.5)),
                          abstractModel.getManager().template getAddZero<ValueType>()));
         } else if (checkTask->isBoundSet() && checkTask->getBoundThreshold() == storm::utility::one<ValueType>() &&
                    (abstractModel.getInitialStates() && symbolicQualitativeResultMinMax.getProb1Max().getStates()) != abstractModel.getInitialStates()) {
-            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>>(
+            result = std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>>(
                 abstractModel.getReachableStates(), abstractModel.getInitialStates(),
                 (abstractModel.getInitialStates() && symbolicQualitativeResultMinMax.getProb1Max().getStates())
                         .ite(abstractModel.getManager().template getConstant<ValueType>(storm::utility::convertNumber<ValueType>(0.5)),
@@ -969,11 +960,9 @@ template<typename ModelType>
 bool AbstractAbstractionRefinementModelChecker<ModelType>::boundsAreSufficientlyClose(
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> const& bounds) {
     STORM_LOG_ASSERT(bounds.first->isSymbolicQuantitativeCheckResult(), "Expected symbolic quantitative check result.");
-    storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType> const& lowerBounds =
-        bounds.first->asSymbolicQuantitativeCheckResult<DdType, ValueType>();
+    storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType> const& lowerBounds = bounds.first->asSymbolicQuantitativeCheckResult<ValueType>();
     STORM_LOG_ASSERT(bounds.second->isSymbolicQuantitativeCheckResult(), "Expected symbolic quantitative check result.");
-    storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType> const& upperBounds =
-        bounds.second->asSymbolicQuantitativeCheckResult<DdType, ValueType>();
+    storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType> const& upperBounds = bounds.second->asSymbolicQuantitativeCheckResult<ValueType>();
 
     return lowerBounds.getValueVector().equalModuloPrecision(upperBounds.getValueVector(), storm::utility::convertNumber<ValueType>(this->precision), false);
 }
@@ -982,24 +971,20 @@ template<typename ModelType>
 std::unique_ptr<storm::modelchecker::CheckResult> AbstractAbstractionRefinementModelChecker<ModelType>::getAverageOfBounds(
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> const& bounds) {
     STORM_LOG_ASSERT(bounds.first->isSymbolicQuantitativeCheckResult(), "Expected symbolic quantitative check result.");
-    storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType> const& lowerBounds =
-        bounds.first->asSymbolicQuantitativeCheckResult<DdType, ValueType>();
+    storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType> const& lowerBounds = bounds.first->asSymbolicQuantitativeCheckResult<ValueType>();
     STORM_LOG_ASSERT(bounds.second->isSymbolicQuantitativeCheckResult(), "Expected symbolic quantitative check result.");
-    storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType> const& upperBounds =
-        bounds.second->asSymbolicQuantitativeCheckResult<DdType, ValueType>();
+    storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType> const& upperBounds = bounds.second->asSymbolicQuantitativeCheckResult<ValueType>();
 
-    return std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>>(
+    return std::make_unique<storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>>(
         lowerBounds.getReachableStates(), lowerBounds.getStates(),
         (lowerBounds.getValueVector() + upperBounds.getValueVector()) /
             lowerBounds.getValueVector().getDdManager().getConstant(storm::utility::convertNumber<ValueType>(std::string("2.0"))));
 }
 
-template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::CUDD, double>>;
-template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::CUDD, double>>;
-template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, double>>;
-template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, double>>;
-template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
+template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<double>>;
+template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<double>>;
+template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<storm::RationalNumber>>;
+template class AbstractAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<storm::RationalNumber>>;
 
 }  // namespace modelchecker
 }  // namespace storm::gbar

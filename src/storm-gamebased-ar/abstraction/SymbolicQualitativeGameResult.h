@@ -6,14 +6,13 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type>
-class SymbolicQualitativeGameResult : public storm::utility::graph::SymbolicGameProb01Result<Type>, public SymbolicQualitativeResult<Type> {
+class SymbolicQualitativeGameResult : public storm::utility::graph::SymbolicGameProb01Result, public SymbolicQualitativeResult {
    public:
     SymbolicQualitativeGameResult() = default;
 
-    SymbolicQualitativeGameResult(storm::utility::graph::SymbolicGameProb01Result<Type> const& prob01Result);
+    SymbolicQualitativeGameResult(storm::utility::graph::SymbolicGameProb01Result const& prob01Result);
 
-    virtual storm::dd::Bdd<Type> const& getStates() const override;
+    virtual storm::dd::Bdd const& getStates() const override;
 };
 
 }  // namespace abstraction

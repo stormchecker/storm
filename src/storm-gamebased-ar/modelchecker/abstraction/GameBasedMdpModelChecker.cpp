@@ -46,10 +46,10 @@ using storm::gbar::abstraction::ExplicitQuantitativeResultMinMax;
 using storm::gbar::abstraction::SymbolicQuantitativeGameResult;
 using storm::gbar::abstraction::SymbolicQuantitativeGameResultMinMax;
 
-template<storm::dd::DdType Type, typename ModelType>
-GameBasedMdpModelChecker<Type, ModelType>::GameBasedMdpModelChecker(storm::languages::SymbolicModelDescription const& model,
-                                                                    abstraction::AbstractionOptions const& options,
-                                                                    std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory)
+template<typename ModelType>
+GameBasedMdpModelChecker<ModelType>::GameBasedMdpModelChecker(storm::languages::SymbolicModelDescription const& model,
+                                                              abstraction::AbstractionOptions const& options,
+                                                              std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory)
     : options(options),
       smtSolverFactory(smtSolverFactory),
       comparator(storm::utility::convertNumber<ValueType>(options.precision), options.relativeTerminationCriterion),
@@ -104,15 +104,15 @@ GameBasedMdpModelChecker<Type, ModelType>::GameBasedMdpModelChecker(storm::langu
     fixPlayer2Strategy = options.fixPlayer2Strategy;
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-bool GameBasedMdpModelChecker<Type, ModelType>::canHandle(storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask) const {
+template<typename ModelType>
+bool GameBasedMdpModelChecker<ModelType>::canHandle(storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask) const {
     storm::logic::Formula const& formula = checkTask.getFormula();
     storm::logic::FragmentSpecification fragment = storm::logic::reachability();
     return formula.isInFragment(fragment) && checkTask.isOnlyInitialStatesRelevantSet();
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type, ModelType>::computeUntilProbabilities(
+template<typename ModelType>
+std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<ModelType>::computeUntilProbabilities(
     Environment const& env, storm::modelchecker::CheckTask<storm::logic::UntilFormula, ValueType> const& checkTask) {
     storm::logic::UntilFormula const& pathFormula = checkTask.getFormula();
     std::map<std::string, storm::expressions::Expression> labelToExpressionMapping;
@@ -136,8 +136,8 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
                                                  targetStateExpression);
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type, ModelType>::computeReachabilityProbabilities(
+template<typename ModelType>
+std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<ModelType>::computeReachabilityProbabilities(
     Environment const& env, storm::modelchecker::CheckTask<storm::logic::EventuallyFormula, ValueType> const& checkTask) {
     storm::logic::EventuallyFormula const& pathFormula = checkTask.getFormula();
     std::map<std::string, storm::expressions::Expression> labelToExpressionMapping;
@@ -159,10 +159,10 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
                                                  targetStateExpression);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> checkForResultAfterQualitativeCheck(
     storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask, storm::OptimizationDirection player2Direction,
-    storm::dd::Bdd<Type> const& initialStates, storm::dd::Bdd<Type> const& prob0, storm::dd::Bdd<Type> const& prob1) {
+    storm::dd::Bdd const& initialStates, storm::dd::Bdd const& prob0, storm::dd::Bdd const& prob1) {
     std::unique_ptr<storm::modelchecker::CheckResult> result;
 
     if (checkTask.isBoundSet()) {
@@ -206,19 +206,19 @@ std::unique_ptr<storm::modelchecker::CheckResult> checkForResultAfterQualitative
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> checkForResultAfterQualitativeCheck(
-    storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask, storm::dd::Bdd<Type> const& initialStates,
-    SymbolicQualitativeGameResultMinMax<Type> const& qualitativeResult) {
+    storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask, storm::dd::Bdd const& initialStates,
+    SymbolicQualitativeGameResultMinMax const& qualitativeResult) {
     // Check whether we can already give the answer based on the current information.
     std::unique_ptr<storm::modelchecker::CheckResult> result =
-        checkForResultAfterQualitativeCheck<Type, ValueType>(checkTask, storm::OptimizationDirection::Minimize, initialStates,
-                                                             qualitativeResult.prob0Min.getPlayer1States(), qualitativeResult.prob1Min.getPlayer1States());
+        checkForResultAfterQualitativeCheck<ValueType>(checkTask, storm::OptimizationDirection::Minimize, initialStates,
+                                                       qualitativeResult.prob0Min.getPlayer1States(), qualitativeResult.prob1Min.getPlayer1States());
     if (result) {
         return result;
     }
-    result = checkForResultAfterQualitativeCheck<Type, ValueType>(checkTask, storm::OptimizationDirection::Maximize, initialStates,
-                                                                  qualitativeResult.prob0Max.getPlayer1States(), qualitativeResult.prob1Max.getPlayer1States());
+    result = checkForResultAfterQualitativeCheck<ValueType>(checkTask, storm::OptimizationDirection::Maximize, initialStates,
+                                                            qualitativeResult.prob0Max.getPlayer1States(), qualitativeResult.prob1Max.getPlayer1States());
     if (result) {
         return result;
     }
@@ -350,25 +350,26 @@ std::unique_ptr<storm::modelchecker::CheckResult> checkForResultAfterQuantitativ
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicQuantitativeGameResult<Type, ValueType> solveMaybeStates(
-    Environment const& env, storm::OptimizationDirection const& player1Direction, storm::OptimizationDirection const& player2Direction,
-    storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Bdd<Type> const& maybeStates, storm::dd::Bdd<Type> const& prob1States,
-    boost::optional<SymbolicQuantitativeGameResult<Type, ValueType>> const& startInfo = boost::none) {
+template<typename ValueType>
+SymbolicQuantitativeGameResult<ValueType> solveMaybeStates(Environment const& env, storm::OptimizationDirection const& player1Direction,
+                                                           storm::OptimizationDirection const& player2Direction,
+                                                           storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Bdd const& maybeStates,
+                                                           storm::dd::Bdd const& prob1States,
+                                                           boost::optional<SymbolicQuantitativeGameResult<ValueType>> const& startInfo = boost::none) {
     STORM_LOG_TRACE("Performing quantative solution step. Player 1: " << player1Direction << ", player 2: " << player2Direction << ".");
 
     // Compute the ingredients of the equation system.
-    storm::dd::Add<Type, ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
-    storm::dd::Add<Type, ValueType> submatrix = maybeStatesAdd * game.getTransitionMatrix();
-    storm::dd::Add<Type, ValueType> prob1StatesAsColumn = prob1States.template toAdd<ValueType>().swapVariables(game.getRowColumnMetaVariablePairs());
-    storm::dd::Add<Type, ValueType> subvector = submatrix * prob1StatesAsColumn;
+    storm::dd::Add<ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
+    storm::dd::Add<ValueType> submatrix = maybeStatesAdd * game.getTransitionMatrix();
+    storm::dd::Add<ValueType> prob1StatesAsColumn = prob1States.template toAdd<ValueType>().swapVariables(game.getRowColumnMetaVariablePairs());
+    storm::dd::Add<ValueType> subvector = submatrix * prob1StatesAsColumn;
     subvector = subvector.sumAbstract(game.getColumnVariables());
 
     // Cut away all columns targeting non-maybe states.
     submatrix *= maybeStatesAdd.swapVariables(game.getRowColumnMetaVariablePairs());
 
     // Cut the starting vector to the maybe states of this query.
-    storm::dd::Add<Type, ValueType> startVector;
+    storm::dd::Add<ValueType> startVector;
     if (startInfo) {
         startVector = startInfo.get().values * maybeStatesAdd;
     } else {
@@ -376,31 +377,32 @@ SymbolicQuantitativeGameResult<Type, ValueType> solveMaybeStates(
     }
 
     // Create the solver and solve the equation system.
-    storm::solver::SymbolicGameSolverFactory<Type, ValueType> solverFactory;
-    std::unique_ptr<storm::solver::SymbolicGameSolver<Type, ValueType>> solver =
+    storm::solver::SymbolicGameSolverFactory<ValueType> solverFactory;
+    std::unique_ptr<storm::solver::SymbolicGameSolver<ValueType>> solver =
         solverFactory.create(submatrix, maybeStates, game.getIllegalPlayer1Mask(), game.getIllegalPlayer2Mask(), game.getRowVariables(),
                              game.getColumnVariables(), game.getRowColumnMetaVariablePairs(), game.getPlayer1Variables(), game.getPlayer2Variables());
     solver->setGeneratePlayersStrategies(true);
     auto values = solver->solveGame(env, player1Direction, player2Direction, startVector, subvector,
                                     startInfo ? boost::make_optional(startInfo.get().getPlayer1Strategy()) : boost::none,
                                     startInfo ? boost::make_optional(startInfo.get().getPlayer2Strategy()) : boost::none);
-    return SymbolicQuantitativeGameResult<Type, ValueType>(std::make_pair(storm::utility::zero<ValueType>(), storm::utility::one<ValueType>()), values,
-                                                           solver->getPlayer1Strategy(), solver->getPlayer2Strategy());
+    return SymbolicQuantitativeGameResult<ValueType>(std::make_pair(storm::utility::zero<ValueType>(), storm::utility::one<ValueType>()), values,
+                                                     solver->getPlayer1Strategy(), solver->getPlayer2Strategy());
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicQuantitativeGameResult<Type, ValueType> computeQuantitativeResult(
-    Environment const& env, storm::OptimizationDirection player1Direction, storm::OptimizationDirection player2Direction,
-    storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, SymbolicQualitativeGameResultMinMax<Type> const& qualitativeResult,
-    storm::dd::Add<Type, ValueType> const& initialStatesAdd, storm::dd::Bdd<Type> const& maybeStates,
-    boost::optional<SymbolicQuantitativeGameResult<Type, ValueType>> const& startInfo = boost::none) {
+template<typename ValueType>
+SymbolicQuantitativeGameResult<ValueType> computeQuantitativeResult(Environment const& env, storm::OptimizationDirection player1Direction,
+                                                                    storm::OptimizationDirection player2Direction,
+                                                                    storm::gbar::abstraction::MenuGame<ValueType> const& game,
+                                                                    SymbolicQualitativeGameResultMinMax const& qualitativeResult,
+                                                                    storm::dd::Add<ValueType> const& initialStatesAdd, storm::dd::Bdd const& maybeStates,
+                                                                    boost::optional<SymbolicQuantitativeGameResult<ValueType>> const& startInfo = boost::none) {
     bool min = player2Direction == storm::OptimizationDirection::Minimize;
-    SymbolicQuantitativeGameResult<Type, ValueType> result;
+    SymbolicQuantitativeGameResult<ValueType> result;
 
     // We fix the strategies. That is, we take the decisions of the strategies obtained in the qualitiative
     // preprocessing if possible.
-    storm::dd::Bdd<Type> combinedPlayer1QualitativeStrategies;
-    storm::dd::Bdd<Type> combinedPlayer2QualitativeStrategies;
+    storm::dd::Bdd combinedPlayer1QualitativeStrategies;
+    storm::dd::Bdd combinedPlayer2QualitativeStrategies;
     if (min) {
         combinedPlayer1QualitativeStrategies = (qualitativeResult.prob0Min.getPlayer1Strategy() || qualitativeResult.prob1Min.getPlayer1Strategy());
         combinedPlayer2QualitativeStrategies = (qualitativeResult.prob0Min.getPlayer2Strategy() || qualitativeResult.prob1Min.getPlayer2Strategy());
@@ -437,7 +439,7 @@ SymbolicQuantitativeGameResult<Type, ValueType> computeQuantitativeResult(
     }
 
     // Construct an ADD holding the initial values of initial states and extract the bound on the initial states.
-    storm::dd::Add<Type, ValueType> initialStateValueAdd = initialStatesAdd * result.values;
+    storm::dd::Add<ValueType> initialStateValueAdd = initialStatesAdd * result.values;
 
     ValueType maxValueOverInitialStates = initialStateValueAdd.getMax();
     initialStateValueAdd += (!game.getInitialStates()).template toAdd<ValueType>();
@@ -604,8 +606,8 @@ ExplicitQuantitativeResult<ValueType> computeQuantitativeResult(
     return result;
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type, ModelType>::performGameBasedAbstractionRefinement(
+template<typename ModelType>
+std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<ModelType>::performGameBasedAbstractionRefinement(
     Environment const& env, storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask,
     storm::expressions::Expression const& constraintExpression, storm::expressions::Expression const& targetStateExpression) {
     STORM_LOG_THROW(checkTask.isOnlyInitialStatesRelevantSet(), storm::exceptions::InvalidPropertyException,
@@ -623,11 +625,11 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
 
     // Create the abstractor.
     if (preprocessedModel.isPrismProgram()) {
-        abstractor = std::make_shared<storm::gbar::abstraction::prism::PrismMenuGameAbstractor<Type, ValueType>>(env, preprocessedModel.asPrismProgram(),
-                                                                                                                 smtSolverFactory, options);
+        abstractor = std::make_shared<storm::gbar::abstraction::prism::PrismMenuGameAbstractor<ValueType>>(env, preprocessedModel.asPrismProgram(),
+                                                                                                           smtSolverFactory, options);
     } else {
-        abstractor = std::make_shared<storm::gbar::abstraction::jani::JaniMenuGameAbstractor<Type, ValueType>>(env, preprocessedModel.asJaniModel(),
-                                                                                                               smtSolverFactory, options);
+        abstractor = std::make_shared<storm::gbar::abstraction::jani::JaniMenuGameAbstractor<ValueType>>(env, preprocessedModel.asJaniModel(), smtSolverFactory,
+                                                                                                         options);
     }
     std::unique_ptr<storm::modelchecker::CheckResult> result;
     abstractor->getDdManager().execute([&]() {
@@ -638,16 +640,16 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
         abstractor->setTargetStates(targetStateExpression);
 
         // Create a refiner that can be used to refine the abstraction when needed.
-        storm::gbar::abstraction::MenuGameRefiner<Type, ValueType> refiner(*abstractor, smtSolverFactory->create(preprocessedModel.getManager()), options);
+        storm::gbar::abstraction::MenuGameRefiner<ValueType> refiner(*abstractor, smtSolverFactory->create(preprocessedModel.getManager()), options);
         refiner.refine(initialPredicates, false);
 
-        storm::dd::Bdd<Type> globalConstraintStates = abstractor->getStates(constraintExpression);
-        storm::dd::Bdd<Type> globalTargetStates = abstractor->getStates(targetStateExpression);
+        storm::dd::Bdd globalConstraintStates = abstractor->getStates(constraintExpression);
+        storm::dd::Bdd globalTargetStates = abstractor->getStates(targetStateExpression);
         setupWatch.stop();
 
         // Enter the main-loop of abstraction refinement.
-        boost::optional<SymbolicQualitativeGameResultMinMax<Type>> previousSymbolicQualitativeResult = boost::none;
-        boost::optional<SymbolicQuantitativeGameResult<Type, ValueType>> previousSymbolicMinQuantitativeResult = boost::none;
+        boost::optional<SymbolicQualitativeGameResultMinMax> previousSymbolicQualitativeResult = boost::none;
+        boost::optional<SymbolicQuantitativeGameResult<ValueType>> previousSymbolicMinQuantitativeResult = boost::none;
         boost::optional<PreviousExplicitResult<ValueType>> previousExplicitResult = boost::none;
         uint64_t peakPlayer1States = 0;
         uint64_t peakTransitions = 0;
@@ -657,7 +659,7 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
 
             // (1) build the abstraction.
             storm::utility::Stopwatch abstractionWatch(true);
-            storm::gbar::abstraction::MenuGame<Type, ValueType> game = abstractor->abstract();
+            storm::gbar::abstraction::MenuGame<ValueType> game = abstractor->abstract();
             abstractionWatch.stop();
             totalAbstractionWatch.add(abstractionWatch);
 
@@ -673,12 +675,12 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
                            << abstractionWatch.getTimeInMilliseconds() << "ms).");
 
             // (2) Prepare initial, constraint and target state BDDs for later use.
-            storm::dd::Bdd<Type> initialStates = game.getInitialStates();
+            storm::dd::Bdd initialStates = game.getInitialStates();
             //                STORM_LOG_THROW(initialStates.getNonZeroCount() == 1 || checkTask.isBoundSet(), storm::exceptions::InvalidPropertyException,
             //                "Game-based abstraction refinement requires a bound on the formula for model with " << initialStates.getNonZeroCount() << "
             //                initial states.");
-            storm::dd::Bdd<Type> constraintStates = globalConstraintStates && game.getReachableStates();
-            storm::dd::Bdd<Type> targetStates = globalTargetStates && game.getReachableStates();
+            storm::dd::Bdd constraintStates = globalConstraintStates && game.getReachableStates();
+            storm::dd::Bdd targetStates = globalTargetStates && game.getReachableStates();
             if (player1Direction == storm::OptimizationDirection::Minimize) {
                 targetStates |= game.getBottomStates();
             }
@@ -719,25 +721,23 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
     return nullptr;
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type, ModelType>::performSymbolicAbstractionSolutionStep(
+template<typename ModelType>
+std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<ModelType>::performSymbolicAbstractionSolutionStep(
     Environment const& env, storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask,
-    storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::OptimizationDirection player1Direction, storm::dd::Bdd<Type> const& initialStates,
-    storm::dd::Bdd<Type> const& constraintStates, storm::dd::Bdd<Type> const& targetStates,
-    storm::gbar::abstraction::MenuGameRefiner<Type, ValueType> const& refiner,
-    boost::optional<SymbolicQualitativeGameResultMinMax<Type>>& previousQualitativeResult,
-    boost::optional<SymbolicQuantitativeGameResult<Type, ValueType>>& previousMinQuantitativeResult) {
+    storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::OptimizationDirection player1Direction, storm::dd::Bdd const& initialStates,
+    storm::dd::Bdd const& constraintStates, storm::dd::Bdd const& targetStates, storm::gbar::abstraction::MenuGameRefiner<ValueType> const& refiner,
+    boost::optional<SymbolicQualitativeGameResultMinMax>& previousQualitativeResult,
+    boost::optional<SymbolicQuantitativeGameResult<ValueType>>& previousMinQuantitativeResult) {
     STORM_LOG_TRACE("Using dd-based solving.");
 
     // Prepare transition matrix BDD.
-    storm::dd::Bdd<Type> transitionMatrixBdd = game.getTransitionMatrix().toBdd();
+    storm::dd::Bdd transitionMatrixBdd = game.getTransitionMatrix().toBdd();
 
     // (1) compute all states with probability 0/1 wrt. to the two different player 2 goals (min/max).
     storm::utility::Stopwatch qualitativeWatch(true);
-    SymbolicQualitativeGameResultMinMax<Type> qualitativeResult =
+    SymbolicQualitativeGameResultMinMax qualitativeResult =
         computeProb01States(previousQualitativeResult, game, player1Direction, transitionMatrixBdd, constraintStates, targetStates);
-    std::unique_ptr<storm::modelchecker::CheckResult> result =
-        checkForResultAfterQualitativeCheck<Type, ValueType>(checkTask, initialStates, qualitativeResult);
+    std::unique_ptr<storm::modelchecker::CheckResult> result = checkForResultAfterQualitativeCheck<ValueType>(checkTask, initialStates, qualitativeResult);
     if (result) {
         return result;
     }
@@ -747,13 +747,11 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
     STORM_LOG_INFO("Qualitative computation completed in " << qualitativeWatch.getTimeInMilliseconds() << "ms.");
 
     // (2) compute the states for which we have to determine quantitative information.
-    storm::dd::Bdd<Type> maybeMin =
-        !(qualitativeResult.prob0Min.getPlayer1States() || qualitativeResult.prob1Min.getPlayer1States()) && game.getReachableStates();
-    storm::dd::Bdd<Type> maybeMax =
-        !(qualitativeResult.prob0Max.getPlayer1States() || qualitativeResult.prob1Max.getPlayer1States()) && game.getReachableStates();
+    storm::dd::Bdd maybeMin = !(qualitativeResult.prob0Min.getPlayer1States() || qualitativeResult.prob1Min.getPlayer1States()) && game.getReachableStates();
+    storm::dd::Bdd maybeMax = !(qualitativeResult.prob0Max.getPlayer1States() || qualitativeResult.prob1Max.getPlayer1States()) && game.getReachableStates();
 
     // (3) if the initial states are not maybe states, then we can refine at this point.
-    storm::dd::Bdd<Type> initialMaybeStates = (initialStates && maybeMin) || (initialStates && maybeMax);
+    storm::dd::Bdd initialMaybeStates = (initialStates && maybeMin) || (initialStates && maybeMax);
     bool qualitativeRefinement = false;
     if (initialMaybeStates.isZero()) {
         // In this case, we know the result for the initial states for both player 2 minimizing and maximizing.
@@ -776,9 +774,9 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
         // At this point, we know that we cannot answer the query without further numeric computation.
         STORM_LOG_TRACE("Starting numerical solution step.");
 
-        storm::dd::Add<Type, ValueType> initialStatesAdd = initialStates.template toAdd<ValueType>();
+        storm::dd::Add<ValueType> initialStatesAdd = initialStates.template toAdd<ValueType>();
 
-        SymbolicQuantitativeGameResultMinMax<Type, ValueType> quantitativeResult;
+        SymbolicQuantitativeGameResultMinMax<ValueType> quantitativeResult;
 
         // (7) Solve the min values and check whether we can give the answer already.
         storm::utility::Stopwatch quantitativeWatch(true);
@@ -1339,12 +1337,12 @@ void postProcessStrategies(Environment const& env, uint64_t iteration, storm::Op
     }
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type, ModelType>::performExplicitAbstractionSolutionStep(
+template<typename ModelType>
+std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<ModelType>::performExplicitAbstractionSolutionStep(
     Environment const& env, storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask,
-    storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::OptimizationDirection player1Direction,
-    storm::dd::Bdd<Type> const& initialStatesBdd, storm::dd::Bdd<Type> const& constraintStatesBdd, storm::dd::Bdd<Type> const& targetStatesBdd,
-    storm::gbar::abstraction::MenuGameRefiner<Type, ValueType> const& refiner, boost::optional<PreviousExplicitResult<ValueType>>& previousResult) {
+    storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::OptimizationDirection player1Direction, storm::dd::Bdd const& initialStatesBdd,
+    storm::dd::Bdd const& constraintStatesBdd, storm::dd::Bdd const& targetStatesBdd, storm::gbar::abstraction::MenuGameRefiner<ValueType> const& refiner,
+    boost::optional<PreviousExplicitResult<ValueType>>& previousResult) {
     STORM_LOG_TRACE("Using sparse solving.");
 
     // (0) Start by transforming the necessary symbolic elements to explicit ones.
@@ -1352,7 +1350,7 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
     storm::dd::Odd odd = game.getReachableStates().createOdd();
 
     std::vector<std::set<storm::expressions::Variable>> labelingVariableSets = {game.getPlayer1Variables(), game.getPlayer2Variables()};
-    typename storm::dd::Add<Type, ValueType>::MatrixAndLabeling matrixAndLabeling = game.getTransitionMatrix().toLabeledMatrix(
+    typename storm::dd::Add<ValueType>::MatrixAndLabeling matrixAndLabeling = game.getTransitionMatrix().toLabeledMatrix(
         game.getRowVariables(), game.getColumnVariables(), game.getNondeterminismVariables(), odd, odd, labelingVariableSets);
     auto& transitionMatrix = matrixAndLabeling.matrix;
     auto& player1Labeling = matrixAndLabeling.labelings.front();
@@ -1557,8 +1555,8 @@ std::unique_ptr<storm::modelchecker::CheckResult> GameBasedMdpModelChecker<Type,
     return nullptr;
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-std::vector<storm::expressions::Expression> GameBasedMdpModelChecker<Type, ModelType>::getInitialPredicates(
+template<typename ModelType>
+std::vector<storm::expressions::Expression> GameBasedMdpModelChecker<ModelType>::getInitialPredicates(
     storm::expressions::Expression const& constraintExpression, storm::expressions::Expression const& targetStateExpression) {
     std::vector<storm::expressions::Expression> initialPredicates;
     if (preprocessedModel.isJaniModel()) {
@@ -1580,8 +1578,8 @@ std::vector<storm::expressions::Expression> GameBasedMdpModelChecker<Type, Model
     return initialPredicates;
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-storm::OptimizationDirection GameBasedMdpModelChecker<Type, ModelType>::getPlayer1Direction(
+template<typename ModelType>
+storm::OptimizationDirection GameBasedMdpModelChecker<ModelType>::getPlayer1Direction(
     storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask) {
     if (preprocessedModel.getModelType() == storm::languages::SymbolicModelDescription::ModelType::DTMC) {
         return storm::OptimizationDirection::Maximize;
@@ -1594,8 +1592,7 @@ storm::OptimizationDirection GameBasedMdpModelChecker<Type, ModelType>::getPlaye
     return storm::OptimizationDirection::Maximize;
 }
 
-template<storm::dd::DdType Type>
-bool checkQualitativeStrategies(bool prob0, SymbolicQualitativeGameResult<Type> const& result, storm::dd::Bdd<Type> const& targetStates) {
+bool checkQualitativeStrategies(bool prob0, SymbolicQualitativeGameResult const& result, storm::dd::Bdd const& targetStates) {
     if (prob0) {
         STORM_LOG_ASSERT(result.hasPlayer1Strategy() && (result.getPlayer1States().isZero() || !result.getPlayer1Strategy().isZero()),
                          "Unable to proceed without strategy.");
@@ -1610,8 +1607,7 @@ bool checkQualitativeStrategies(bool prob0, SymbolicQualitativeGameResult<Type> 
     return true;
 }
 
-template<storm::dd::DdType Type>
-bool checkQualitativeStrategies(SymbolicQualitativeGameResultMinMax<Type> const& qualitativeResult, storm::dd::Bdd<Type> const& targetStates) {
+bool checkQualitativeStrategies(SymbolicQualitativeGameResultMinMax const& qualitativeResult, storm::dd::Bdd const& targetStates) {
     bool result = true;
     result &= checkQualitativeStrategies(true, qualitativeResult.prob0Min, targetStates);
     result &= checkQualitativeStrategies(false, qualitativeResult.prob1Min, targetStates);
@@ -1620,8 +1616,8 @@ bool checkQualitativeStrategies(SymbolicQualitativeGameResultMinMax<Type> const&
     return result;
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-ExplicitQualitativeGameResultMinMax GameBasedMdpModelChecker<Type, ModelType>::computeProb01States(
+template<typename ModelType>
+ExplicitQualitativeGameResultMinMax GameBasedMdpModelChecker<ModelType>::computeProb01States(
     boost::optional<PreviousExplicitResult<ValueType>> const& previousResult, storm::dd::Odd const& odd, storm::OptimizationDirection player1Direction,
     storm::storage::SparseMatrix<ValueType> const& transitionMatrix, std::vector<uint64_t> const& player1Groups,
     storm::storage::SparseMatrix<ValueType> const& player1BackwardTransitions, std::vector<uint64_t> const& player2BackwardTransitions,
@@ -1654,12 +1650,12 @@ ExplicitQualitativeGameResultMinMax GameBasedMdpModelChecker<Type, ModelType>::c
     return result;
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-SymbolicQualitativeGameResultMinMax<Type> GameBasedMdpModelChecker<Type, ModelType>::computeProb01States(
-    boost::optional<SymbolicQualitativeGameResultMinMax<Type>> const& previousQualitativeResult,
-    storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::OptimizationDirection player1Direction,
-    storm::dd::Bdd<Type> const& transitionMatrixBdd, storm::dd::Bdd<Type> const& constraintStates, storm::dd::Bdd<Type> const& targetStates) {
-    SymbolicQualitativeGameResultMinMax<Type> result;
+template<typename ModelType>
+SymbolicQualitativeGameResultMinMax GameBasedMdpModelChecker<ModelType>::computeProb01States(
+    boost::optional<SymbolicQualitativeGameResultMinMax> const& previousQualitativeResult, storm::gbar::abstraction::MenuGame<ValueType> const& game,
+    storm::OptimizationDirection player1Direction, storm::dd::Bdd const& transitionMatrixBdd, storm::dd::Bdd const& constraintStates,
+    storm::dd::Bdd const& targetStates) {
+    SymbolicQualitativeGameResultMinMax result;
 
     if (reuseQualitativeResults) {
         // Depending on the player 1 direction, we choose a different order of operations.
@@ -1669,8 +1665,8 @@ SymbolicQualitativeGameResultMinMax<Type> GameBasedMdpModelChecker<Type, ModelTy
                                                                   storm::OptimizationDirection::Minimize, true, true);
 
             // (2) min/min: compute prob1 using the MDP functions
-            storm::dd::Bdd<Type> candidates = game.getReachableStates() && !result.prob0Min.player1States;
-            storm::dd::Bdd<Type> prob1MinMinMdp = storm::utility::graph::performProb1A(
+            storm::dd::Bdd candidates = game.getReachableStates() && !result.prob0Min.player1States;
+            storm::dd::Bdd prob1MinMinMdp = storm::utility::graph::performProb1A(
                 game, transitionMatrixBdd, previousQualitativeResult ? previousQualitativeResult.get().prob1Min.player1States : targetStates, candidates);
 
             // (3) min/min: compute prob1 using the game functions
@@ -1684,7 +1680,7 @@ SymbolicQualitativeGameResultMinMax<Type> GameBasedMdpModelChecker<Type, ModelTy
             // (5) min/max: compute prob 1 using the game functions
             // We know that only previous prob1 states can now be prob 1 states again, because the upper bound
             // values can only decrease over iterations.
-            boost::optional<storm::dd::Bdd<Type>> prob1Candidates;
+            boost::optional<storm::dd::Bdd> prob1Candidates;
             if (previousQualitativeResult) {
                 prob1Candidates = previousQualitativeResult.get().prob1Max.player1States;
             }
@@ -1696,11 +1692,11 @@ SymbolicQualitativeGameResultMinMax<Type> GameBasedMdpModelChecker<Type, ModelTy
                                                                   storm::OptimizationDirection::Maximize, true, true);
 
             // (2) max/max: compute prob1 using the MDP functions, reuse prob1 states of last iteration to constrain the candidate states.
-            storm::dd::Bdd<Type> candidates = game.getReachableStates() && !result.prob0Max.player1States;
+            storm::dd::Bdd candidates = game.getReachableStates() && !result.prob0Max.player1States;
             if (previousQualitativeResult) {
                 candidates &= previousQualitativeResult.get().prob1Max.player1States;
             }
-            storm::dd::Bdd<Type> prob1MaxMaxMdp = storm::utility::graph::performProb1E(game, transitionMatrixBdd, constraintStates, targetStates, candidates);
+            storm::dd::Bdd prob1MaxMaxMdp = storm::utility::graph::performProb1E(game, transitionMatrixBdd, constraintStates, targetStates, candidates);
 
             // (3) max/max: compute prob1 using the game functions, reuse prob1 states from the MDP precomputation
             result.prob1Max = storm::utility::graph::performProb1(game, transitionMatrixBdd, constraintStates, targetStates, player1Direction,
@@ -1734,11 +1730,11 @@ SymbolicQualitativeGameResultMinMax<Type> GameBasedMdpModelChecker<Type, ModelTy
     return result;
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-void GameBasedMdpModelChecker<Type, ModelType>::printStatistics(storm::gbar::abstraction::MenuGameAbstractor<Type, ValueType> const& abstractor,
-                                                                storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, uint64_t refinements,
-                                                                uint64_t peakPlayer1States, uint64_t peakTransitions) const {
-    storm::gbar::abstraction::AbstractionInformation<Type> const& abstractionInformation = abstractor.getAbstractionInformation();
+template<typename ModelType>
+void GameBasedMdpModelChecker<ModelType>::printStatistics(storm::gbar::abstraction::MenuGameAbstractor<ValueType> const& abstractor,
+                                                          storm::gbar::abstraction::MenuGame<ValueType> const& game, uint64_t refinements,
+                                                          uint64_t peakPlayer1States, uint64_t peakTransitions) const {
+    storm::gbar::abstraction::AbstractionInformation const& abstractionInformation = abstractor.getAbstractionInformation();
 
     std::ostringstream oss;
     oss << std::fixed << std::setprecision(2);
@@ -1778,8 +1774,8 @@ void GameBasedMdpModelChecker<Type, ModelType>::printStatistics(storm::gbar::abs
     STORM_LOG_STATISTICS(oss.str());
 }
 
-template<storm::dd::DdType Type, typename ModelType>
-storm::expressions::Expression GameBasedMdpModelChecker<Type, ModelType>::getExpression(storm::logic::Formula const& formula) {
+template<typename ModelType>
+storm::expressions::Expression GameBasedMdpModelChecker<ModelType>::getExpression(storm::logic::Formula const& formula) {
     STORM_LOG_THROW(formula.isBooleanLiteralFormula() || formula.isAtomicExpressionFormula() || formula.isAtomicLabelFormula(),
                     storm::exceptions::InvalidPropertyException, "The target states have to be given as label or an expression.");
     storm::expressions::Expression result;
@@ -1794,12 +1790,10 @@ storm::expressions::Expression GameBasedMdpModelChecker<Type, ModelType>::getExp
     return result;
 }
 
-template class GameBasedMdpModelChecker<storm::dd::DdType::CUDD, storm::models::symbolic::Dtmc<storm::dd::DdType::CUDD, double>>;
-template class GameBasedMdpModelChecker<storm::dd::DdType::CUDD, storm::models::symbolic::Mdp<storm::dd::DdType::CUDD, double>>;
-template class GameBasedMdpModelChecker<storm::dd::DdType::Sylvan, storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, double>>;
-template class GameBasedMdpModelChecker<storm::dd::DdType::Sylvan, storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, double>>;
+template class GameBasedMdpModelChecker<storm::models::symbolic::Dtmc<double>>;
+template class GameBasedMdpModelChecker<storm::models::symbolic::Mdp<double>>;
 
-template class GameBasedMdpModelChecker<storm::dd::DdType::Sylvan, storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class GameBasedMdpModelChecker<storm::dd::DdType::Sylvan, storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
+template class GameBasedMdpModelChecker<storm::models::symbolic::Dtmc<storm::RationalNumber>>;
+template class GameBasedMdpModelChecker<storm::models::symbolic::Mdp<storm::RationalNumber>>;
 }  // namespace modelchecker
 }  // namespace storm::gbar

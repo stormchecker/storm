@@ -1,25 +1,22 @@
 #pragma once
 
-#include "storm/dd/DdType.h"
-
 #include "storm-gamebased-ar/abstraction/SymbolicQualitativeMdpResult.h"
 #include "storm-gamebased-ar/abstraction/SymbolicQualitativeResultMinMax.h"
 
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type>
-class SymbolicQualitativeMdpResultMinMax : public SymbolicQualitativeResultMinMax<Type> {
+class SymbolicQualitativeMdpResultMinMax : public SymbolicQualitativeResultMinMax {
    public:
     SymbolicQualitativeMdpResultMinMax() = default;
 
-    virtual SymbolicQualitativeResult<Type> const& getProb0(storm::OptimizationDirection const& dir) const override;
-    virtual SymbolicQualitativeResult<Type> const& getProb1(storm::OptimizationDirection const& dir) const override;
+    virtual SymbolicQualitativeResult const& getProb0(storm::OptimizationDirection const& dir) const override;
+    virtual SymbolicQualitativeResult const& getProb1(storm::OptimizationDirection const& dir) const override;
 
-    SymbolicQualitativeMdpResult<Type> prob0Min;
-    SymbolicQualitativeMdpResult<Type> prob1Min;
-    SymbolicQualitativeMdpResult<Type> prob0Max;
-    SymbolicQualitativeMdpResult<Type> prob1Max;
+    SymbolicQualitativeMdpResult prob0Min;
+    SymbolicQualitativeMdpResult prob1Min;
+    SymbolicQualitativeMdpResult prob0Max;
+    SymbolicQualitativeMdpResult prob1Max;
 };
 
 }  // namespace abstraction

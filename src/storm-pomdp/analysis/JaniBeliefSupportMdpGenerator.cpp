@@ -191,25 +191,23 @@ void JaniBeliefSupportMdpGenerator<ValueType>::verifySymbolic(storm::Environment
     // This trick only works because we do not explictly check that the model is stochastic!
     symdesc = symdesc.preprocess("posProb=0.1");
     auto property = storm::api::parsePropertiesForJaniModel("Pmax>=1 [!\"bad\" U \"target\"]", model)[0];
-    auto mdp = storm::api::buildSymbolicModel<storm::dd::DdType::Sylvan, ValueType>(env, symdesc, {property.getRawFormula()});
+    auto mdp = storm::api::buildSymbolicModel<ValueType>(env, storm::dd::DdType::Sylvan, symdesc, {property.getRawFormula()});
     std::unique_ptr<modelchecker::CheckResult> result =
         storm::api::verifyWithDdEngine(env, mdp, storm::api::createTask<ValueType>(property.getRawFormula(), onlyInitial));
     std::unique_ptr<storm::modelchecker::CheckResult> filter;
 
     if (onlyInitial) {
-        filter = std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult<storm::dd::DdType::Sylvan>>(mdp->getReachableStates(),
-                                                                                                                  mdp->getInitialStates());
+        filter = std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult>(mdp->getReachableStates(), mdp->getInitialStates());
     } else {
         auto relstates = storm::api::parsePropertiesForJaniModel("prevact=0", model)[0];
-        filter =
-            storm::api::verifyWithDdEngine<storm::dd::DdType::Sylvan, ValueType>(env, mdp, storm::api::createTask<ValueType>(relstates.getRawFormula(), false));
+        filter = storm::api::verifyWithDdEngine<ValueType>(env, mdp, storm::api::createTask<ValueType>(relstates.getRawFormula(), false));
     }
     if (result && filter) {
         result->filter(filter->asQualitativeCheckResult());
     }
 
     if (result && !onlyInitial) {
-        auto vars = result->asSymbolicQualitativeCheckResult<storm::dd::DdType::Sylvan>().getTruthValuesVector().getContainedMetaVariables();
+        auto vars = result->asSymbolicQualitativeCheckResult().getTruthValuesVector().getContainedMetaVariables();
         // TODO Export these results.
     } else if (result) {
         initialIsWinning = result->asQualitativeCheckResult().existsTrue();

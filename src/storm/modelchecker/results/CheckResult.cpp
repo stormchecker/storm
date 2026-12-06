@@ -158,44 +158,42 @@ QuantitativeCheckResult<ValueType> const& CheckResult::asQuantitativeCheckResult
     return static_cast<QuantitativeCheckResult<ValueType> const&>(*this);
 }
 
-template<storm::dd::DdType Type>
-SymbolicQualitativeCheckResult<Type>& CheckResult::asSymbolicQualitativeCheckResult() {
-    return dynamic_cast<SymbolicQualitativeCheckResult<Type>&>(*this);
+SymbolicQualitativeCheckResult& CheckResult::asSymbolicQualitativeCheckResult() {
+    return dynamic_cast<SymbolicQualitativeCheckResult&>(*this);
 }
 
-template<storm::dd::DdType Type>
-SymbolicQualitativeCheckResult<Type> const& CheckResult::asSymbolicQualitativeCheckResult() const {
-    return dynamic_cast<SymbolicQualitativeCheckResult<Type> const&>(*this);
+SymbolicQualitativeCheckResult const& CheckResult::asSymbolicQualitativeCheckResult() const {
+    return dynamic_cast<SymbolicQualitativeCheckResult const&>(*this);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicQuantitativeCheckResult<Type, ValueType>& CheckResult::asSymbolicQuantitativeCheckResult() {
-    return dynamic_cast<SymbolicQuantitativeCheckResult<Type, ValueType>&>(*this);
+template<typename ValueType>
+SymbolicQuantitativeCheckResult<ValueType>& CheckResult::asSymbolicQuantitativeCheckResult() {
+    return dynamic_cast<SymbolicQuantitativeCheckResult<ValueType>&>(*this);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicQuantitativeCheckResult<Type, ValueType> const& CheckResult::asSymbolicQuantitativeCheckResult() const {
-    return dynamic_cast<SymbolicQuantitativeCheckResult<Type, ValueType> const&>(*this);
+template<typename ValueType>
+SymbolicQuantitativeCheckResult<ValueType> const& CheckResult::asSymbolicQuantitativeCheckResult() const {
+    return dynamic_cast<SymbolicQuantitativeCheckResult<ValueType> const&>(*this);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-HybridQuantitativeCheckResult<Type, ValueType>& CheckResult::asHybridQuantitativeCheckResult() {
-    return dynamic_cast<HybridQuantitativeCheckResult<Type, ValueType>&>(*this);
+template<typename ValueType>
+HybridQuantitativeCheckResult<ValueType>& CheckResult::asHybridQuantitativeCheckResult() {
+    return dynamic_cast<HybridQuantitativeCheckResult<ValueType>&>(*this);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-HybridQuantitativeCheckResult<Type, ValueType> const& CheckResult::asHybridQuantitativeCheckResult() const {
-    return dynamic_cast<HybridQuantitativeCheckResult<Type, ValueType> const&>(*this);
+template<typename ValueType>
+HybridQuantitativeCheckResult<ValueType> const& CheckResult::asHybridQuantitativeCheckResult() const {
+    return dynamic_cast<HybridQuantitativeCheckResult<ValueType> const&>(*this);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicParetoCurveCheckResult<Type, ValueType>& CheckResult::asSymbolicParetoCurveCheckResult() {
-    return dynamic_cast<SymbolicParetoCurveCheckResult<Type, ValueType>&>(*this);
+template<typename ValueType>
+SymbolicParetoCurveCheckResult<ValueType>& CheckResult::asSymbolicParetoCurveCheckResult() {
+    return dynamic_cast<SymbolicParetoCurveCheckResult<ValueType>&>(*this);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicParetoCurveCheckResult<Type, ValueType> const& CheckResult::asSymbolicParetoCurveCheckResult() const {
-    return dynamic_cast<SymbolicParetoCurveCheckResult<Type, ValueType> const&>(*this);
+template<typename ValueType>
+SymbolicParetoCurveCheckResult<ValueType> const& CheckResult::asSymbolicParetoCurveCheckResult() const {
+    return dynamic_cast<SymbolicParetoCurveCheckResult<ValueType> const&>(*this);
 }
 
 bool CheckResult::hasScheduler() const {
@@ -221,27 +219,17 @@ template ExplicitCertificateCheckResult<double> const& CheckResult::asExplicitCe
 template LexicographicCheckResult<double>& CheckResult::asLexicographicCheckResult();
 template LexicographicCheckResult<double> const& CheckResult::asLexicographicCheckResult() const;
 
-template SymbolicQualitativeCheckResult<storm::dd::DdType::CUDD>& CheckResult::asSymbolicQualitativeCheckResult();
-template SymbolicQualitativeCheckResult<storm::dd::DdType::CUDD> const& CheckResult::asSymbolicQualitativeCheckResult() const;
-template SymbolicQuantitativeCheckResult<storm::dd::DdType::CUDD, double>& CheckResult::asSymbolicQuantitativeCheckResult();
-template SymbolicQuantitativeCheckResult<storm::dd::DdType::CUDD, double> const& CheckResult::asSymbolicQuantitativeCheckResult() const;
-template SymbolicParetoCurveCheckResult<storm::dd::DdType::CUDD, double>& CheckResult::asSymbolicParetoCurveCheckResult();
-template SymbolicParetoCurveCheckResult<storm::dd::DdType::CUDD, double> const& CheckResult::asSymbolicParetoCurveCheckResult() const;
-template HybridQuantitativeCheckResult<storm::dd::DdType::CUDD, double>& CheckResult::asHybridQuantitativeCheckResult();
-template HybridQuantitativeCheckResult<storm::dd::DdType::CUDD, double> const& CheckResult::asHybridQuantitativeCheckResult() const;
+template SymbolicQuantitativeCheckResult<double>& CheckResult::asSymbolicQuantitativeCheckResult();
+template SymbolicQuantitativeCheckResult<double> const& CheckResult::asSymbolicQuantitativeCheckResult() const;
+template SymbolicParetoCurveCheckResult<double>& CheckResult::asSymbolicParetoCurveCheckResult();
+template SymbolicParetoCurveCheckResult<double> const& CheckResult::asSymbolicParetoCurveCheckResult() const;
+template HybridQuantitativeCheckResult<double>& CheckResult::asHybridQuantitativeCheckResult();
+template HybridQuantitativeCheckResult<double> const& CheckResult::asHybridQuantitativeCheckResult() const;
 
-template SymbolicQualitativeCheckResult<storm::dd::DdType::Sylvan>& CheckResult::asSymbolicQualitativeCheckResult();
-template SymbolicQualitativeCheckResult<storm::dd::DdType::Sylvan> const& CheckResult::asSymbolicQualitativeCheckResult() const;
-template SymbolicQuantitativeCheckResult<storm::dd::DdType::Sylvan, double>& CheckResult::asSymbolicQuantitativeCheckResult();
-template SymbolicQuantitativeCheckResult<storm::dd::DdType::Sylvan, double> const& CheckResult::asSymbolicQuantitativeCheckResult() const;
-template SymbolicQuantitativeCheckResult<storm::dd::DdType::Sylvan, storm::RationalNumber>& CheckResult::asSymbolicQuantitativeCheckResult();
-template SymbolicQuantitativeCheckResult<storm::dd::DdType::Sylvan, storm::RationalNumber> const& CheckResult::asSymbolicQuantitativeCheckResult() const;
-template SymbolicQuantitativeCheckResult<storm::dd::DdType::Sylvan, storm::RationalFunction>& CheckResult::asSymbolicQuantitativeCheckResult();
-template SymbolicQuantitativeCheckResult<storm::dd::DdType::Sylvan, storm::RationalFunction> const& CheckResult::asSymbolicQuantitativeCheckResult() const;
-template SymbolicParetoCurveCheckResult<storm::dd::DdType::Sylvan, double>& CheckResult::asSymbolicParetoCurveCheckResult();
-template SymbolicParetoCurveCheckResult<storm::dd::DdType::Sylvan, double> const& CheckResult::asSymbolicParetoCurveCheckResult() const;
-template HybridQuantitativeCheckResult<storm::dd::DdType::Sylvan, double>& CheckResult::asHybridQuantitativeCheckResult();
-template HybridQuantitativeCheckResult<storm::dd::DdType::Sylvan, double> const& CheckResult::asHybridQuantitativeCheckResult() const;
+template SymbolicQuantitativeCheckResult<storm::RationalNumber>& CheckResult::asSymbolicQuantitativeCheckResult();
+template SymbolicQuantitativeCheckResult<storm::RationalNumber> const& CheckResult::asSymbolicQuantitativeCheckResult() const;
+template SymbolicQuantitativeCheckResult<storm::RationalFunction>& CheckResult::asSymbolicQuantitativeCheckResult();
+template SymbolicQuantitativeCheckResult<storm::RationalFunction> const& CheckResult::asSymbolicQuantitativeCheckResult() const;
 
 template QuantitativeCheckResult<storm::RationalNumber>& CheckResult::asQuantitativeCheckResult();
 template QuantitativeCheckResult<storm::RationalNumber> const& CheckResult::asQuantitativeCheckResult() const;

@@ -17,55 +17,55 @@ namespace dd {
 
 using namespace bisimulation;
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<PartitionRefiner<DdType, ValueType>> createRefiner(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                                                                   Partition<DdType, ValueType> const& initialPartition,
-                                                                   BisimulationOptions const& bisimulationOptions) {
+template<typename ValueType>
+std::unique_ptr<PartitionRefiner<ValueType>> createRefiner(storm::models::symbolic::Model<ValueType> const& model, Partition<ValueType> const& initialPartition,
+                                                           BisimulationOptions const& bisimulationOptions) {
     if (model.isOfType(storm::models::ModelType::Mdp) || model.isOfType(storm::models::ModelType::MarkovAutomaton)) {
-        return std::make_unique<NondeterministicModelPartitionRefiner<DdType, ValueType>>(
-            *model.template as<storm::models::symbolic::NondeterministicModel<DdType, ValueType>>(), initialPartition, bisimulationOptions);
+        return std::make_unique<NondeterministicModelPartitionRefiner<ValueType>>(
+            *model.template as<storm::models::symbolic::NondeterministicModel<ValueType>>(), initialPartition, bisimulationOptions);
     } else {
-        return std::make_unique<PartitionRefiner<DdType, ValueType>>(model, initialPartition, bisimulationOptions);
+        return std::make_unique<PartitionRefiner<ValueType>>(model, initialPartition, bisimulationOptions);
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-BisimulationDecomposition<DdType, ValueType, ExportValueType>::BisimulationDecomposition(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                                                                                         storm::bisimulation::BisimulationType const& bisimulationType,
-                                                                                         bisimulation::BisimulationOptions const& bisimulationOptions)
+template<typename ValueType, typename ExportValueType>
+BisimulationDecomposition<ValueType, ExportValueType>::BisimulationDecomposition(storm::models::symbolic::Model<ValueType> const& model,
+                                                                                 storm::bisimulation::BisimulationType const& bisimulationType,
+                                                                                 bisimulation::BisimulationOptions const& bisimulationOptions)
     : model(model),
       preservationInformation(model),
       bisimulationOptions(bisimulationOptions),
-      refiner(createRefiner(model, Partition<DdType, ValueType>::create(model, bisimulationType, preservationInformation), bisimulationOptions)) {
+      refiner(createRefiner(model, Partition<ValueType>::create(model, bisimulationType, preservationInformation), bisimulationOptions)) {
     this->initialize();
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-BisimulationDecomposition<DdType, ValueType, ExportValueType>::BisimulationDecomposition(
-    storm::models::symbolic::Model<DdType, ValueType> const& model, storm::bisimulation::BisimulationType const& bisimulationType,
-    bisimulation::PreservationInformation<DdType, ValueType> const& preservationInformation, bisimulation::BisimulationOptions const& bisimulationOptions)
+template<typename ValueType, typename ExportValueType>
+BisimulationDecomposition<ValueType, ExportValueType>::BisimulationDecomposition(
+    storm::models::symbolic::Model<ValueType> const& model, storm::bisimulation::BisimulationType const& bisimulationType,
+    bisimulation::PreservationInformation<ValueType> const& preservationInformation, bisimulation::BisimulationOptions const& bisimulationOptions)
     : model(model),
       preservationInformation(preservationInformation),
       bisimulationOptions(bisimulationOptions),
-      refiner(createRefiner(model, Partition<DdType, ValueType>::create(model, bisimulationType, preservationInformation), bisimulationOptions)) {
+      refiner(createRefiner(model, Partition<ValueType>::create(model, bisimulationType, preservationInformation), bisimulationOptions)) {
     this->initialize();
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-BisimulationDecomposition<DdType, ValueType, ExportValueType>::BisimulationDecomposition(
-    storm::models::symbolic::Model<DdType, ValueType> const& model, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas,
-    storm::bisimulation::BisimulationType const& bisimulationType, bisimulation::BisimulationOptions const& bisimulationOptions)
+template<typename ValueType, typename ExportValueType>
+BisimulationDecomposition<ValueType, ExportValueType>::BisimulationDecomposition(storm::models::symbolic::Model<ValueType> const& model,
+                                                                                 std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas,
+                                                                                 storm::bisimulation::BisimulationType const& bisimulationType,
+                                                                                 bisimulation::BisimulationOptions const& bisimulationOptions)
     : model(model),
       preservationInformation(model, formulas),
       bisimulationOptions(bisimulationOptions),
-      refiner(createRefiner(model, Partition<DdType, ValueType>::create(model, bisimulationType, formulas, bisimulationOptions), bisimulationOptions)) {
+      refiner(createRefiner(model, Partition<ValueType>::create(model, bisimulationType, formulas, bisimulationOptions), bisimulationOptions)) {
     this->initialize();
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-BisimulationDecomposition<DdType, ValueType, ExportValueType>::BisimulationDecomposition(
-    storm::models::symbolic::Model<DdType, ValueType> const& model, Partition<DdType, ValueType> const& initialPartition,
-    bisimulation::PreservationInformation<DdType, ValueType> const& preservationInformation, bisimulation::BisimulationOptions const& bisimulationOptions)
+template<typename ValueType, typename ExportValueType>
+BisimulationDecomposition<ValueType, ExportValueType>::BisimulationDecomposition(
+    storm::models::symbolic::Model<ValueType> const& model, Partition<ValueType> const& initialPartition,
+    bisimulation::PreservationInformation<ValueType> const& preservationInformation, bisimulation::BisimulationOptions const& bisimulationOptions)
     : model(model),
       preservationInformation(preservationInformation),
       bisimulationOptions(bisimulationOptions),
@@ -73,11 +73,11 @@ BisimulationDecomposition<DdType, ValueType, ExportValueType>::BisimulationDecom
     this->initialize();
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-BisimulationDecomposition<DdType, ValueType, ExportValueType>::~BisimulationDecomposition() = default;
+template<typename ValueType, typename ExportValueType>
+BisimulationDecomposition<ValueType, ExportValueType>::~BisimulationDecomposition() = default;
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-void BisimulationDecomposition<DdType, ValueType, ExportValueType>::initialize() {
+template<typename ValueType, typename ExportValueType>
+void BisimulationDecomposition<ValueType, ExportValueType>::initialize() {
     verboseProgress = bisimulationOptions.verbose;
     showProgressDelay = bisimulationOptions.showProgressDelay;
 
@@ -90,8 +90,8 @@ void BisimulationDecomposition<DdType, ValueType, ExportValueType>::initialize()
     STORM_LOG_TRACE("Initial partition has " << refiner->getStatePartition().getNodeCount() << " nodes.");
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-void BisimulationDecomposition<DdType, ValueType, ExportValueType>::compute(bisimulation::SignatureMode const& mode) {
+template<typename ValueType, typename ExportValueType>
+void BisimulationDecomposition<ValueType, ExportValueType>::compute(bisimulation::SignatureMode const& mode) {
     STORM_LOG_ASSERT(refiner, "No suitable refiner.");
     STORM_LOG_ASSERT(this->refiner->getStatus() != Status::FixedPoint, "Can only proceed if no fixpoint has been reached yet.");
 
@@ -121,8 +121,8 @@ void BisimulationDecomposition<DdType, ValueType, ExportValueType>::compute(bisi
                    << "ms, refinement: " << std::chrono::duration_cast<std::chrono::milliseconds>(refiner->getTotalRefinementTime()).count() << "ms).");
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-bool BisimulationDecomposition<DdType, ValueType, ExportValueType>::compute(uint64_t steps, bisimulation::SignatureMode const& mode) {
+template<typename ValueType, typename ExportValueType>
+bool BisimulationDecomposition<ValueType, ExportValueType>::compute(uint64_t steps, bisimulation::SignatureMode const& mode) {
     STORM_LOG_ASSERT(refiner, "No suitable refiner.");
     STORM_LOG_ASSERT(this->refiner->getStatus() != Status::FixedPoint, "Can only proceed if no fixpoint has been reached yet.");
     STORM_LOG_ASSERT(steps > 0, "Can only perform positive number of steps.");
@@ -149,18 +149,18 @@ bool BisimulationDecomposition<DdType, ValueType, ExportValueType>::compute(uint
     return !refined;
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-bool BisimulationDecomposition<DdType, ValueType, ExportValueType>::getReachedFixedPoint() const {
+template<typename ValueType, typename ExportValueType>
+bool BisimulationDecomposition<ValueType, ExportValueType>::getReachedFixedPoint() const {
     return this->refiner->getStatus() == Status::FixedPoint;
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-std::shared_ptr<storm::models::Model<ExportValueType>> BisimulationDecomposition<DdType, ValueType, ExportValueType>::getQuotient(
+template<typename ValueType, typename ExportValueType>
+std::shared_ptr<storm::models::Model<ExportValueType>> BisimulationDecomposition<ValueType, ExportValueType>::getQuotient(
     storm::dd::bisimulation::QuotientFormat const& quotientFormat) const {
     std::shared_ptr<storm::models::Model<ExportValueType>> quotient;
     if (this->refiner->getStatus() == Status::FixedPoint) {
         STORM_LOG_INFO("Starting full quotient extraction.");
-        QuotientExtractor<DdType, ValueType, ExportValueType> extractor(quotientFormat, bisimulationOptions);
+        QuotientExtractor<ValueType, ExportValueType> extractor(quotientFormat, bisimulationOptions);
         quotient = extractor.extract(model, refiner->getStatePartition(), preservationInformation);
     } else {
         STORM_LOG_THROW(model.getType() == storm::models::ModelType::Dtmc || model.getType() == storm::models::ModelType::Mdp,
@@ -168,7 +168,7 @@ std::shared_ptr<storm::models::Model<ExportValueType>> BisimulationDecomposition
 
         STORM_LOG_INFO("Starting partial quotient extraction.");
         if (!partialQuotientExtractor) {
-            partialQuotientExtractor = std::make_unique<bisimulation::PartialQuotientExtractor<DdType, ValueType, ExportValueType>>(model, quotientFormat);
+            partialQuotientExtractor = std::make_unique<bisimulation::PartialQuotientExtractor<ValueType, ExportValueType>>(model, quotientFormat);
         }
 
         quotient = partialQuotientExtractor->extract(refiner->getStatePartition(), preservationInformation);
@@ -178,20 +178,19 @@ std::shared_ptr<storm::models::Model<ExportValueType>> BisimulationDecomposition
     return quotient;
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-void BisimulationDecomposition<DdType, ValueType, ExportValueType>::refineWrtRewardModels() {
+template<typename ValueType, typename ExportValueType>
+void BisimulationDecomposition<ValueType, ExportValueType>::refineWrtRewardModels() {
     for (auto const& rewardModelName : this->preservationInformation.getRewardModelNames()) {
         auto const& rewardModel = this->model.getRewardModel(rewardModelName);
         refiner->refineWrtRewardModel(rewardModel);
     }
 }
 
-template class BisimulationDecomposition<storm::dd::DdType::CUDD, double>;
+template class BisimulationDecomposition<double>;
+template class BisimulationDecomposition<storm::RationalNumber>;
+template class BisimulationDecomposition<storm::RationalFunction>;
 
-template class BisimulationDecomposition<storm::dd::DdType::Sylvan, double>;
-template class BisimulationDecomposition<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class BisimulationDecomposition<storm::dd::DdType::Sylvan, storm::RationalNumber, double>;
-template class BisimulationDecomposition<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class BisimulationDecomposition<storm::RationalNumber, double>;
 
 }  // namespace dd
 }  // namespace storm

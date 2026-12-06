@@ -5,7 +5,7 @@
 namespace storm {
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Mdp;
 }
 }  // namespace models
@@ -13,11 +13,11 @@ class Mdp;
 namespace dd {
 namespace bisimulation {
 
-template<storm::dd::DdType DdType, typename ValueType>
-class NondeterministicModelPartitionRefiner : public PartitionRefiner<DdType, ValueType> {
+template<typename ValueType>
+class NondeterministicModelPartitionRefiner : public PartitionRefiner<ValueType> {
    public:
-    NondeterministicModelPartitionRefiner(storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-                                          Partition<DdType, ValueType> const& initialStatePartition, BisimulationOptions const& bisimulationOptions);
+    NondeterministicModelPartitionRefiner(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                          Partition<ValueType> const& initialStatePartition, BisimulationOptions const& bisimulationOptions);
 
     /*!
      * Refines the partition.
@@ -30,21 +30,21 @@ class NondeterministicModelPartitionRefiner : public PartitionRefiner<DdType, Va
     /*!
      * Retrieves the current choice partition in the refinement process.
      */
-    Partition<DdType, ValueType> const& getChoicePartition() const;
+    Partition<ValueType> const& getChoicePartition() const;
 
    private:
-    virtual bool refineWrtStateActionRewards(storm::dd::Add<DdType, ValueType> const& stateActionRewards) override;
+    virtual bool refineWrtStateActionRewards(storm::dd::Add<ValueType> const& stateActionRewards) override;
 
-    virtual bool refineWrtStateRewards(storm::dd::Add<DdType, ValueType> const& stateRewards) override;
+    virtual bool refineWrtStateRewards(storm::dd::Add<ValueType> const& stateRewards) override;
 
     /// The model to refine.
-    storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model;
+    storm::models::symbolic::NondeterministicModel<ValueType> const& model;
 
     /// The choice partition in the refinement process.
-    Partition<DdType, ValueType> choicePartition;
+    Partition<ValueType> choicePartition;
 
     /// The object used to refine the state partition based on the signatures.
-    SignatureRefiner<DdType, ValueType> stateSignatureRefiner;
+    SignatureRefiner<ValueType> stateSignatureRefiner;
 
     /// A flag indicating whether the state partition has been refined at least once.
     bool statePartitonHasBeenRefinedOnce;

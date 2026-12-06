@@ -1,6 +1,5 @@
 #pragma once
 
-#include "storm/dd/DdType.h"
 #include "storm/modelchecker/AbstractModelChecker.h"
 
 #include "storm-gamebased-ar/abstraction/AbstractionOptions.h"
@@ -10,10 +9,10 @@ namespace storm {
 class Environment;
 
 namespace dd {
-template<storm::dd::DdType DdType>
+
 class Bdd;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Add;
 }  // namespace dd
 
@@ -22,16 +21,16 @@ template<typename ValueType>
 class Model;
 
 namespace symbolic {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Model;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Dtmc;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Mdp;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class StochasticTwoPlayerGame;
 }  // namespace symbolic
 }  // namespace models
@@ -43,7 +42,7 @@ class SymbolicMdpPrctlModelChecker;
 template<typename ValueType>
 class QuantitativeCheckResult;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class SymbolicQuantitativeCheckResult;
 }  // namespace modelchecker
 }  // namespace storm
@@ -52,18 +51,14 @@ namespace storm::gbar {
 namespace abstraction {
 class QualitativeResultMinMax;
 
-template<storm::dd::DdType DdType>
 class SymbolicQualitativeResultMinMax;
 
-template<storm::dd::DdType DdType>
 class SymbolicQualitativeMdpResultMinMax;
 
-template<storm::dd::DdType DdType>
 class SymbolicQualitativeGameResultMinMax;
 
 class StateSet;
 
-template<storm::dd::DdType DdType>
 class SymbolicStateSet;
 }  // namespace abstraction
 
@@ -73,7 +68,6 @@ template<typename ModelType>
 class AbstractAbstractionRefinementModelChecker : public storm::modelchecker::AbstractModelChecker<ModelType> {
    public:
     typedef typename ModelType::ValueType ValueType;
-    static const storm::dd::DdType DdType = ModelType::DdType;
 
     /*!
      * Constructs a model checker for the given model.
@@ -136,62 +130,61 @@ class AbstractAbstractionRefinementModelChecker : public storm::modelchecker::Ab
                                                                                                 storm::gbar::abstraction::StateSet const& constraintStates,
                                                                                                 storm::gbar::abstraction::StateSet const& targetStates);
     std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> computeQualitativeResult(
-        Environment const& env, storm::models::symbolic::Model<DdType, ValueType> const& abstractModel,
-        storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates);
+        Environment const& env, storm::models::symbolic::Model<ValueType> const& abstractModel,
+        storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates);
     std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> computeQualitativeResult(
-        Environment const& env, storm::models::symbolic::Dtmc<DdType, ValueType> const& abstractModel,
-        storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates);
+        Environment const& env, storm::models::symbolic::Dtmc<ValueType> const& abstractModel,
+        storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates);
     std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> computeQualitativeResult(
-        Environment const& env, storm::models::symbolic::Mdp<DdType, ValueType> const& abstractModel,
-        storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates);
+        Environment const& env, storm::models::symbolic::Mdp<ValueType> const& abstractModel,
+        storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates);
     std::unique_ptr<storm::gbar::abstraction::QualitativeResultMinMax> computeQualitativeResult(
-        Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType> const& abstractModel,
-        storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates);
-    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax<DdType>> computeQualitativeResultReuse(
-        storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType> const& abstractModel, storm::dd::Bdd<DdType> const& transitionMatrixBdd,
-        storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
+        Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& abstractModel,
+        storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates);
+    std::unique_ptr<storm::gbar::abstraction::SymbolicQualitativeGameResultMinMax> computeQualitativeResultReuse(
+        storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& abstractModel, storm::dd::Bdd const& transitionMatrixBdd,
+        storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates,
         uint64_t abstractionPlayer, storm::OptimizationDirection const& modelNondeterminismDirection, bool requiresSchedulers);
     std::unique_ptr<storm::modelchecker::CheckResult> checkForResultAfterQualitativeCheck(storm::models::Model<ValueType> const& abstractModel);
-    std::unique_ptr<storm::modelchecker::CheckResult> checkForResultAfterQualitativeCheck(
-        storm::models::symbolic::Model<DdType, ValueType> const& abstractModel);
+    std::unique_ptr<storm::modelchecker::CheckResult> checkForResultAfterQualitativeCheck(storm::models::symbolic::Model<ValueType> const& abstractModel);
 
     // Methods related to the quantitative solution.
     bool skipQuantitativeSolution(storm::models::Model<ValueType> const& abstractModel,
                                   storm::gbar::abstraction::QualitativeResultMinMax const& qualitativeResults);
-    bool skipQuantitativeSolution(storm::models::symbolic::Model<DdType, ValueType> const& abstractModel,
-                                  storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults);
+    bool skipQuantitativeSolution(storm::models::symbolic::Model<ValueType> const& abstractModel,
+                                  storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults);
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> computeQuantitativeResult(
         Environment const& env, storm::models::Model<ValueType> const& abstractModel, storm::gbar::abstraction::StateSet const& constraintStates,
         storm::gbar::abstraction::StateSet const& targetStates, storm::gbar::abstraction::QualitativeResultMinMax const& qualitativeResults);
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> computeQuantitativeResult(
-        Environment const& env, storm::models::symbolic::Model<DdType, ValueType> const& abstractModel,
-        storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
-        storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults);
+        Environment const& env, storm::models::symbolic::Model<ValueType> const& abstractModel,
+        storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates,
+        storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults);
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> computeQuantitativeResult(
-        Environment const& env, storm::models::symbolic::Dtmc<DdType, ValueType> const& abstractModel,
-        storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
-        storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults);
+        Environment const& env, storm::models::symbolic::Dtmc<ValueType> const& abstractModel,
+        storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates,
+        storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults);
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> computeQuantitativeResult(
-        Environment const& env, storm::models::symbolic::Mdp<DdType, ValueType> const& abstractModel,
-        storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
-        storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults);
+        Environment const& env, storm::models::symbolic::Mdp<ValueType> const& abstractModel,
+        storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates,
+        storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults);
     std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>> computeQuantitativeResult(
-        Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType> const& abstractModel,
-        storm::gbar::abstraction::SymbolicStateSet<DdType> const& constraintStates, storm::gbar::abstraction::SymbolicStateSet<DdType> const& targetStates,
-        storm::gbar::abstraction::SymbolicQualitativeResultMinMax<DdType> const& qualitativeResults);
+        Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& abstractModel,
+        storm::gbar::abstraction::SymbolicStateSet const& constraintStates, storm::gbar::abstraction::SymbolicStateSet const& targetStates,
+        storm::gbar::abstraction::SymbolicQualitativeResultMinMax const& qualitativeResults);
     void filterInitialStates(storm::models::Model<ValueType> const& abstractModel,
                              std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>>& bounds);
-    void filterInitialStates(storm::models::symbolic::Model<DdType, ValueType> const& abstractModel,
+    void filterInitialStates(storm::models::symbolic::Model<ValueType> const& abstractModel,
                              std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>>& bounds);
     void printBoundsInformation(std::pair<std::unique_ptr<storm::modelchecker::CheckResult>, std::unique_ptr<storm::modelchecker::CheckResult>>& bounds);
-    void printBoundsInformation(storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType> const& lowerBounds,
-                                storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType> const& upperBounds);
+    void printBoundsInformation(storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType> const& lowerBounds,
+                                storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType> const& upperBounds);
     bool checkForResultAfterQuantitativeCheck(storm::models::Model<ValueType> const& abstractModel, bool lowerBounds,
                                               storm::modelchecker::QuantitativeCheckResult<ValueType> const& result);
     std::unique_ptr<storm::modelchecker::CheckResult> computeReachabilityProbabilitiesHelper(
-        Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType> const& abstractModel,
-        storm::OptimizationDirection const& player1Direction, storm::OptimizationDirection const& player2Direction, storm::dd::Bdd<DdType> const& maybeStates,
-        storm::dd::Bdd<DdType> const& prob1States, storm::dd::Add<DdType, ValueType> const& startValues);
+        Environment const& env, storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& abstractModel,
+        storm::OptimizationDirection const& player1Direction, storm::OptimizationDirection const& player2Direction, storm::dd::Bdd const& maybeStates,
+        storm::dd::Bdd const& prob1States, storm::dd::Add<ValueType> const& startValues);
 
     /// Tries to obtain the results from the bounds. If either of the two bounds is null, the result is assumed
     /// to be the non-null bound. If neither is null and the bounds are sufficiently close, the average of the
