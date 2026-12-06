@@ -1,12 +1,12 @@
 // Compile-time verification that every registered DD backend satisfies the contract in BackendConcepts.h.
 // This file contains no code but ensures that the contracts are checked and fail here.
 
-#include "storm/dd/impl/AddImpl.h"
-#include "storm/dd/impl/BddImpl.h"
-#include "storm/dd/impl/DdManagerImpl.h"
 #include "storm/dd/backend/BackendConcepts.h"
 #include "storm/dd/backend/BackendTraits.h"
 #include "storm/dd/backend/DdBackends.h"
+#include "storm/dd/impl/AddImpl.h"
+#include "storm/dd/impl/BddImpl.h"
+#include "storm/dd/impl/DdManagerImpl.h"
 #include "storm/environment/dd/DdEnvironment.h"
 
 namespace storm {

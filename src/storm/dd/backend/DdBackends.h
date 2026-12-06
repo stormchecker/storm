@@ -96,5 +96,19 @@ auto dispatchDdTypeSupporting(DdType type, F&& f) {
     return detail::dispatchDdTypeSupporting<ValueType>(type, std::forward<F>(f), RegisteredDdTypes{});
 }
 
+/*!
+ * Checks whether the given backend supports the ValueType.
+ */
+template<typename ValueType>
+bool ddTypeSupportsValueType(DdType type) {
+    bool result = false;
+    RegisteredDdTypes::forEach([&]<DdType T>() {
+        if (type == T && BackendTraits<T>::template supportsValueType<ValueType>) {
+            result = true;
+        }
+    });
+    return result;
+}
+
 }  // namespace dd
 }  // namespace storm
