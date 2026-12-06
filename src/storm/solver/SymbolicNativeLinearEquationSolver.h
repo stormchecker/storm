@@ -13,8 +13,8 @@ namespace solver {
  * An interface that represents an abstract symbolic linear equation solver. In addition to solving a system of
  * linear equations, the functionality to repeatedly multiply a matrix with a given vector is provided.
  */
-template<storm::dd::DdType DdType, typename ValueType = double>
-class SymbolicNativeLinearEquationSolver : public SymbolicLinearEquationSolver<DdType, ValueType> {
+template<typename ValueType = double>
+class SymbolicNativeLinearEquationSolver : public SymbolicLinearEquationSolver<ValueType> {
    public:
     /*!
      * Constructs a symbolic linear equation solver.
@@ -35,7 +35,7 @@ class SymbolicNativeLinearEquationSolver : public SymbolicLinearEquationSolver<D
      * variables.
      * @param settings The settings to use.
      */
-    SymbolicNativeLinearEquationSolver(storm::dd::Add<DdType, ValueType> const& A, storm::dd::Bdd<DdType> const& allRows,
+    SymbolicNativeLinearEquationSolver(storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows,
                                        std::set<storm::expressions::Variable> const& rowMetaVariables,
                                        std::set<storm::expressions::Variable> const& columnMetaVariables,
                                        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs);
@@ -51,7 +51,7 @@ class SymbolicNativeLinearEquationSolver : public SymbolicLinearEquationSolver<D
      * variables.
      * @param settings The settings to use.
      */
-    SymbolicNativeLinearEquationSolver(storm::dd::Bdd<DdType> const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
+    SymbolicNativeLinearEquationSolver(storm::dd::Bdd const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
                                        std::set<storm::expressions::Variable> const& columnMetaVariables,
                                        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs);
 
@@ -64,8 +64,8 @@ class SymbolicNativeLinearEquationSolver : public SymbolicLinearEquationSolver<D
      * @param b The right-hand side of the equation system. Its length must be equal to the number of rows of A.
      * @return The solution of the equation system.
      */
-    virtual storm::dd::Add<DdType, ValueType> solveEquations(Environment const& env, storm::dd::Add<DdType, ValueType> const& x,
-                                                             storm::dd::Add<DdType, ValueType> const& b) const override;
+    virtual storm::dd::Add<ValueType> solveEquations(Environment const& env, storm::dd::Add<ValueType> const& x,
+                                                     storm::dd::Add<ValueType> const& b) const override;
 
     virtual LinearEquationSolverProblemFormat getEquationProblemFormat(Environment const& env) const override;
     virtual LinearEquationSolverRequirements getRequirements(Environment const& env) const override;
@@ -73,64 +73,60 @@ class SymbolicNativeLinearEquationSolver : public SymbolicLinearEquationSolver<D
    private:
     NativeLinearEquationSolverMethod getMethod(Environment const& env, bool isExactMode) const;
 
-    storm::dd::Add<DdType, ValueType> solveEquationsJacobi(Environment const& env, storm::dd::Add<DdType, ValueType> const& x,
-                                                           storm::dd::Add<DdType, ValueType> const& b) const;
-    storm::dd::Add<DdType, ValueType> solveEquationsPower(Environment const& env, storm::dd::Add<DdType, ValueType> const& x,
-                                                          storm::dd::Add<DdType, ValueType> const& b) const;
-    storm::dd::Add<DdType, ValueType> solveEquationsRationalSearch(Environment const& env, storm::dd::Add<DdType, ValueType> const& x,
-                                                                   storm::dd::Add<DdType, ValueType> const& b) const;
+    storm::dd::Add<ValueType> solveEquationsJacobi(Environment const& env, storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
+    storm::dd::Add<ValueType> solveEquationsPower(Environment const& env, storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
+    storm::dd::Add<ValueType> solveEquationsRationalSearch(Environment const& env, storm::dd::Add<ValueType> const& x,
+                                                           storm::dd::Add<ValueType> const& b) const;
 
     /*!
      * Determines whether the given vector x satisfies x = Ax + b.
      */
-    bool isSolutionFixedPoint(storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
+    bool isSolutionFixedPoint(storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
 
     template<typename RationalType, typename ImpreciseType>
-    static storm::dd::Add<DdType, RationalType> sharpen(uint64_t precision, SymbolicNativeLinearEquationSolver<DdType, RationalType> const& rationalSolver,
-                                                        storm::dd::Add<DdType, ImpreciseType> const& x, storm::dd::Add<DdType, RationalType> const& rationalB,
-                                                        bool& isSolution);
+    static storm::dd::Add<RationalType> sharpen(uint64_t precision, SymbolicNativeLinearEquationSolver<RationalType> const& rationalSolver,
+                                                storm::dd::Add<ImpreciseType> const& x, storm::dd::Add<RationalType> const& rationalB, bool& isSolution);
 
     template<typename RationalType, typename ImpreciseType>
-    storm::dd::Add<DdType, RationalType> solveEquationsRationalSearchHelper(Environment const& env,
-                                                                            SymbolicNativeLinearEquationSolver<DdType, RationalType> const& rationalSolver,
-                                                                            SymbolicNativeLinearEquationSolver<DdType, ImpreciseType> const& impreciseSolver,
-                                                                            storm::dd::Add<DdType, RationalType> const& rationalB,
-                                                                            storm::dd::Add<DdType, ImpreciseType> const& x,
-                                                                            storm::dd::Add<DdType, ImpreciseType> const& b) const;
+    storm::dd::Add<RationalType> solveEquationsRationalSearchHelper(Environment const& env,
+                                                                    SymbolicNativeLinearEquationSolver<RationalType> const& rationalSolver,
+                                                                    SymbolicNativeLinearEquationSolver<ImpreciseType> const& impreciseSolver,
+                                                                    storm::dd::Add<RationalType> const& rationalB, storm::dd::Add<ImpreciseType> const& x,
+                                                                    storm::dd::Add<ImpreciseType> const& b) const;
     template<typename ImpreciseType>
-    typename std::enable_if<std::is_same<ValueType, ImpreciseType>::value && storm::NumberTraits<ValueType>::IsExact, storm::dd::Add<DdType, ValueType>>::type
-    solveEquationsRationalSearchHelper(Environment const& env, storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
+    typename std::enable_if<std::is_same<ValueType, ImpreciseType>::value && storm::NumberTraits<ValueType>::IsExact, storm::dd::Add<ValueType>>::type
+    solveEquationsRationalSearchHelper(Environment const& env, storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
     template<typename ImpreciseType>
-    typename std::enable_if<std::is_same<ValueType, ImpreciseType>::value && !storm::NumberTraits<ValueType>::IsExact, storm::dd::Add<DdType, ValueType>>::type
-    solveEquationsRationalSearchHelper(Environment const& env, storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
+    typename std::enable_if<std::is_same<ValueType, ImpreciseType>::value && !storm::NumberTraits<ValueType>::IsExact, storm::dd::Add<ValueType>>::type
+    solveEquationsRationalSearchHelper(Environment const& env, storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
     template<typename ImpreciseType>
-    typename std::enable_if<!std::is_same<ValueType, ImpreciseType>::value, storm::dd::Add<DdType, ValueType>>::type solveEquationsRationalSearchHelper(
-        Environment const& env, storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
+    typename std::enable_if<!std::is_same<ValueType, ImpreciseType>::value, storm::dd::Add<ValueType>>::type solveEquationsRationalSearchHelper(
+        Environment const& env, storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
 
-    template<storm::dd::DdType DdTypePrime, typename ValueTypePrime>
+    template<typename ValueTypePrime>
     friend class SymbolicNativeLinearEquationSolver;
 
     struct PowerIterationResult {
-        PowerIterationResult(SolverStatus status, uint64_t iterations, storm::dd::Add<DdType, ValueType> const& values)
+        PowerIterationResult(SolverStatus status, uint64_t iterations, storm::dd::Add<ValueType> const& values)
             : status(status), iterations(iterations), values(values) {
             // Intentionally left empty.
         }
 
         SolverStatus status;
         uint64_t iterations;
-        storm::dd::Add<DdType, ValueType> values;
+        storm::dd::Add<ValueType> values;
     };
 
-    PowerIterationResult performPowerIteration(storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b,
-                                               ValueType const& precision, bool relativeTerminationCriterion, uint64_t maximalIterations) const;
+    PowerIterationResult performPowerIteration(storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b, ValueType const& precision,
+                                               bool relativeTerminationCriterion, uint64_t maximalIterations) const;
 };
 
-template<storm::dd::DdType DdType, typename ValueType>
-class SymbolicNativeLinearEquationSolverFactory : SymbolicLinearEquationSolverFactory<DdType, ValueType> {
+template<typename ValueType>
+class SymbolicNativeLinearEquationSolverFactory : SymbolicLinearEquationSolverFactory<ValueType> {
    public:
-    using SymbolicLinearEquationSolverFactory<DdType, ValueType>::create;
+    using SymbolicLinearEquationSolverFactory<ValueType>::create;
 
-    virtual std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> create(Environment const& env) const override;
+    virtual std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> create(Environment const& env) const override;
 };
 
 }  // namespace solver
