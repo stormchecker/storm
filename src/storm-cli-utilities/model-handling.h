@@ -352,8 +352,8 @@ auto castAndApply(std::shared_ptr<storm::models::ModelBase> const& model, auto c
                 // Avoiding a couple of unnecessary template instantiations
                 STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "Symbolic interval models are currently not supported.");
             } else {
-                return storm::dd::dispatchDdTypeSupporting<ValueType>(*ddType, [&](auto ddTag) {
-                    return castAndApplyImpl.template operator()<storm::models::symbolic::Model<decltype(ddTag)::value, ValueType>>();
+                return storm::dd::dispatchDdTypeSupporting<ValueType>(*ddType, [&]<storm::dd::DdType DdType>() {
+                    return castAndApplyImpl.template operator()<storm::models::symbolic::Model<DdType, ValueType>>();
                 });
             }
         }
@@ -392,8 +392,8 @@ auto applyValueType(ModelProcessingInformation::ValueType vt, auto const& callba
 
 auto applyDdLibValueType(storm::dd::DdType dd, ModelProcessingInformation::ValueType vt, auto const& callback) {
     return applyValueType(vt, [&]<typename ValueType>() {
-        return storm::dd::dispatchDdTypeSupporting<ValueType>(dd,
-                                                              [&](auto ddTag) { return callback.template operator()<decltype(ddTag)::value, ValueType>(); });
+        return storm::dd::dispatchDdTypeSupporting<ValueType>(
+            dd, [&]<storm::dd::DdType DdType>() { return callback.template operator()<DdType, ValueType>(); });
     });
 }
 

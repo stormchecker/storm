@@ -80,8 +80,8 @@ CoreSettings::CoreSettings() : ModuleSettings(moduleName), engine(storm::utility
     // Initialize options for all available DD libraries
     std::vector<std::string> ddLibraries;
     std::string ddDefault = "";
-    storm::dd::RegisteredDdTypes::forEach([&](auto type) {
-        using Traits = storm::dd::BackendTraits<decltype(type)::value>;
+    storm::dd::RegisteredDdTypes::forEach([&]<storm::dd::DdType T>() {
+        using Traits = storm::dd::BackendTraits<T>;
         if constexpr (Traits::available) {
             ddLibraries.push_back(std::string(Traits::name));
             ddDefault = std::string(Traits::name);  // Later registered backends take priority as default (Sylvan over CUDD)
@@ -201,9 +201,9 @@ storm::dd::DdType CoreSettings::getDdLibraryType() const {
     std::string ddLibraryAsString = this->getOption(ddLibraryOptionName).getArgumentByName("name").getValueAsString();
     // Defaults to the first registered backend (CUDD) if the name is not known.
     auto result = storm::dd::RegisteredDdTypes::first;
-    storm::dd::RegisteredDdTypes::forEach([&](auto type) {
-        if (ddLibraryAsString == storm::dd::BackendTraits<decltype(type)::value>::name) {
-            result = decltype(type)::value;
+    storm::dd::RegisteredDdTypes::forEach([&]<storm::dd::DdType T>() {
+        if (ddLibraryAsString == storm::dd::BackendTraits<T>::name) {
+            result = T;
         }
     });
     return result;

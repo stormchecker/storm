@@ -11,7 +11,7 @@ std::ostream& operator<<(std::ostream& os, ModelRepresentation const& representa
         os << "sparse";
     } else {
         storm::dd::dispatchDdType(static_cast<storm::dd::DdType>(static_cast<int>(representation) - 1),
-                                  [&os](auto ddType) { os << "DD (" << storm::dd::BackendTraits<decltype(ddType)::value>::name << ")"; });
+                                  [&os]<storm::dd::DdType DdType>() { os << "DD (" << storm::dd::BackendTraits<DdType>::name << ")"; });
     }
     return os;
 }
