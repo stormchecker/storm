@@ -15,6 +15,11 @@ BaseExpression::BaseExpression(ExpressionManager const& manager, Type const& typ
     // Intentionally left empty.
 }
 
+void BaseExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
+    VariableGatheringCache cache;
+    gatherVariablesCached(variables, cache);
+}
+
 void BaseExpression::gatherVariablesCached(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
     if (weak_from_this().expired()) {
         // Direct gatherVariables() calls also support nodes not owned by a shared_ptr.
@@ -29,11 +34,6 @@ void BaseExpression::gatherVariablesCached(std::set<storm::expressions::Variable
         it = cache.emplace(std::move(self), std::move(freeVariables)).first;
     }
     variables.insert(it->second.begin(), it->second.end());
-}
-
-void BaseExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache&) const {
-    // Leaves and custom expression classes retain their existing implementation.
-    gatherVariables(variables);
 }
 
 std::shared_ptr<BaseExpression const> BaseExpression::simplify() const {

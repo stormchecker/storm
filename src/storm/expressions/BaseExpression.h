@@ -181,7 +181,7 @@ class BaseExpression : public std::enable_shared_from_this<BaseExpression> {
      *
      * @param The set into which all variables in this expresson are inserted.
      */
-    virtual void gatherVariables(std::set<storm::expressions::Variable>& variables) const = 0;
+    void gatherVariables(std::set<storm::expressions::Variable>& variables) const;
 
     using VariableGatheringCache = std::unordered_map<std::shared_ptr<BaseExpression const>, std::set<storm::expressions::Variable>>;
 
@@ -189,7 +189,7 @@ class BaseExpression : public std::enable_shared_from_this<BaseExpression> {
     void gatherVariablesCached(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const;
 
     /*! Gather this node's free variables, using the supplied cache for its children. */
-    virtual void gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const;
+    virtual void gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const = 0;
 
     using SimplificationCache = std::unordered_map<std::shared_ptr<BaseExpression const>, std::shared_ptr<BaseExpression const>>;
 

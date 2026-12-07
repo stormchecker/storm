@@ -29,7 +29,7 @@ bool TranscendentalNumberLiteralExpression::isLiteral() const {
     return true;
 }
 
-void TranscendentalNumberLiteralExpression::gatherVariables(std::set<storm::expressions::Variable>&) const {
+void TranscendentalNumberLiteralExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>&, VariableGatheringCache&) const {
     // A constant value is not supposed to have any variable
 }
 

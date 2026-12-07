@@ -15,11 +15,6 @@ FunctionCallExpression::FunctionCallExpression(ExpressionManager const& manager,
     // Intentionally left empty
 }
 
-void FunctionCallExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
-    VariableGatheringCache cache;
-    gatherVariablesCached(variables, cache);
-}
-
 void FunctionCallExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
     for (auto const& a : arguments) {
         a->gatherVariablesCached(variables, cache);

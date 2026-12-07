@@ -19,11 +19,6 @@ bool BinaryExpression::containsVariables() const {
     return this->getFirstOperand()->containsVariables() || this->getSecondOperand()->containsVariables();
 }
 
-void BinaryExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
-    VariableGatheringCache cache;
-    gatherVariablesCached(variables, cache);
-}
-
 void BinaryExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
     this->getFirstOperand()->gatherVariablesCached(variables, cache);
     this->getSecondOperand()->gatherVariablesCached(variables, cache);

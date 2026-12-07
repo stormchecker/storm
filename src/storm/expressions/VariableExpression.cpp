@@ -55,7 +55,7 @@ bool VariableExpression::isVariable() const {
     return true;
 }
 
-void VariableExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
+void VariableExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache&) const {
     variables.insert(this->getVariable());
 }
 

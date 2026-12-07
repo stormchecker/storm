@@ -17,11 +17,6 @@ ConstructorArrayExpression::ConstructorArrayExpression(ExpressionManager const& 
     // Intentionally left empty
 }
 
-void ConstructorArrayExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
-    VariableGatheringCache cache;
-    gatherVariablesCached(variables, cache);
-}
-
 void ConstructorArrayExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
     // The indexVar should not be gathered (unless it is already contained).
     bool indexVarContained = variables.find(indexVar) != variables.end();

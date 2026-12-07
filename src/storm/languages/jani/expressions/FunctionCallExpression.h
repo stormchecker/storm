@@ -23,7 +23,6 @@ class FunctionCallExpression : public BaseExpression {
 
     virtual ~FunctionCallExpression() = default;
 
-    virtual void gatherVariables(std::set<storm::expressions::Variable>& variables) const override;
     virtual void gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const override;
     virtual bool containsVariables() const override;
     virtual std::shared_ptr<BaseExpression const> simplifyImpl(SimplificationCache& cache) const override;

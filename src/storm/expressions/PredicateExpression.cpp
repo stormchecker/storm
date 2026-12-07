@@ -127,11 +127,6 @@ std::shared_ptr<BaseExpression const> PredicateExpression::getOperand(uint_fast6
     return operands[operandIndex];
 }
 
-void PredicateExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
-    VariableGatheringCache cache;
-    gatherVariablesCached(variables, cache);
-}
-
 void PredicateExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
     for (auto const& operand : operands) {
         operand->gatherVariablesCached(variables, cache);
