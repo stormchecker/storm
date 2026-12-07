@@ -5,7 +5,8 @@
 #include "storm-parsers/api/model_descriptions.h"
 #include "storm-parsers/parser/JaniParser.h"
 #include "storm-parsers/parser/PrismParser.h"
-#include "storm/api/storm.h"
+#include "storm/api/properties.h"
+#include "storm/api/verification.h"
 #include "storm/builder/DdJaniModelBuilder.h"
 #include "storm/dd/Add.h"
 #include "storm/dd/Bdd.h"
@@ -443,21 +444,6 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizationNondeterminismOffset) {
     EXPECT_EQ(8ul, model->getNumberOfChoices());
 }
 
-template<storm::dd::DdType DdType>
-std::map<std::string, double> checkJaniPropertiesWithDdEngine(std::string const& pathInTestResourcesDir) {
-    auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/" + pathInTestResourcesDir);
-    auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
-    storm::Environment env;
-    auto model = storm::api::buildSymbolicModel<DdType, double>(env, modelAndProperties.first, formulas);
-    std::map<std::string, double> result;
-    for (uint64_t i = 0; i < formulas.size(); ++i) {
-        auto checkResult = storm::api::verifyWithDdEngine<DdType, double>(env, model, storm::api::createTask<double>(formulas[i], true));
-        checkResult->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
-        result[modelAndProperties.second[i].getName()] = checkResult->template asQuantitativeCheckResult<double>().getMax();
-    }
-    return result;
-}
-
 TYPED_TEST(DdJaniModelBuilderTest, LocalTransientVariable) {
     // A transient variable that is local to an automaton and only assigned in some destinations.
     const storm::dd::DdType DdType = TestFixture::DdType;
@@ -479,48 +465,59 @@ TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevels) {
                                                                      {"levels_edge_assignment", {{"agree1", 0.5}, {"mismatch", 0.0}}},
                                                                      {"levels_bool_transient", {{"agree1", 0.5}, {"mismatch", 0.0}}}};
     for (auto const& [file, expectedValues] : expected) {
-        auto janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/" + file + ".jani").first;
-        EXPECT_TRUE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel))) << file;
+        auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/" + file + ".jani");
+        auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+        EXPECT_TRUE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(modelAndProperties.first))) << file;
         storm::Environment env;
         typename storm::builder::DdJaniModelBuilder<DdType, double>::Options allRewardModels(true, true);
-        EXPECT_NO_THROW((storm::builder::DdJaniModelBuilder<DdType, double>().build(env, janiModel, allRewardModels))) << file;
-        auto values = checkJaniPropertiesWithDdEngine<DdType>("mdp/" + file + ".jani");
-        ASSERT_EQ(expectedValues.size(), values.size()) << file;
-        for (auto const& [property, value] : expectedValues) {
-            EXPECT_NEAR(value, values.at(property), 1e-6) << file << " " << property;
+        std::shared_ptr<storm::models::symbolic::Model<DdType, double>> model;
+        ASSERT_NO_THROW(model = (storm::builder::DdJaniModelBuilder<DdType, double>().build(env, modelAndProperties.first, allRewardModels))) << file;
+        ASSERT_EQ(expectedValues.size(), formulas.size()) << file;
+        for (uint64_t i = 0; i < formulas.size(); ++i) {
+            auto result = storm::api::verifyWithDdEngine<DdType, double>(env, model, storm::api::createTask<double>(formulas[i], true));
+            result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
+            EXPECT_NEAR(expectedValues.at(modelAndProperties.second[i].getName()), result->template asQuantitativeCheckResult<double>().getMax(), 1e-6)
+                << file << " " << modelAndProperties.second[i].getName();
         }
     }
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevelsUnsupported) {
+    // Models that use assignment levels in ways the symbolic builder does not support. The explicit builder handles
+    // them (see ExplicitJaniModelBuilderTest).
     const storm::dd::DdType DdType = TestFixture::DdType;
-    auto build = [](std::string const& file) { return checkJaniPropertiesWithDdEngine<DdType>("mdp/" + file + ".jani"); };
+    auto parse = [](std::string const& file) { return storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/" + file + ".jani"); };
+    auto build = [](std::pair<storm::jani::Model, std::vector<storm::jani::Property>> const& modelAndProperties) {
+        storm::Environment env;
+        typename storm::builder::DdJaniModelBuilder<DdType, double>::Options options(storm::api::extractFormulasFromProperties(modelAndProperties.second));
+        return storm::builder::DdJaniModelBuilder<DdType, double>().build(env, modelAndProperties.first, options);
+    };
 
     // A variable that is written at two different levels.
-    auto janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/levels_write_two_levels.jani").first;
-    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel)));
-    STORM_SILENT_EXPECT_THROW(build("levels_write_two_levels"), storm::exceptions::NotSupportedException);
+    auto janiModel = parse("levels_write_two_levels");
+    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel.first)));
+    STORM_SILENT_EXPECT_THROW(build(janiModel), storm::exceptions::NotSupportedException);
 
     // Two synchronizing automata write the same passed transient variable.
-    STORM_SILENT_EXPECT_THROW(build("levels_two_writers"), storm::exceptions::WrongFormatException);
+    STORM_SILENT_EXPECT_THROW(build(parse("levels_two_writers")), storm::exceptions::WrongFormatException);
 
     // A reward variable whose value depends on a value passed within the step.
-    STORM_SILENT_EXPECT_THROW(build("levels_reward_depends_on_passed"), storm::exceptions::NotSupportedException);
+    STORM_SILENT_EXPECT_THROW(build(parse("levels_reward_depends_on_passed")), storm::exceptions::NotSupportedException);
 
     // A reward model that refers to a passed transient variable.
-    auto rewardIsPassed = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/levels_reward_is_passed.jani");
-    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(rewardIsPassed.first, rewardIsPassed.second)));
+    janiModel = parse("levels_reward_is_passed");
+    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel.first, janiModel.second)));
     // Without properties, all reward models are built, and passed transient variables are skipped.
-    EXPECT_TRUE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(rewardIsPassed.first)));
-    STORM_SILENT_EXPECT_THROW(build("levels_reward_is_passed"), storm::exceptions::NotSupportedException);
+    EXPECT_TRUE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel.first)));
+    STORM_SILENT_EXPECT_THROW(build(janiModel), storm::exceptions::NotSupportedException);
 
     // An edge assignment to a reward variable at a level above the lowest one.
-    STORM_SILENT_EXPECT_THROW(build("levels_edge_reward_level"), storm::exceptions::NotSupportedException);
+    STORM_SILENT_EXPECT_THROW(build(parse("levels_edge_reward_level")), storm::exceptions::NotSupportedException);
 
     // A location's transient value that depends on a passed transient variable.
-    janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/levels_location_reads_passed.jani").first;
-    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel)));
-    STORM_SILENT_EXPECT_THROW(build("levels_location_reads_passed"), storm::exceptions::NotSupportedException);
+    janiModel = parse("levels_location_reads_passed");
+    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel.first)));
+    STORM_SILENT_EXPECT_THROW(build(janiModel), storm::exceptions::NotSupportedException);
 }
 
 }  // namespace

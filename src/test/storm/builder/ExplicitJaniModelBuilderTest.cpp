@@ -2,6 +2,7 @@
 #include "test/storm_gtest.h"
 
 #include "storm-parsers/api/model_descriptions.h"
+#include "storm-parsers/api/properties.h"
 #include "storm-parsers/parser/PrismParser.h"
 #include "storm/api/storm.h"
 #include "storm/builder/ExplicitModelBuilder.h"
@@ -283,4 +284,21 @@ TEST_F(ExplicitJaniModelBuilderTest, AssignmentLevels) {
     }
 }
 
+TEST_F(ExplicitJaniModelBuilderTest, AssignmentLevelsUnsupportedBySymbolicEngine) {
+    // Models that the symbolic builder rejects (see DdJaniModelBuilderTest), with the property, the number of states, and the expected value.
+    std::vector<std::tuple<std::string, std::string, uint64_t, double>> expected = {{"levels_write_two_levels", "Pmax=? [F xb=1]", 4, 0.25},
+                                                                                    {"levels_reward_depends_on_passed", "R{\"r\"}max=? [C<=1]", 3, 1.5},
+                                                                                    {"levels_reward_is_passed", "R{\"t\"}max=? [C<=1]", 3, 1.5},
+                                                                                    {"levels_edge_reward_level", "R{\"r\"}max=? [C<=1]", 3, 1.0},
+                                                                                    {"levels_location_reads_passed", "Pmax=? [F xb=1]", 3, 0.5}};
+    for (auto const& [file, property, numberOfStates, value] : expected) {
+        auto janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/" + file + ".jani").first;
+        auto formulas = storm::api::extractFormulasFromProperties(storm::api::parsePropertiesForJaniModel(property, janiModel));
+        auto model = storm::api::buildSparseModel<double>(janiModel, formulas);
+        EXPECT_EQ(numberOfStates, model->getNumberOfStates()) << file;
+        auto result = storm::api::verifyWithSparseEngine<double>(model, storm::api::createTask<double>(formulas.front(), true));
+        result->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(model->getInitialStates()));
+        EXPECT_NEAR(value, result->asQuantitativeCheckResult<double>().getMax(), 1e-6) << file;
+    }
+}
 }  // namespace

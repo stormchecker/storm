@@ -113,7 +113,7 @@ void TemplateEdge::liftTransientDestinationAssignments(int64_t maxLevel, std::se
 
         for (auto const& assignment : destination.getOrderedAssignments().getTransientAssignments()) {
             // Check if we can lift the assignment to the edge.
-            bool canBeLifted = assignment.getLevel() <= maxLevel && excludedVariables.count(assignment.getExpressionVariable()) == 0;
+            bool canBeLifted = assignment.getLevel() <= maxLevel && !excludedVariables.contains(assignment.getExpressionVariable());
             if (canBeLifted) {
                 for (auto const& destination : destinations) {
                     if (!destination.hasAssignment(assignment)) {

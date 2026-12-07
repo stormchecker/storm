@@ -3,7 +3,6 @@
 #include <cstdint>
 #include <map>
 #include <set>
-#include <string>
 
 #include "storm/expressions/Expression.h"
 #include "storm/expressions/Variable.h"
@@ -25,8 +24,8 @@ class Model;
  * in a step, it takes its initial value (instead of keeping its predecessor value), and after composition its
  * successor version is summed out.
  */
-struct AssignmentLevels {
-    // All levels at which edge (destination) assignments occur.
+struct SymbolicAssignmentLevels {
+    // All levels at which edge (destination) assignments occur, in ascending order (std::set orders by std::less).
     std::set<int64_t> levels;
     // The (unique) level at which each variable is assigned on edges.
     std::map<storm::expressions::Variable, int64_t> writeLevel;
@@ -34,9 +33,10 @@ struct AssignmentLevels {
     std::map<storm::expressions::Variable, storm::expressions::Expression> transientInitialValues;
     // The passed transient variables (see above).
     std::set<storm::expressions::Variable> passedTransientVariables;
-    // If non-empty, the reason why the symbolic builder can not handle the model's assignment levels.
-    std::string error;
 
+    /*!
+     * Retrieves the lowest level at which an edge assignment occurs, or 0 if there are no edge assignments.
+     */
     int64_t lowestLevel() const;
 
     bool isPassed(storm::expressions::Variable const& variable) const;
@@ -48,10 +48,11 @@ struct AssignmentLevels {
 };
 
 /*!
- * Analyzes the assignment levels of the given model (see AssignmentLevels). If the symbolic builder can not handle
- * them, the error of the result is set.
+ * Analyzes the assignment levels of the given model (see SymbolicAssignmentLevels).
+ *
+ * @throws NotSupportedException if the symbolic builder can not handle the assignment levels of the model.
  */
-AssignmentLevels analyzeAssignmentLevels(Model const& model);
+SymbolicAssignmentLevels analyzeSymbolicAssignmentLevels(Model const& model);
 
 }  // namespace jani
 }  // namespace storm
