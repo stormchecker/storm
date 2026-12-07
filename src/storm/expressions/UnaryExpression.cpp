@@ -18,8 +18,8 @@ bool UnaryExpression::containsVariables() const {
     return this->getOperand()->containsVariables();
 }
 
-void UnaryExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
-    this->getOperand()->gatherVariables(variables);
+void UnaryExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
+    this->getOperand()->gatherVariablesCached(variables, cache);
 }
 
 std::shared_ptr<BaseExpression const> const& UnaryExpression::getOperand() const {

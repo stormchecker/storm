@@ -55,11 +55,11 @@ bool VariableExpression::isVariable() const {
     return true;
 }
 
-void VariableExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
+void VariableExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache&) const {
     variables.insert(this->getVariable());
 }
 
-std::shared_ptr<BaseExpression const> VariableExpression::simplify() const {
+std::shared_ptr<BaseExpression const> VariableExpression::simplifyImpl(SimplificationCache&) const {
     return this->shared_from_this();
 }
 

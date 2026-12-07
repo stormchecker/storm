@@ -29,11 +29,11 @@ bool TranscendentalNumberLiteralExpression::isLiteral() const {
     return true;
 }
 
-void TranscendentalNumberLiteralExpression::gatherVariables(std::set<storm::expressions::Variable>&) const {
+void TranscendentalNumberLiteralExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>&, VariableGatheringCache&) const {
     // A constant value is not supposed to have any variable
 }
 
-std::shared_ptr<BaseExpression const> TranscendentalNumberLiteralExpression::simplify() const {
+std::shared_ptr<BaseExpression const> TranscendentalNumberLiteralExpression::simplifyImpl(SimplificationCache&) const {
     // No further simplification for constant values
     return this->shared_from_this();
 }
