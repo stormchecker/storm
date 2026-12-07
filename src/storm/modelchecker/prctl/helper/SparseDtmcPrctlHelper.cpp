@@ -831,6 +831,7 @@ SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeBaierTra
                         }
                     }
                     if (!storm::utility::isZero(zeroProbability)) {
+                        addDeadlockState = true;
                         builder.addNextValue(currentRow, deadlockState, zeroProbability);
                     }
                 } else {
@@ -869,7 +870,8 @@ SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeBaierTra
             }
 
             // Build the new transition matrix and the new targets.
-            result.transitionMatrix = builder.build(addDeadlockState ? (deadlockState + 1) : deadlockState);
+            uint_fast64_t const numberOfStates = addDeadlockState ? (deadlockState + 1) : deadlockState;
+            result.transitionMatrix = builder.build(numberOfStates, numberOfStates);
             storm::storage::BitVector newTargetStates = targetStates % result.beforeStates;
             newTargetStates.resize(result.transitionMatrix.get().getRowCount());
             for (uint64_t state : targetStates % statesWithProbabilityGreater0) {
