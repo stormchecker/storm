@@ -425,8 +425,6 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeCum
     STORM_LOG_THROW(!rewardModel.empty(), storm::exceptions::InvalidPropertyException, "Missing reward model for formula. Skipping formula.");
 
     // Compute the reward vector to add in each step based on the available reward models. The rewards are restricted to the existing choices.
-    // Otherwise, the translation to the explicit representation creates a row (without successors) for each nondeterministic choice that carries a
-    // reward but has no transitions, e.g., for the state rewards on a choice that is disabled in the state.
     storm::dd::Add<DdType, ValueType> choiceFilterAdd = transitionMatrix.notZero().existsAbstract(model.getColumnVariables()).template toAdd<ValueType>();
     storm::dd::Add<DdType, ValueType> totalRewardVector = rewardModel.getTotalRewardVector(choiceFilterAdd, transitionMatrix, model.getColumnVariables());
 
