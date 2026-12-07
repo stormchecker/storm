@@ -8,9 +8,11 @@
 #include "storm/environment/modelchecker/ConditionalModelCheckerEnvironment.h"
 #include "storm/environment/modelchecker/ModelCheckerEnvironment.h"
 #include "storm/environment/solver/MinMaxSolverEnvironment.h"
+#include "storm/modelchecker/prctl/SparseDtmcPrctlModelChecker.h"
 #include "storm/modelchecker/prctl/SparseMdpPrctlModelChecker.h"
 #include "storm/modelchecker/results/ExplicitQualitativeCheckResult.h"
 #include "storm/modelchecker/results/ExplicitQuantitativeCheckResult.h"
+#include "storm/models/sparse/ChoiceLabeling.h"
 
 namespace {
 
@@ -336,6 +338,77 @@ endmodule
     EXPECT_NEAR(this->parseNumber("3/10"), result[*mdp->getInitialStates().begin()], this->precision());
     result = checker.check(this->env(), tasks[1])->template asExplicitQuantitativeCheckResult<ValueType>();
     EXPECT_NEAR(this->parseNumber("3/10"), result[*mdp->getInitialStates().begin()], this->precision());
+}
+
+TYPED_TEST(ConditionalMdpPrctlModelCheckerTest, scheduler_extended_condition_state) {
+    typedef typename TestFixture::ValueType ValueType;
+
+    // s=0 reaches the condition almost surely without satisfying it: a gives the conditional probability 1, b gives 1/2.
+    auto program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/conditional_scheduler.nm");
+    auto formulas = storm::api::extractFormulasFromProperties(storm::api::parsePropertiesForPrismProgram("Pmin=? [F \"goal\" || F \"condition\"]", program));
+    storm::builder::BuilderOptions options(formulas, program);
+    options.setBuildChoiceLabels();
+    auto mdp = storm::api::buildSparseModel<ValueType>(program, options)->template as<storm::models::sparse::Mdp<ValueType>>();
+    EXPECT_EQ(3ul, mdp->getNumberOfStates());
+    uint64_t const initialState = *mdp->getInitialStates().begin();
+
+    storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> task(*formulas[0], true);
+    task.setProduceSchedulers(true);
+    storm::modelchecker::SparseMdpPrctlModelChecker<storm::models::sparse::Mdp<ValueType>> checker(*mdp);
+    auto result = checker.check(this->env(), task);
+    auto const& quantitativeResult = result->template asExplicitQuantitativeCheckResult<ValueType>();
+    EXPECT_NEAR(this->parseNumber("1/2"), quantitativeResult[initialState], this->precision());
+
+    // s=0 is only visited in memory state 0, where the scheduler has to take b
+    ASSERT_TRUE(quantitativeResult.hasScheduler());
+    auto const& scheduler = quantitativeResult.getScheduler();
+    uint64_t const choice = mdp->getTransitionMatrix().getRowGroupIndices()[initialState] + scheduler.getChoice(initialState, 0).getDeterministicChoice();
+    EXPECT_EQ(std::set<std::string>({"b"}), mdp->getChoiceLabeling().getLabelsOfChoice(choice));
+
+    // the scheduler attains the value
+    auto inducedModel = mdp->applyScheduler(scheduler);
+    ASSERT_EQ(inducedModel->getType(), storm::models::ModelType::Dtmc);
+    auto const& inducedDtmc = inducedModel->template as<storm::models::sparse::Dtmc<ValueType>>();
+    storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<ValueType>> inducedChecker(*inducedDtmc);
+    auto inducedResult = inducedChecker.check(this->env(), *formulas[0]);
+    EXPECT_NEAR(this->parseNumber("1/2"), inducedResult->template asExplicitQuantitativeCheckResult<ValueType>()[*inducedDtmc->getInitialStates().begin()],
+                this->precision());
+}
+
+TYPED_TEST(ConditionalMdpPrctlModelCheckerTest, scheduler_extended_target_state) {
+    typedef typename TestFixture::ValueType ValueType;
+
+    // s=0 reaches the target s=3 | s=4 almost surely without satisfying it: under a the condition s=3 is never reached, so only b gives the conditional
+    // probability 1.
+    auto program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/conditional_scheduler.nm");
+    auto formulas = storm::api::extractFormulasFromProperties(storm::api::parsePropertiesForPrismProgram("Pmax=? [F (s=3 | s=4) || F s=3]", program));
+    storm::builder::BuilderOptions options(formulas, program);
+    options.setBuildChoiceLabels();
+    auto mdp = storm::api::buildSparseModel<ValueType>(program, options)->template as<storm::models::sparse::Mdp<ValueType>>();
+    EXPECT_EQ(3ul, mdp->getNumberOfStates());
+    uint64_t const initialState = *mdp->getInitialStates().begin();
+
+    storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> task(*formulas[0], true);
+    task.setProduceSchedulers(true);
+    storm::modelchecker::SparseMdpPrctlModelChecker<storm::models::sparse::Mdp<ValueType>> checker(*mdp);
+    auto result = checker.check(this->env(), task);
+    auto const& quantitativeResult = result->template asExplicitQuantitativeCheckResult<ValueType>();
+    EXPECT_NEAR(this->parseNumber("1"), quantitativeResult[initialState], this->precision());
+
+    // s=0 is only visited in memory state 0, where the scheduler has to take b
+    ASSERT_TRUE(quantitativeResult.hasScheduler());
+    auto const& scheduler = quantitativeResult.getScheduler();
+    uint64_t const choice = mdp->getTransitionMatrix().getRowGroupIndices()[initialState] + scheduler.getChoice(initialState, 0).getDeterministicChoice();
+    EXPECT_EQ(std::set<std::string>({"b"}), mdp->getChoiceLabeling().getLabelsOfChoice(choice));
+
+    // the scheduler attains the value
+    auto inducedModel = mdp->applyScheduler(scheduler);
+    ASSERT_EQ(inducedModel->getType(), storm::models::ModelType::Dtmc);
+    auto const& inducedDtmc = inducedModel->template as<storm::models::sparse::Dtmc<ValueType>>();
+    storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<ValueType>> inducedChecker(*inducedDtmc);
+    auto inducedResult = inducedChecker.check(this->env(), *formulas[0]);
+    EXPECT_NEAR(this->parseNumber("1"), inducedResult->template asExplicitQuantitativeCheckResult<ValueType>()[*inducedDtmc->getInitialStates().begin()],
+                this->precision());
 }
 
 }  // namespace
