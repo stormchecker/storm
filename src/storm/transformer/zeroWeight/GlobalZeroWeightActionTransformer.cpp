@@ -24,7 +24,7 @@ namespace {
 
 /*!
  * Grows a hull from feasible exit laws and checks each facet with an LP support query.
- * Reconstructs floating-point sample vertices with exact geometry to avoid rounding in the halfspaces.
+ * Uses exact geometry on the projected samples for both facet discovery and vertex extraction.
  * Based on inner-approximation method: https://doi.org/10.48550/arXiv.1808.01786.
  */
 template<typename ValueType>
@@ -44,19 +44,19 @@ std::vector<std::vector<ValueType>> enumerateExitLaws(ZeroWeightComponentLp<Valu
 
     uint64_t const dimension = boundarySize - 1;
     std::vector<std::vector<ValueType>> samples;
-    std::vector<std::vector<ValueType>> projectedPoints;
+    std::vector<std::vector<storm::RationalNumber>> projectedPoints;
     auto addSample = [&](std::vector<ValueType> const& distribution) {
-        std::vector<ValueType> point(distribution.begin(), distribution.begin() + dimension);
-        for (auto const& existing : projectedPoints) {
-            bool equal = true;
-            for (uint64_t coordinate = 0; coordinate < dimension; ++coordinate) {
-                equal &= comparator.isEqual(existing[coordinate], point[coordinate]);
-            }
-            if (equal) {
+        for (auto const& sample : samples) {
+            if (std::equal(distribution.begin(), distribution.begin() + dimension, sample.begin(),
+                           [&](auto const& lhs, auto const& rhs) { return comparator.isEqual(lhs, rhs); })) {
                 return false;
             }
         }
-        projectedPoints.push_back(std::move(point));
+        auto& point = projectedPoints.emplace_back();
+        point.reserve(dimension);
+        for (uint64_t coordinate = 0; coordinate < dimension; ++coordinate) {
+            point.push_back(storm::utility::convertNumber<storm::RationalNumber>(distribution[coordinate]));
+        }
         samples.push_back(distribution);
         return true;
     };
@@ -70,22 +70,25 @@ std::vector<std::vector<ValueType>> enumerateExitLaws(ZeroWeightComponentLp<Valu
     }
 
     while (true) {
-        storm::storage::geometry::NativePolytope<ValueType> hull(projectedPoints);
+        storm::storage::geometry::NativePolytope<storm::RationalNumber> hull(projectedPoints);
         bool expanded = false;
         for (auto const& halfspace : hull.getHalfspaces()) {
-            ValueType scale = zero;
-            for (auto const& coefficient : halfspace.normalVector()) {
-                ValueType const magnitude = coefficient < zero ? -coefficient : coefficient;
+            storm::RationalNumber scale = 0;
+            for (storm::RationalNumber const& coefficient : halfspace.normalVector()) {
+                storm::RationalNumber const magnitude = storm::utility::abs(coefficient);
                 if (scale < magnitude) {
                     scale = magnitude;
                 }
             }
             STORM_LOG_THROW(!storm::utility::isZero(scale), storm::exceptions::UnexpectedException, "The exit-law hull has a zero normal vector.");
+            auto normalized = [&](storm::RationalNumber const& value) -> ValueType {
+                return storm::utility::convertNumber<ValueType>(storm::RationalNumber(value / scale));
+            };
             for (uint64_t coordinate = 0; coordinate < dimension; ++coordinate) {
-                direction[coordinate] = halfspace.normalVector()[coordinate] / scale;
+                direction[coordinate] = normalized(halfspace.normalVector()[coordinate]);
             }
             auto const optimum = componentLp.maximize(entryState, direction);
-            if (comparator.isLess(halfspace.offset() / scale, optimum.objectiveValue)) {
+            if (comparator.isLess(normalized(halfspace.offset()), optimum.objectiveValue)) {
                 STORM_LOG_THROW(addSample(optimum.boundaryProbabilities), storm::exceptions::UnexpectedException,
                                 "A violated exit-law facet produced an existing point.");
                 expanded = true;
@@ -96,45 +99,11 @@ std::vector<std::vector<ValueType>> enumerateExitLaws(ZeroWeightComponentLp<Valu
             continue;
         }
 
-        std::vector<std::vector<ValueType>> projectedVertices;
-        if constexpr (std::is_same_v<ValueType, double>) {
-            std::vector<std::vector<storm::RationalNumber>> exactPoints;
-            exactPoints.reserve(projectedPoints.size());
-            for (auto const& point : projectedPoints) {
-                std::vector<storm::RationalNumber> exactPoint;
-                exactPoint.reserve(point.size());
-                for (auto const& coordinate : point) {
-                    exactPoint.push_back(storm::utility::convertNumber<storm::RationalNumber>(coordinate));
-                }
-                exactPoints.push_back(std::move(exactPoint));
-            }
-            storm::storage::geometry::NativePolytope<storm::RationalNumber> exactHull(exactPoints);
-            for (auto const& vertex : exactHull.getVertices()) {
-                std::vector<ValueType> point;
-                point.reserve(vertex.size());
-                for (auto const& coordinate : vertex) {
-                    point.push_back(storm::utility::convertNumber<ValueType>(coordinate));
-                }
-                projectedVertices.push_back(std::move(point));
-            }
-        } else {
-            projectedVertices = hull.getVertices();
-        }
         std::vector<std::vector<ValueType>> vertices;
-        for (auto const& vertex : projectedVertices) {
-            bool found = false;
-            for (uint64_t index = 0; index < projectedPoints.size(); ++index) {
-                bool equal = true;
-                for (uint64_t coordinate = 0; coordinate < dimension; ++coordinate) {
-                    equal &= comparator.isEqual(vertex[coordinate], projectedPoints[index][coordinate]);
-                }
-                if (equal) {
-                    vertices.push_back(samples[index]);
-                    found = true;
-                    break;
-                }
-            }
-            STORM_LOG_THROW(found, storm::exceptions::UnexpectedException, "An exit-law vertex has no LP witness.");
+        for (auto const& vertex : hull.getVertices()) {
+            auto const sample = std::find(projectedPoints.begin(), projectedPoints.end(), vertex);
+            STORM_LOG_THROW(sample != projectedPoints.end(), storm::exceptions::UnexpectedException, "An exit-law vertex has no LP witness.");
+            vertices.push_back(samples[std::distance(projectedPoints.begin(), sample)]);
         }
         std::sort(vertices.begin(), vertices.end());
         vertices.erase(std::unique(vertices.begin(), vertices.end()), vertices.end());
