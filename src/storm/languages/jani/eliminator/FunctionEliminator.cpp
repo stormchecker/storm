@@ -38,14 +38,14 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
     }
 
     storm::expressions::Expression eliminate(storm::expressions::Expression const& expression) {
-        auto res = storm::expressions::Expression(boost::any_cast<BaseExprPtr>(visitExpression(expression.getBaseExpression(), boost::any())));
+        auto res = storm::expressions::Expression(visitExpression(expression.getBaseExpression(), boost::any()));
         return res.simplify();
     }
 
     virtual boost::any visit(storm::expressions::IfThenElseExpression const& expression, boost::any const& data) override {
-        BaseExprPtr conditionExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getCondition(), data));
-        BaseExprPtr thenExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getThenExpression(), data));
-        BaseExprPtr elseExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getElseExpression(), data));
+        BaseExprPtr conditionExpression = visitExpression(*expression.getCondition(), data);
+        BaseExprPtr thenExpression = visitExpression(*expression.getThenExpression(), data);
+        BaseExprPtr elseExpression = visitExpression(*expression.getElseExpression(), data);
 
         // If the arguments did not change, we simply push the expression itself.
         if (conditionExpression.get() == expression.getCondition().get() && thenExpression.get() == expression.getThenExpression().get() &&
@@ -59,8 +59,8 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
     }
 
     virtual boost::any visit(storm::expressions::BinaryBooleanFunctionExpression const& expression, boost::any const& data) override {
-        BaseExprPtr firstExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getFirstOperand(), data));
-        BaseExprPtr secondExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getSecondOperand(), data));
+        BaseExprPtr firstExpression = visitExpression(*expression.getFirstOperand(), data);
+        BaseExprPtr secondExpression = visitExpression(*expression.getSecondOperand(), data);
 
         // If the arguments did not change, we simply push the expression itself.
         if (firstExpression.get() == expression.getFirstOperand().get() && secondExpression.get() == expression.getSecondOperand().get()) {
@@ -73,8 +73,8 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
     }
 
     virtual boost::any visit(storm::expressions::BinaryNumericalFunctionExpression const& expression, boost::any const& data) override {
-        BaseExprPtr firstExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getFirstOperand(), data));
-        BaseExprPtr secondExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getSecondOperand(), data));
+        BaseExprPtr firstExpression = visitExpression(*expression.getFirstOperand(), data);
+        BaseExprPtr secondExpression = visitExpression(*expression.getSecondOperand(), data);
 
         // If the arguments did not change, we simply push the expression itself.
         if (firstExpression.get() == expression.getFirstOperand().get() && secondExpression.get() == expression.getSecondOperand().get()) {
@@ -87,8 +87,8 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
     }
 
     virtual boost::any visit(storm::expressions::BinaryRelationExpression const& expression, boost::any const& data) override {
-        BaseExprPtr firstExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getFirstOperand(), data));
-        BaseExprPtr secondExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getSecondOperand(), data));
+        BaseExprPtr firstExpression = visitExpression(*expression.getFirstOperand(), data);
+        BaseExprPtr secondExpression = visitExpression(*expression.getSecondOperand(), data);
 
         // If the arguments did not change, we simply push the expression itself.
         if (firstExpression.get() == expression.getFirstOperand().get() && secondExpression.get() == expression.getSecondOperand().get()) {
@@ -105,7 +105,7 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
     }
 
     virtual boost::any visit(storm::expressions::UnaryBooleanFunctionExpression const& expression, boost::any const& data) override {
-        BaseExprPtr operandExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getOperand(), data));
+        BaseExprPtr operandExpression = visitExpression(*expression.getOperand(), data);
 
         // If the argument did not change, we simply push the expression itself.
         if (operandExpression.get() == expression.getOperand().get()) {
@@ -118,7 +118,7 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
     }
 
     virtual boost::any visit(storm::expressions::UnaryNumericalFunctionExpression const& expression, boost::any const& data) override {
-        BaseExprPtr operandExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getOperand(), data));
+        BaseExprPtr operandExpression = visitExpression(*expression.getOperand(), data);
 
         // If the argument did not change, we simply push the expression itself.
         if (operandExpression.get() == expression.getOperand().get()) {
@@ -149,7 +149,7 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
         std::vector<BaseExprPtr> elements;
         bool changed = false;
         for (uint64_t i = 0; i < size; ++i) {
-            BaseExprPtr element = boost::any_cast<BaseExprPtr>(visitExpression(*expression.at(i), data));
+            BaseExprPtr element = visitExpression(*expression.at(i), data);
             if (element.get() != expression.at(i).get()) {
                 changed = true;
             }
@@ -164,8 +164,8 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
     }
 
     virtual boost::any visit(storm::expressions::ConstructorArrayExpression const& expression, boost::any const& data) override {
-        BaseExprPtr sizeExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.size(), data));
-        BaseExprPtr elementExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getElementExpression(), data));
+        BaseExprPtr sizeExpression = visitExpression(*expression.size(), data);
+        BaseExprPtr elementExpression = visitExpression(*expression.getElementExpression(), data);
 
         // If the arguments did not change, we simply push the expression itself.
         if (sizeExpression.get() == expression.size().get() && elementExpression.get() == expression.getElementExpression().get()) {
@@ -178,8 +178,8 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
     }
 
     virtual boost::any visit(storm::expressions::ArrayAccessExpression const& expression, boost::any const& data) override {
-        BaseExprPtr firstExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getFirstOperand(), data));
-        BaseExprPtr secondExpression = boost::any_cast<BaseExprPtr>(visitExpression(*expression.getSecondOperand(), data));
+        BaseExprPtr firstExpression = visitExpression(*expression.getFirstOperand(), data);
+        BaseExprPtr secondExpression = visitExpression(*expression.getSecondOperand(), data);
 
         // If the arguments did not change, we simply push the expression itself.
         if (firstExpression.get() == expression.getFirstOperand().get() && secondExpression.get() == expression.getSecondOperand().get()) {
@@ -209,7 +209,7 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
         STORM_LOG_THROW(funDef != nullptr, storm::exceptions::UnexpectedException,
                         "Unable to find function definition for function call " << expression << ".");
 
-        return boost::any_cast<BaseExprPtr>(visitExpression(funDef->call(expression.getArguments()).getBaseExpression(), data));
+        return visitExpression(funDef->call(expression.getArguments()).getBaseExpression(), data);
     }
 
     virtual boost::any visit(storm::expressions::TranscendentalNumberLiteralExpression const& expression, boost::any const&) override {
@@ -217,15 +217,8 @@ class FunctionEliminationExpressionVisitor : public storm::expressions::Expressi
     }
 
    private:
-    boost::any visitExpression(storm::expressions::BaseExpression const& expression, boost::any const& data) {
-        auto self = expression.getSharedPointer();
-        auto it = eliminationCache.find(self);
-        if (it != eliminationCache.end()) {
-            return it->second;
-        }
-        auto result = boost::any_cast<BaseExprPtr>(expression.accept(*this, data));
-        eliminationCache.emplace(std::move(self), result);
-        return result;
+    BaseExprPtr visitExpression(storm::expressions::BaseExpression const& expression, boost::any const& data) {
+        return storm::expressions::cachedResult(eliminationCache, expression, [&] { return boost::any_cast<BaseExprPtr>(expression.accept(*this, data)); });
     }
 
     // Each visitor has one definition environment. Local environments get a fresh visitor.

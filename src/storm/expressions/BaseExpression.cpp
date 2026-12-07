@@ -16,12 +16,12 @@ BaseExpression::BaseExpression(ExpressionManager const& manager, Type const& typ
 }
 
 void BaseExpression::gatherVariablesCached(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
-    auto self = weak_from_this().lock();
-    if (self.get() == nullptr) {
+    if (weak_from_this().expired()) {
         // Direct gatherVariables() calls also support nodes not owned by a shared_ptr.
         gatherVariablesImpl(variables, cache);
         return;
     }
+    std::shared_ptr<BaseExpression const> self = shared_from_this();
     auto it = cache.find(self);
     if (it == cache.end()) {
         std::set<storm::expressions::Variable> freeVariables;
@@ -42,15 +42,7 @@ std::shared_ptr<BaseExpression const> BaseExpression::simplify() const {
 }
 
 std::shared_ptr<BaseExpression const> BaseExpression::simplify(SimplificationCache& cache) const {
-    auto self = getSharedPointer();
-    auto it = cache.find(self);
-    if (it != cache.end()) {
-        return it->second;
-    }
-    auto result = simplifyImpl(cache);
-    // Own the key as well as the result: simplification can discard input subexpressions.
-    cache.emplace(std::move(self), result);
-    return result;
+    return cachedResult(cache, *this, [&] { return simplifyImpl(cache); });
 }
 
 Expression BaseExpression::toExpression() const {

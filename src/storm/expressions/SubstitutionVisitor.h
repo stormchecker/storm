@@ -41,9 +41,12 @@ class SubstitutionVisitor : public ExpressionVisitor {
     virtual boost::any visit(PredicateExpression const& expression, boost::any const& data) override;
 
    protected:
-    boost::any visitExpression(BaseExpression const& expression, boost::any const& data);
+    /*!
+     * Substitutes in the given expression, visiting each shared node once per call to substitute().
+     */
+    std::shared_ptr<BaseExpression const> visitExpression(BaseExpression const& expression, boost::any const& data);
 
-    // Keys keep their nodes alive, including nodes discarded by rewriting.
+    // The results of the current call to substitute().
     std::unordered_map<std::shared_ptr<BaseExpression const>, std::shared_ptr<BaseExpression const>> substitutionCache;
 
     // A mapping of variables to expressions with which they shall be replaced.

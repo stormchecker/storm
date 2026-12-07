@@ -5,7 +5,9 @@
 #include "storm-parsers/api/model_descriptions.h"
 #include "storm-parsers/parser/JaniParser.h"
 #include "storm-parsers/parser/PrismParser.h"
-#include "storm/api/storm.h"
+#include "storm/api/builder.h"
+#include "storm/api/properties.h"
+#include "storm/api/verification.h"
 #include "storm/builder/DdJaniModelBuilder.h"
 #include "storm/dd/Add.h"
 #include "storm/dd/Bdd.h"
@@ -442,8 +444,6 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizationNondeterminismOffset) {
     EXPECT_EQ(8ul, model->getNumberOfChoices());
 }
 
-}  // namespace
-
 TYPED_TEST(DdJaniModelBuilderTest, SharedFunctionChain) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     auto input = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/shared_function_chain.jani");
@@ -464,3 +464,5 @@ TYPED_TEST(DdJaniModelBuilderTest, SharedFunctionChain) {
         EXPECT_EQ(expected[i], result->template asQuantitativeCheckResult<double>().getMax());
     }
 }
+
+}  // namespace

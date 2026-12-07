@@ -31,14 +31,7 @@ boost::any AddExpressionAdapter<Type, ValueType>::translate(storm::expressions::
         // Retain support for clients invoking accept() directly without a translation context.
         return expression.accept(*this, data);
     }
-    auto self = expression.getSharedPointer();
-    auto it = (*cache)->find(self);
-    if (it != (*cache)->end()) {
-        return it->second;
-    }
-    auto result = expression.accept(*this, data);
-    (*cache)->emplace(std::move(self), result);
-    return result;
+    return storm::expressions::cachedResult(**cache, expression, [&] { return expression.accept(*this, data); });
 }
 
 template<storm::dd::DdType Type, typename ValueType>

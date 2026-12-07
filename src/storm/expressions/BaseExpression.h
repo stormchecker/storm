@@ -326,5 +326,20 @@ class BaseExpression : public std::enable_shared_from_this<BaseExpression> {
     // The return type of this expression.
     Type type;
 };
+
+/*!
+ * Retrieves the result for the given expression from the cache, or computes it and adds it to the cache. The keys
+ * keep their expressions alive, so the address of a key is not reused for another expression while the cache exists.
+ */
+template<typename Value, typename Compute>
+Value cachedResult(std::unordered_map<std::shared_ptr<BaseExpression const>, Value>& cache, BaseExpression const& expression, Compute const& compute) {
+    auto self = expression.getSharedPointer();
+    if (auto it = cache.find(self); it != cache.end()) {
+        return it->second;
+    }
+    Value result = compute();
+    cache.emplace(std::move(self), result);
+    return result;
+}
 }  // namespace expressions
 }  // namespace storm
