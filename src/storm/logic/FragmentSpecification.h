@@ -1,12 +1,7 @@
 #pragma once
 
-#include <map>
-#include <string>
-
 namespace storm {
 namespace logic {
-
-class RewardAccumulation;
 
 class FragmentSpecification {
    public:
