@@ -41,14 +41,11 @@ bool SparseMdpPrctlModelChecker<SparseMdpModelType>::canHandleStatic(CheckTask<s
                                                                      bool* requiresSingleInitialState) {
     storm::logic::Formula const& formula = checkTask.getFormula();
     if constexpr (storm::IsIntervalType<ValueType>) {
-        if (formula.isInFragment(storm::logic::propositional())) {
-            return true;
-        }
-        if (formula.isInFragment(storm::logic::reachability())) {
-            return true;
-        }
-        if (formula.isInFragment(
-                storm::logic::prctlstar().setBoundedUntilFormulasAllowed(true).setTimeOperatorsAllowed(true).setReachabilityTimeFormulasAllowed(true))) {
+        if (formula.isInFragment(storm::logic::prctl()
+                                     .setLongRunAverageProbabilitiesAllowed(false)
+                                     .setTotalRewardFormulasAllowed(true)
+                                     .setTimeOperatorsAllowed(true)
+                                     .setReachabilityTimeFormulasAllowed(true))) {
             return true;
         }
     } else {

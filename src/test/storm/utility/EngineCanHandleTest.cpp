@@ -172,6 +172,7 @@ TEST_F(EngineCanHandleTest, IntervalDtmc) {
     expectSupport<storm::RationalInterval>(program, "P=? [F \"error\"]", {true, false, false, false});
     // The interval model checker does not support long-run averages.
     expectSupport<storm::Interval>(program, "LRA=? [\"error\"]", {false, false, false, false});
+    expectSupport<storm::Interval>(program, "R=? [C]", {false, false, false, false});
     // Programs with interval updates can only be built with an interval value type.
     expectSupport<double>(program, "P=? [F \"error\"]", {false, false, false, false});
 }
@@ -181,6 +182,8 @@ TEST_F(EngineCanHandleTest, IntervalMdp) {
     expectSupport<storm::Interval>(program, "Pmax=? [F \"goal2\"]", {true, false, false, false});
     expectSupport<storm::RationalInterval>(program, "Pmax=? [F \"goal2\"]", {true, false, false, false});
     expectSupport<storm::Interval>(program, "LRAmax=? [\"goal2\"]", {false, false, false, false});
+    // Total rewards are supported for interval MDPs, but not for interval DTMCs.
+    expectSupport<storm::Interval>(program, "R{\"time\"}max=? [C]", {true, false, false, false});
     expectSupport<double>(program, "Pmax=? [F \"goal2\"]", {false, false, false, false});
 }
 

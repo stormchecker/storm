@@ -37,14 +37,13 @@ bool SparseDtmcPrctlModelChecker<SparseDtmcModelType>::canHandleStatic(CheckTask
                                                                        bool* requiresSingleInitialState) {
     storm::logic::Formula const& formula = checkTask.getFormula();
     if constexpr (storm::IsIntervalType<ValueType>) {
-        if (formula.isInFragment(storm::logic::propositional())) {
-            return true;
-        }
-        if (formula.isInFragment(storm::logic::reachability().setReachabilityRewardFormulasAllowed(true).setRewardOperatorsAllowed(true))) {
-            return true;
-        }
-        if (formula.isInFragment(
-                storm::logic::prctlstar().setBoundedUntilFormulasAllowed(true).setTimeOperatorsAllowed(true).setReachabilityTimeFormulasAllowed(true))) {
+        if (formula.isInFragment(storm::logic::prctl()
+                                     .setNextFormulasAllowed(false)
+                                     .setGloballyFormulasAllowed(false)
+                                     .setInstantaneousFormulasAllowed(false)
+                                     .setLongRunAverageProbabilitiesAllowed(false)
+                                     .setTimeOperatorsAllowed(true)
+                                     .setReachabilityTimeFormulasAllowed(true))) {
             return true;
         }
     } else {
