@@ -284,7 +284,7 @@ FragmentSpecification::FragmentSpecification() {
     nestedPathFormulas = false;
     nestedMultiObjectiveFormulas = false;
     nestedOperatorsInsideMultiObjectiveFormulas = false;
-    onlyEventuallyFormuluasInConditionalFormulas = true;
+    onlyEventuallyFormulasInConditionalFormulas = true;
     stepBoundedUntilFormulas = false;
     timeBoundedUntilFormulas = false;
     rewardBoundedUntilFormulas = false;
@@ -564,11 +564,11 @@ FragmentSpecification& FragmentSpecification::setConditionalRewardFormulasAllowe
     return *this;
 }
 
-bool FragmentSpecification::areReachbilityTimeFormulasAllowed() const {
+bool FragmentSpecification::areReachabilityTimeFormulasAllowed() const {
     return reachabilityTimeFormula;
 }
 
-FragmentSpecification& FragmentSpecification::setReachbilityTimeFormulasAllowed(bool newValue) {
+FragmentSpecification& FragmentSpecification::setReachabilityTimeFormulasAllowed(bool newValue) {
     this->reachabilityTimeFormula = newValue;
     return *this;
 }
@@ -609,12 +609,12 @@ FragmentSpecification& FragmentSpecification::setNestedOperatorsInsideMultiObjec
     return *this;
 }
 
-bool FragmentSpecification::areOnlyEventuallyFormuluasInConditionalFormulasAllowed() const {
-    return this->onlyEventuallyFormuluasInConditionalFormulas;
+bool FragmentSpecification::areOnlyEventuallyFormulasInConditionalFormulasAllowed() const {
+    return this->onlyEventuallyFormulasInConditionalFormulas;
 }
 
-FragmentSpecification& FragmentSpecification::setOnlyEventuallyFormuluasInConditionalFormulasAllowed(bool newValue) {
-    this->onlyEventuallyFormuluasInConditionalFormulas = newValue;
+FragmentSpecification& FragmentSpecification::setOnlyEventuallyFormulasInConditionalFormulasAllowed(bool newValue) {
+    this->onlyEventuallyFormulasInConditionalFormulas = newValue;
     return *this;
 }
 
@@ -700,7 +700,7 @@ FragmentSpecification& FragmentSpecification::setOperatorsAllowed(bool newValue)
 
 FragmentSpecification& FragmentSpecification::setTimeAllowed(bool newValue) {
     this->setTimeOperatorsAllowed(newValue);
-    this->setReachbilityTimeFormulasAllowed(newValue);
+    this->setReachabilityTimeFormulasAllowed(newValue);
     return *this;
 }
 

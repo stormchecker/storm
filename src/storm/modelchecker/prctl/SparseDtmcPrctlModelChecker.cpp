@@ -44,7 +44,7 @@ bool SparseDtmcPrctlModelChecker<SparseDtmcModelType>::canHandleStatic(CheckTask
             return true;
         }
         if (formula.isInFragment(
-                storm::logic::prctlstar().setBoundedUntilFormulasAllowed(true).setTimeOperatorsAllowed(true).setReachbilityTimeFormulasAllowed(true))) {
+                storm::logic::prctlstar().setBoundedUntilFormulasAllowed(true).setTimeOperatorsAllowed(true).setReachabilityTimeFormulasAllowed(true))) {
             return true;
         }
     } else {
@@ -54,13 +54,13 @@ bool SparseDtmcPrctlModelChecker<SparseDtmcModelType>::canHandleStatic(CheckTask
                             .setConditionalProbabilityFormulasAllowed(true)
                             .setConditionalRewardFormulasAllowed(true)
                             .setTotalRewardFormulasAllowed(true)
-                            .setOnlyEventuallyFormuluasInConditionalFormulasAllowed(true)
+                            .setOnlyEventuallyFormulasInConditionalFormulasAllowed(true)
                             .setRewardBoundedUntilFormulasAllowed(true)
                             .setRewardBoundedCumulativeRewardFormulasAllowed(true)
                             .setMultiDimensionalBoundedUntilFormulasAllowed(true)
                             .setMultiDimensionalCumulativeRewardFormulasAllowed(true)
                             .setTimeOperatorsAllowed(true)
-                            .setReachbilityTimeFormulasAllowed(true)
+                            .setReachabilityTimeFormulasAllowed(true)
                             .setRewardAccumulationAllowed(true)
                             .setHOAPathFormulasAllowed(true)
                             .setDiscountedTotalRewardFormulasAllowed(true)

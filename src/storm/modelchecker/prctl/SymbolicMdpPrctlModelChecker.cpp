@@ -27,7 +27,7 @@ bool SymbolicMdpPrctlModelChecker<ModelType>::canHandleStatic(CheckTask<storm::l
                                     .setLongRunAverageRewardFormulasAllowed(false)
                                     .setLongRunAverageProbabilitiesAllowed(false)
                                     .setTimeOperatorsAllowed(true)
-                                    .setReachbilityTimeFormulasAllowed(true)
+                                    .setReachabilityTimeFormulasAllowed(true)
                                     .setRewardAccumulationAllowed(true));
 }
 

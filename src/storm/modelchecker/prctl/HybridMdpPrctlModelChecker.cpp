@@ -32,7 +32,7 @@ bool HybridMdpPrctlModelChecker<ModelType>::canHandleStatic(CheckTask<storm::log
                                  .setLongRunAverageRewardFormulasAllowed(false)
                                  .setLongRunAverageProbabilitiesAllowed(false)
                                  .setTimeOperatorsAllowed(true)
-                                 .setReachbilityTimeFormulasAllowed(true)
+                                 .setReachabilityTimeFormulasAllowed(true)
                                  .setRewardAccumulationAllowed(true))) {
         return true;
     } else if (checkTask.isOnlyInitialStatesRelevantSet() && formula.isInFragment(storm::logic::multiObjective().setCumulativeRewardFormulasAllowed(true))) {

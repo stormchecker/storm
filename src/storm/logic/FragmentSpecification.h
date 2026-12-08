@@ -102,8 +102,8 @@ class FragmentSpecification {
     bool areConditionalRewardFormulasFormulasAllowed() const;
     FragmentSpecification& setConditionalRewardFormulasAllowed(bool newValue);
 
-    bool areReachbilityTimeFormulasAllowed() const;
-    FragmentSpecification& setReachbilityTimeFormulasAllowed(bool newValue);
+    bool areReachabilityTimeFormulasAllowed() const;
+    FragmentSpecification& setReachabilityTimeFormulasAllowed(bool newValue);
 
     bool areNestedOperatorsAllowed() const;
     FragmentSpecification& setNestedOperatorsAllowed(bool newValue);
@@ -117,8 +117,8 @@ class FragmentSpecification {
     bool areNestedOperatorsInsideMultiObjectiveFormulasAllowed() const;
     FragmentSpecification& setNestedOperatorsInsideMultiObjectiveFormulasAllowed(bool newValue);
 
-    bool areOnlyEventuallyFormuluasInConditionalFormulasAllowed() const;
-    FragmentSpecification& setOnlyEventuallyFormuluasInConditionalFormulasAllowed(bool newValue);
+    bool areOnlyEventuallyFormulasInConditionalFormulasAllowed() const;
+    FragmentSpecification& setOnlyEventuallyFormulasInConditionalFormulasAllowed(bool newValue);
 
     bool areStepBoundedUntilFormulasAllowed() const;
     FragmentSpecification& setStepBoundedUntilFormulasAllowed(bool newValue);
@@ -223,7 +223,7 @@ class FragmentSpecification {
     bool nestedPathFormulas;
     bool nestedMultiObjectiveFormulas;
     bool nestedOperatorsInsideMultiObjectiveFormulas;
-    bool onlyEventuallyFormuluasInConditionalFormulas;
+    bool onlyEventuallyFormulasInConditionalFormulas;
     bool stepBoundedUntilFormulas;
     bool timeBoundedUntilFormulas;
     bool rewardBoundedUntilFormulas;

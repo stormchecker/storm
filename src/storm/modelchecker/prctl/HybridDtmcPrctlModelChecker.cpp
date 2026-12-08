@@ -25,7 +25,7 @@ bool HybridDtmcPrctlModelChecker<ModelType>::canHandleStatic(CheckTask<storm::lo
                                     .setLongRunAverageRewardFormulasAllowed(true)
                                     .setLongRunAverageProbabilitiesAllowed(true)
                                     .setTimeOperatorsAllowed(true)
-                                    .setReachbilityTimeFormulasAllowed(true)
+                                    .setReachabilityTimeFormulasAllowed(true)
                                     .setRewardAccumulationAllowed(true));
 }
 
