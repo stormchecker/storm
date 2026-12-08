@@ -591,7 +591,10 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
 
 template<storm::dd::DdType Type, typename ValueType>
 bool DdPrismModelBuilder<Type, ValueType>::canHandle(storm::prism::Program const& program) {
-    return !program.hasUnboundedVariables() && (program.getModelType() != storm::prism::Program::ModelType::PTA);
+    auto const modelType = program.getModelType();
+    bool const supportedModelType = modelType == storm::prism::Program::ModelType::DTMC || modelType == storm::prism::Program::ModelType::CTMC ||
+                                    modelType == storm::prism::Program::ModelType::MDP;
+    return supportedModelType && !program.hasUnboundedVariables();
 }
 
 template<storm::dd::DdType Type, typename ValueType>

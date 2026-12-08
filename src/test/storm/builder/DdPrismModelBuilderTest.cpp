@@ -226,3 +226,19 @@ TYPED_TEST(DdPrismModelBuilderTest, UnboundedMdp) {
     storm::prism::Program program = modelDescription.preprocess("N=1").asPrismProgram();
     EXPECT_FALSE(storm::builder::DdPrismModelBuilder<DdType>().canHandle(program));
 }
+
+TYPED_TEST(DdPrismModelBuilderTest, CanHandleModelTypes) {
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/die.pm");
+    EXPECT_TRUE(storm::builder::DdPrismModelBuilder<DdType>().canHandle(program));
+    program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/ctmc/cluster2.sm", true);
+    EXPECT_TRUE(storm::builder::DdPrismModelBuilder<DdType>().canHandle(program));
+    program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/two_dice.nm");
+    EXPECT_TRUE(storm::builder::DdPrismModelBuilder<DdType>().canHandle(program));
+    program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/ma/simple.ma");
+    EXPECT_FALSE(storm::builder::DdPrismModelBuilder<DdType>().canHandle(program));
+    program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/pomdp/simple.prism");
+    EXPECT_FALSE(storm::builder::DdPrismModelBuilder<DdType>().canHandle(program));
+    program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/smg/action_labels.prism");
+    EXPECT_FALSE(storm::builder::DdPrismModelBuilder<DdType>().canHandle(program));
+}
