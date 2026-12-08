@@ -78,8 +78,13 @@ std::vector<ValueType> Ctmc<ValueType, RewardModelType>::createExitRateVector(st
 
 template<typename ValueType, typename RewardModelType>
 void Ctmc<ValueType, RewardModelType>::reduceToStateBasedRewards() {
+    // Transition rewards are earned per jump, so they are weighted with the jump probabilities (and not the rates) before scaling with the exit rates.
+    std::optional<storm::storage::SparseMatrix<ValueType>> probabilityMatrix;
     for (auto& rewardModel : this->getRewardModels()) {
-        rewardModel.second.reduceToStateBasedRewards(this->getTransitionMatrix(), true, &exitRates);
+        if (rewardModel.second.hasTransitionRewards() && !probabilityMatrix) {
+            probabilityMatrix = computeProbabilityMatrix();
+        }
+        rewardModel.second.reduceToStateBasedRewards(probabilityMatrix ? *probabilityMatrix : this->getTransitionMatrix(), true, &exitRates);
     }
 }
 

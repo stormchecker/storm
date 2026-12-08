@@ -374,8 +374,9 @@ std::vector<ValueType> SparseCtmcCslHelper::computeCumulativeRewards(Environment
     storm::storage::SparseMatrix<ValueType> uniformizedMatrix =
         computeUniformizedMatrix(rateMatrix, storm::storage::BitVector(numberOfStates, true), uniformizationRate, exitRateVector);
 
-    // Compute the total state reward vector.
-    std::vector<ValueType> totalRewardVector = rewardModel.getTotalRewardVector(rateMatrix, exitRateVector);
+    // Compute the total state reward vector. State-action and transition rewards are earned per jump, i.e., transition rewards are weighted with the
+    // jump probabilities. Scaling with the exit rates then yields the rate at which these rewards are earned.
+    std::vector<ValueType> totalRewardVector = rewardModel.getTotalRewardVector(computeProbabilityMatrix(rateMatrix, exitRateVector), exitRateVector);
     ValueType maxReward = storm::utility::vector::maximumElementAbs(totalRewardVector);
 
     // If all rewards are zero, the result is the constant zero vector.

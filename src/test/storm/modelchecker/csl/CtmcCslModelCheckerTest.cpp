@@ -16,6 +16,7 @@
 #include "storm/modelchecker/csl/SparseCtmcCslModelChecker.h"
 #include "storm/modelchecker/csl/helper/SparseCtmcCslHelper.h"
 #include "storm/modelchecker/results/ExplicitQualitativeCheckResult.h"
+#include "storm/modelchecker/results/ExplicitQuantitativeCheckResult.h"
 #include "storm/modelchecker/results/QualitativeCheckResult.h"
 #include "storm/modelchecker/results/QuantitativeCheckResult.h"
 #include "storm/modelchecker/results/SymbolicQualitativeCheckResult.h"
@@ -508,6 +509,45 @@ TYPED_TEST(CtmcCslModelCheckerTest, simple2) {
     } else {
         EXPECT_FALSE(checker->canHandle(tasks[0]));
     }
+}
+
+TEST(CtmcCslModelCheckerTest, CumulativeTransitionRewards) {
+    // State 0 jumps with rate 2 to each of the absorbing states 1 and 2 (exit rate 4). The transition 0 -> 1 has reward 3, so the expected reward
+    // per jump from state 0 is 0.5 * 3 = 1.5 and the expected number of jumps out of state 0 until time t is 1 - exp(-4t).
+    storm::storage::SparseMatrixBuilder<double> matrixBuilder;
+    matrixBuilder.addNextValue(0, 1, 2.0);
+    matrixBuilder.addNextValue(0, 2, 2.0);
+    matrixBuilder.addNextValue(1, 1, 1.0);
+    matrixBuilder.addNextValue(2, 2, 1.0);
+    storm::storage::SparseMatrix<double> rateMatrix = matrixBuilder.build();
+
+    storm::storage::SparseMatrixBuilder<double> rewardBuilder(3, 3);
+    rewardBuilder.addNextValue(0, 1, 3.0);
+    storm::storage::SparseMatrix<double> transitionRewards = rewardBuilder.build();
+
+    storm::models::sparse::StateLabeling labeling(3);
+    labeling.addLabel("init");
+    labeling.addLabelToState("init", 0);
+    std::unordered_map<std::string, storm::models::sparse::StandardRewardModel<double>> rewardModels;
+    rewardModels.emplace("trans", storm::models::sparse::StandardRewardModel<double>(std::nullopt, std::nullopt, transitionRewards));
+    rewardModels.emplace("transAndAction",
+                         storm::models::sparse::StandardRewardModel<double>(std::nullopt, std::vector<double>{1.0, 0.0, 0.0}, transitionRewards));
+    storm::models::sparse::Ctmc<double> ctmc(rateMatrix, labeling, rewardModels);
+
+    storm::Environment env;
+    storm::modelchecker::SparseCtmcCslModelChecker<storm::models::sparse::Ctmc<double>> checker(ctmc);
+    auto formulas = storm::api::extractFormulasFromProperties(storm::api::parseProperties("R{\"trans\"}=? [C<=1]; R{\"transAndAction\"}=? [C<=1]"));
+    double const jumps = 1.0 - std::exp(-4.0);
+    auto result = checker.check(env, storm::modelchecker::CheckTask<storm::logic::Formula, double>(*formulas[0], true));
+    EXPECT_NEAR(1.5 * jumps, result->asExplicitQuantitativeCheckResult<double>()[0], 1e-6);
+    result = checker.check(env, storm::modelchecker::CheckTask<storm::logic::Formula, double>(*formulas[1], true));
+    EXPECT_NEAR(2.5 * jumps, result->asExplicitQuantitativeCheckResult<double>()[0], 1e-6);
+
+    // Reducing to state rewards must yield the reward rates 4 * 1.5 = 6 and 4 * 2.5 = 10 in state 0.
+    storm::models::sparse::Ctmc<double> reducedCtmc(ctmc);
+    reducedCtmc.reduceToStateBasedRewards();
+    EXPECT_NEAR(6.0, reducedCtmc.getRewardModel("trans").getStateRewardVector()[0], 1e-12);
+    EXPECT_NEAR(10.0, reducedCtmc.getRewardModel("transAndAction").getStateRewardVector()[0], 1e-12);
 }
 
 TEST(CtmcCslModelCheckerTest, TransientProbabilities) {
