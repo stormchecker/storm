@@ -4,18 +4,13 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type>
-SymbolicQualitativeGameResult<Type>::SymbolicQualitativeGameResult(storm::utility::graph::SymbolicGameProb01Result<Type> const& prob01Result)
-    : storm::utility::graph::SymbolicGameProb01Result<Type>(prob01Result) {
+SymbolicQualitativeGameResult::SymbolicQualitativeGameResult(storm::utility::graph::SymbolicGameProb01Result const& prob01Result)
+    : storm::utility::graph::SymbolicGameProb01Result(prob01Result) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type>
-storm::dd::Bdd<Type> const& SymbolicQualitativeGameResult<Type>::getStates() const {
+storm::dd::Bdd const& SymbolicQualitativeGameResult::getStates() const {
     return this->getPlayer1States();
 }
-
-template class SymbolicQualitativeGameResult<storm::dd::DdType::CUDD>;
-template class SymbolicQualitativeGameResult<storm::dd::DdType::Sylvan>;
 }  // namespace abstraction
 }  // namespace storm::gbar

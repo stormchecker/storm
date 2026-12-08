@@ -1,13 +1,10 @@
 #pragma once
 
-#include "storm/dd/DdType.h"
-
 #include "storm-gamebased-ar/abstraction/QualitativeResult.h"
 #include "storm/dd/sylvan/InternalSylvanBdd.h"
 
 namespace storm {
 namespace dd {
-template<storm::dd::DdType Type>
 class Bdd;
 }
 }  // namespace storm
@@ -15,12 +12,11 @@ class Bdd;
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type>
 class SymbolicQualitativeResult : public QualitativeResult {
    public:
     virtual ~SymbolicQualitativeResult() = default;
 
-    virtual storm::dd::Bdd<Type> const& getStates() const = 0;
+    virtual storm::dd::Bdd const& getStates() const = 0;
 };
 
 }  // namespace abstraction

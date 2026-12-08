@@ -13,11 +13,10 @@
 namespace storm {
 namespace solver {
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicGameSolver<Type, ValueType>::SymbolicGameSolver(
-    storm::dd::Add<Type, ValueType> const& A, storm::dd::Bdd<Type> const& allRows, storm::dd::Bdd<Type> const& illegalPlayer1Mask,
-    storm::dd::Bdd<Type> const& illegalPlayer2Mask, std::set<storm::expressions::Variable> const& rowMetaVariables,
-    std::set<storm::expressions::Variable> const& columnMetaVariables,
+template<typename ValueType>
+SymbolicGameSolver<ValueType>::SymbolicGameSolver(
+    storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows, storm::dd::Bdd const& illegalPlayer1Mask, storm::dd::Bdd const& illegalPlayer2Mask,
+    std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
     std::set<storm::expressions::Variable> const& player1Variables, std::set<storm::expressions::Variable> const& player2Variables)
     : A(A),
@@ -36,12 +35,11 @@ SymbolicGameSolver<Type, ValueType>::SymbolicGameSolver(
     // Get the default settings
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> SymbolicGameSolver<Type, ValueType>::solveGame(Environment const& env, OptimizationDirection player1Goal,
-                                                                               OptimizationDirection player2Goal, storm::dd::Add<Type, ValueType> const& x,
-                                                                               storm::dd::Add<Type, ValueType> const& b,
-                                                                               boost::optional<storm::dd::Bdd<Type>> const& basePlayer1Strategy,
-                                                                               boost::optional<storm::dd::Bdd<Type>> const& basePlayer2Strategy) {
+template<typename ValueType>
+storm::dd::Add<ValueType> SymbolicGameSolver<ValueType>::solveGame(Environment const& env, OptimizationDirection player1Goal, OptimizationDirection player2Goal,
+                                                                   storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b,
+                                                                   boost::optional<storm::dd::Bdd> const& basePlayer1Strategy,
+                                                                   boost::optional<storm::dd::Bdd> const& basePlayer2Strategy) {
     STORM_LOG_WARN_COND(env.solver().game().getMethod() == GameMethod::ValueIteration,
                         "Switching game method to Value iteration since the selected method is not supported by this solver.");
 
@@ -49,7 +47,7 @@ storm::dd::Add<Type, ValueType> SymbolicGameSolver<Type, ValueType>::solveGame(E
     ValueType precision = storm::utility::convertNumber<ValueType>(env.solver().game().getPrecision());
     bool relative = env.solver().game().getRelativeTerminationCriterion();
     uint64_t maxIter = env.solver().game().getMaximalNumberOfIterations();
-    storm::dd::Add<Type, ValueType> xCopy = x;
+    storm::dd::Add<ValueType> xCopy = x;
     uint_fast64_t iterations = 0;
     bool converged = false;
 
@@ -61,7 +59,7 @@ storm::dd::Add<Type, ValueType> SymbolicGameSolver<Type, ValueType>::solveGame(E
             player1Strategy = A.getDdManager().getBddZero();
         }
     }
-    boost::optional<storm::dd::Add<Type, ValueType>> previousPlayer2Values;
+    boost::optional<storm::dd::Add<ValueType>> previousPlayer2Values;
     if (generatePlayer2Strategy) {
         if (basePlayer2Strategy && player2Goal == storm::OptimizationDirection::Maximize) {
             player2Strategy = basePlayer2Strategy.get();
@@ -79,17 +77,17 @@ storm::dd::Add<Type, ValueType> SymbolicGameSolver<Type, ValueType>::solveGame(E
 
     do {
         // Compute tmp = A * x + b.
-        storm::dd::Add<Type, ValueType> xCopyAsColumn = xCopy.swapVariables(this->rowColumnMetaVariablePairs);
-        storm::dd::Add<Type, ValueType> tmp = this->A.multiplyMatrix(xCopyAsColumn, this->columnMetaVariables);
+        storm::dd::Add<ValueType> xCopyAsColumn = xCopy.swapVariables(this->rowColumnMetaVariablePairs);
+        storm::dd::Add<ValueType> tmp = this->A.multiplyMatrix(xCopyAsColumn, this->columnMetaVariables);
         tmp += b;
 
         // Now abstract from player 2 and player 1 variables.
         if (player2Goal == storm::OptimizationDirection::Maximize) {
-            storm::dd::Add<Type, ValueType> newValues = tmp.maxAbstract(this->player2Variables);
+            storm::dd::Add<ValueType> newValues = tmp.maxAbstract(this->player2Variables);
 
             if (generatePlayer2Strategy) {
                 // Update only the choices that strictly improved the value.
-                storm::dd::Bdd<Type> maxChoices = tmp.maxAbstractRepresentative(this->player2Variables);
+                storm::dd::Bdd maxChoices = tmp.maxAbstractRepresentative(this->player2Variables);
                 player2Strategy.get() = newValues.greater(previousPlayer2Values.get()).ite(maxChoices, player2Strategy.get());
                 previousPlayer2Values = newValues;
             }
@@ -97,7 +95,7 @@ storm::dd::Add<Type, ValueType> SymbolicGameSolver<Type, ValueType>::solveGame(E
             tmp = newValues;
         } else {
             tmp = (tmp + illegalPlayer2Mask);
-            storm::dd::Add<Type, ValueType> newValues = tmp.minAbstract(this->player2Variables);
+            storm::dd::Add<ValueType> newValues = tmp.minAbstract(this->player2Variables);
 
             if (generatePlayer2Strategy) {
                 player2Strategy = tmp.minAbstractRepresentative(this->player2Variables);
@@ -107,18 +105,18 @@ storm::dd::Add<Type, ValueType> SymbolicGameSolver<Type, ValueType>::solveGame(E
         }
 
         if (player1Goal == storm::OptimizationDirection::Maximize) {
-            storm::dd::Add<Type, ValueType> newValues = tmp.maxAbstract(this->player1Variables);
+            storm::dd::Add<ValueType> newValues = tmp.maxAbstract(this->player1Variables);
 
             if (generatePlayer1Strategy) {
                 // Update only the choices that strictly improved the value.
-                storm::dd::Bdd<Type> maxChoices = tmp.maxAbstractRepresentative(this->player1Variables);
+                storm::dd::Bdd maxChoices = tmp.maxAbstractRepresentative(this->player1Variables);
                 player1Strategy = newValues.greater(xCopy).ite(maxChoices, player1Strategy.get());
             }
 
             tmp = newValues;
         } else {
             tmp = (tmp + illegalPlayer1Mask);
-            storm::dd::Add<Type, ValueType> newValues = tmp.minAbstract(this->player1Variables);
+            storm::dd::Add<ValueType> newValues = tmp.minAbstract(this->player1Variables);
 
             if (generatePlayer1Strategy) {
                 player1Strategy = tmp.minAbstractRepresentative(this->player1Variables);
@@ -142,53 +140,50 @@ storm::dd::Add<Type, ValueType> SymbolicGameSolver<Type, ValueType>::solveGame(E
     return xCopy;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void SymbolicGameSolver<Type, ValueType>::setGeneratePlayer1Strategy(bool value) {
+template<typename ValueType>
+void SymbolicGameSolver<ValueType>::setGeneratePlayer1Strategy(bool value) {
     generatePlayer1Strategy = value;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void SymbolicGameSolver<Type, ValueType>::setGeneratePlayer2Strategy(bool value) {
+template<typename ValueType>
+void SymbolicGameSolver<ValueType>::setGeneratePlayer2Strategy(bool value) {
     generatePlayer2Strategy = value;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void SymbolicGameSolver<Type, ValueType>::setGeneratePlayersStrategies(bool value) {
+template<typename ValueType>
+void SymbolicGameSolver<ValueType>::setGeneratePlayersStrategies(bool value) {
     setGeneratePlayer1Strategy(value);
     setGeneratePlayer2Strategy(value);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& SymbolicGameSolver<Type, ValueType>::getPlayer1Strategy() const {
+template<typename ValueType>
+storm::dd::Bdd const& SymbolicGameSolver<ValueType>::getPlayer1Strategy() const {
     STORM_LOG_THROW(player1Strategy, storm::exceptions::IllegalFunctionCallException, "Cannot retrieve player 1 strategy because none was generated.");
     return player1Strategy.get();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& SymbolicGameSolver<Type, ValueType>::getPlayer2Strategy() const {
+template<typename ValueType>
+storm::dd::Bdd const& SymbolicGameSolver<ValueType>::getPlayer2Strategy() const {
     STORM_LOG_THROW(player2Strategy, storm::exceptions::IllegalFunctionCallException, "Cannot retrieve player 2 strategy because none was generated.");
     return player2Strategy.get();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::unique_ptr<storm::solver::SymbolicGameSolver<Type, ValueType>> SymbolicGameSolverFactory<Type, ValueType>::create(
-    storm::dd::Add<Type, ValueType> const& A, storm::dd::Bdd<Type> const& allRows, storm::dd::Bdd<Type> const& illegalPlayer1Mask,
-    storm::dd::Bdd<Type> const& illegalPlayer2Mask, std::set<storm::expressions::Variable> const& rowMetaVariables,
-    std::set<storm::expressions::Variable> const& columnMetaVariables,
+template<typename ValueType>
+std::unique_ptr<storm::solver::SymbolicGameSolver<ValueType>> SymbolicGameSolverFactory<ValueType>::create(
+    storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows, storm::dd::Bdd const& illegalPlayer1Mask, storm::dd::Bdd const& illegalPlayer2Mask,
+    std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
     std::set<storm::expressions::Variable> const& player1Variables, std::set<storm::expressions::Variable> const& player2Variables) const {
-    return std::unique_ptr<storm::solver::SymbolicGameSolver<Type, ValueType>>(
-        new storm::solver::SymbolicGameSolver<Type, ValueType>(A, allRows, illegalPlayer1Mask, illegalPlayer2Mask, rowMetaVariables, columnMetaVariables,
-                                                               rowColumnMetaVariablePairs, player1Variables, player2Variables));
+    return std::unique_ptr<storm::solver::SymbolicGameSolver<ValueType>>(
+        new storm::solver::SymbolicGameSolver<ValueType>(A, allRows, illegalPlayer1Mask, illegalPlayer2Mask, rowMetaVariables, columnMetaVariables,
+                                                         rowColumnMetaVariablePairs, player1Variables, player2Variables));
 }
 
-template class SymbolicGameSolver<storm::dd::DdType::CUDD, double>;
-template class SymbolicGameSolver<storm::dd::DdType::Sylvan, double>;
-template class SymbolicGameSolver<storm::dd::DdType::Sylvan, storm::RationalNumber>;
+template class SymbolicGameSolver<double>;
+template class SymbolicGameSolver<storm::RationalNumber>;
 
-template class SymbolicGameSolverFactory<storm::dd::DdType::CUDD, double>;
-template class SymbolicGameSolverFactory<storm::dd::DdType::Sylvan, double>;
-template class SymbolicGameSolverFactory<storm::dd::DdType::Sylvan, storm::RationalNumber>;
+template class SymbolicGameSolverFactory<double>;
+template class SymbolicGameSolverFactory<storm::RationalNumber>;
 
 }  // namespace solver
 }  // namespace storm

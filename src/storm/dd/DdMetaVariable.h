@@ -1,36 +1,31 @@
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "storm/dd/Bdd.h"
-#include "storm/dd/DdType.h"
+#include "storm/dd/Handle.h"
+#include "storm/dd/impl/DdMetaVariableImpl.h"
 
 namespace storm {
 namespace dd {
 
-template<DdType LibraryType>
-class DdManager;
-
-template<DdType LibraryType, typename ValueTpe>
-class Add;
-
-// An enumeration for all legal types of meta variables.
-enum class MetaVariableType { Bool, Int, BitVector };
-// An enum that expresses the relation of two meta variables relative to each other.
-enum class MetaVariablePosition { Above, Below };
-
-// Declare DdMetaVariable class so we can then specialize it for the different DD types.
-template<DdType LibraryType>
+/*!
+ * A meta variable of a backend that is chosen at runtime.
+ * Every method forwards to the implementation (DdMetaVariableImpl) of the backend.
+ */
 class DdMetaVariable {
    public:
-    friend class DdManager<LibraryType>;
-    friend class Bdd<LibraryType>;
-
-    template<DdType LibraryTypePrime, typename ValueTypePrime>
-    friend class Add;
-
-    template<DdType LibraryTypePrime, typename ValueTypePrime>
-    friend class AddIterator;
+    /*!
+     * Creates a handle for the given implementation meta variable.
+     *
+     * @param impl The implementation meta variable of one of the backends.
+     * @param manager The manager responsible for the meta variable.
+     */
+    template<DdType T>
+    DdMetaVariable(storm::dd::DdMetaVariableImpl<T> const& impl, DdManager const* manager) : impl_(impl), cube_(impl.getCube(), manager) {
+        // Intentionally left empty.
+    }
 
     /*!
      * Retrieves the name of the meta variable.
@@ -87,7 +82,7 @@ class DdMetaVariable {
      *
      * @return The cube of all variables that encode this meta variable.
      */
-    Bdd<LibraryType> const& getCube() const;
+    Bdd const& getCube() const;
 
     /*!
      * Retrieves the highest index of all DD variables belonging to this meta variable.
@@ -112,61 +107,11 @@ class DdMetaVariable {
     std::vector<std::pair<uint64_t, uint64_t>> getIndicesAndLevels() const;
 
    private:
-    /*!
-     * Creates an integer meta variable with the given name and range bounds.
-     *
-     * @param name The name of the meta variable.
-     * @param low The lowest value of the range of the variable.
-     * @param high The highest value of the range of the variable.
-     * @param ddVariables The vector of variables used to encode this variable.
-     */
-    DdMetaVariable(std::string const& name, int_fast64_t low, int_fast64_t high, std::vector<Bdd<LibraryType>> const& ddVariables);
+    // The implementation meta variable that depends on the chosen library.
+    detail::MetaVariableVariant impl_;
 
-    /*!
-     * Creates a boolean meta variable with the given name.
-     * @param type The type of the meta variable.
-     * @param name The name of the meta variable.
-     * @param ddVariables The vector of variables used to encode this variable.
-     */
-    DdMetaVariable(MetaVariableType const& type, std::string const& name, std::vector<Bdd<LibraryType>> const& ddVariables);
-
-    /*!
-     * Precomputes the lowest index of any DD variable associated with this meta variable.
-     */
-    void precomputeLowestIndex();
-
-    /*!
-     * Retrieves the variables used to encode the meta variable.
-     *
-     * @return A vector of variables used to encode the meta variable.
-     */
-    std::vector<Bdd<LibraryType>> const& getDdVariables() const;
-
-    /*!
-     * Creates the cube for this meta variable from the DD variables.
-     */
-    void createCube();
-
-    // The name of the meta variable.
-    std::string name;
-
-    // The type of the variable.
-    MetaVariableType type;
-
-    // The lowest value of the range of the variable.
-    int_fast64_t low;
-
-    // The highest value of the range of the variable.
-    boost::optional<int_fast64_t> high;
-
-    // The vector of variables that are used to encode the meta variable.
-    std::vector<Bdd<LibraryType>> ddVariables;
-
-    // The cube consisting of all variables that encode the meta variable.
-    Bdd<LibraryType> cube;
-
-    // The lowest index of any DD variable of this meta variable.
-    uint64_t lowestIndex;
+    // The cube consisting of all variables that encode the meta variable (as a handle, created once).
+    Bdd cube_;
 };
 }  // namespace dd
 }  // namespace storm

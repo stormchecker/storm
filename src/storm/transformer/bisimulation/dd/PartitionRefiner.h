@@ -10,7 +10,7 @@
 namespace storm {
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Model;
 }
 }  // namespace models
@@ -18,10 +18,10 @@ class Model;
 namespace dd {
 namespace bisimulation {
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class PartitionRefiner {
    public:
-    PartitionRefiner(storm::models::symbolic::Model<DdType, ValueType> const& model, Partition<DdType, ValueType> const& initialStatePartition,
+    PartitionRefiner(storm::models::symbolic::Model<ValueType> const& model, Partition<ValueType> const& initialStatePartition,
                      BisimulationOptions const& bisimulationOptions);
 
     virtual ~PartitionRefiner() = default;
@@ -38,17 +38,17 @@ class PartitionRefiner {
      * Refines the partition wrt. to the reward model.
      * @return True iff the partition is stable and no refinement was actually performed.
      */
-    bool refineWrtRewardModel(storm::models::symbolic::StandardRewardModel<DdType, ValueType> const& rewardModel);
+    bool refineWrtRewardModel(storm::models::symbolic::StandardRewardModel<ValueType> const& rewardModel);
 
     /*!
      * Retrieves the current state partition in the refinement process.
      */
-    Partition<DdType, ValueType> const& getStatePartition() const;
+    Partition<ValueType> const& getStatePartition() const;
 
     /*!
      * Retrieves the full signature of all states wrt. the current state partition.
      */
-    Signature<DdType, ValueType> getFullSignature() const;
+    Signature<ValueType> getFullSignature() const;
 
     /*!
      * Retrieves the status of the refinement process.
@@ -59,14 +59,14 @@ class PartitionRefiner {
     std::chrono::high_resolution_clock::duration getTotalRefinementTime() const;
 
    protected:
-    Partition<DdType, ValueType> internalRefine(SignatureComputer<DdType, ValueType>& stateSignatureComputer,
-                                                SignatureRefiner<DdType, ValueType>& signatureRefiner, Partition<DdType, ValueType> const& oldPartition,
-                                                Partition<DdType, ValueType> const& targetPartition, SignatureMode const& mode = SignatureMode::Eager);
-    Partition<DdType, ValueType> internalRefine(Signature<DdType, ValueType> const& signature, SignatureRefiner<DdType, ValueType>& signatureRefiner,
-                                                Partition<DdType, ValueType> const& oldPartition);
+    Partition<ValueType> internalRefine(SignatureComputer<ValueType>& stateSignatureComputer, SignatureRefiner<ValueType>& signatureRefiner,
+                                        Partition<ValueType> const& oldPartition, Partition<ValueType> const& targetPartition,
+                                        SignatureMode const& mode = SignatureMode::Eager);
+    Partition<ValueType> internalRefine(Signature<ValueType> const& signature, SignatureRefiner<ValueType>& signatureRefiner,
+                                        Partition<ValueType> const& oldPartition);
 
-    virtual bool refineWrtStateRewards(storm::dd::Add<DdType, ValueType> const& stateRewards);
-    virtual bool refineWrtStateActionRewards(storm::dd::Add<DdType, ValueType> const& stateActionRewards);
+    virtual bool refineWrtStateRewards(storm::dd::Add<ValueType> const& stateRewards);
+    virtual bool refineWrtStateActionRewards(storm::dd::Add<ValueType> const& stateActionRewards);
 
     // The current status.
     Status status;
@@ -75,13 +75,13 @@ class PartitionRefiner {
     uint64_t refinements;
 
     // The state partition in the refinement process. Initially set to the initial partition.
-    Partition<DdType, ValueType> statePartition;
+    Partition<ValueType> statePartition;
 
     // The object used to compute the signatures.
-    SignatureComputer<DdType, ValueType> signatureComputer;
+    SignatureComputer<ValueType> signatureComputer;
 
     // The object used to refine the state partition based on the signatures.
-    SignatureRefiner<DdType, ValueType> signatureRefiner;
+    SignatureRefiner<ValueType> signatureRefiner;
 
     // Time measurements.
     std::chrono::high_resolution_clock::duration totalSignatureTime;

@@ -1,7 +1,5 @@
 #pragma once
 
-#include "storm/dd/DdType.h"
-
 #include "storm-gamebased-ar/abstraction/jani/EdgeAbstractor.h"
 
 #include "storm/expressions/Expression.h"
@@ -17,14 +15,13 @@ class Automaton;
 
 namespace storm::gbar {
 namespace abstraction {
-template<storm::dd::DdType DdType>
+
 class AbstractionInformation;
 
-template<storm::dd::DdType DdType>
 struct BottomStateResult;
 
 namespace jani {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class AutomatonAbstractor {
    public:
     /*!
@@ -35,7 +32,7 @@ class AutomatonAbstractor {
      * @param smtSolverFactory A factory that is to be used for creating new SMT solvers.
      * @param useDecomposition A flag indicating whether to use the decomposition during abstraction.
      */
-    AutomatonAbstractor(storm::jani::Automaton const& automaton, AbstractionInformation<DdType>& abstractionInformation,
+    AutomatonAbstractor(storm::jani::Automaton const& automaton, AbstractionInformation& abstractionInformation,
                         std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory, bool useDecomposition,
                         bool addPredicatesForValidBlocks, bool debug);
 
@@ -80,7 +77,7 @@ class AutomatonAbstractor {
      *
      * @return The abstraction of the module in the form of a BDD together with how many option variables were used.
      */
-    GameBddResult<DdType> abstract();
+    GameBddResult abstract();
 
     /*!
      * Retrieves the transitions to bottom states of this automaton.
@@ -89,33 +86,33 @@ class AutomatonAbstractor {
      * @param numberOfPlayer2Variables The number of variables used to encode the choices of player 2.
      * @return The bottom states and the necessary transitions.
      */
-    BottomStateResult<DdType> getBottomStateTransitions(storm::dd::Bdd<DdType> const& reachableStates, uint_fast64_t numberOfPlayer2Variables);
+    BottomStateResult getBottomStateTransitions(storm::dd::Bdd const& reachableStates, uint_fast64_t numberOfPlayer2Variables);
 
     /*!
      * Retrieves an ADD that maps the encodings of edges, source/target locations and their updates to their probabilities.
      *
      * @return The edge decorator ADD.
      */
-    storm::dd::Add<DdType, ValueType> getEdgeDecoratorAdd() const;
+    storm::dd::Add<ValueType> getEdgeDecoratorAdd() const;
 
     /*!
      * Retrieves a BDD that encodes all initial locations of this abstract automaton.
      */
-    storm::dd::Bdd<DdType> getInitialLocationsBdd() const;
+    storm::dd::Bdd getInitialLocationsBdd() const;
 
     /*!
      * Retrieves the abstract edges of this abstract automton.
      *
      * @return The abstract edges.
      */
-    std::vector<EdgeAbstractor<DdType, ValueType>> const& getEdges() const;
+    std::vector<EdgeAbstractor<ValueType>> const& getEdges() const;
 
     /*!
      * Retrieves the abstract edges of this abstract automaton.
      *
      * @return The abstract edges.
      */
-    std::vector<EdgeAbstractor<DdType, ValueType>>& getEdges();
+    std::vector<EdgeAbstractor<ValueType>>& getEdges();
 
     /*!
      * Retrieves the number of abstract edges of this abstract automaton.
@@ -132,16 +129,16 @@ class AutomatonAbstractor {
      *
      * @return The abstraction information.
      */
-    AbstractionInformation<DdType> const& getAbstractionInformation() const;
+    AbstractionInformation const& getAbstractionInformation() const;
 
     // A factory that can be used to create new SMT solvers.
     std::shared_ptr<storm::utility::solver::SmtSolverFactory> smtSolverFactory;
 
     // The DD-related information.
-    std::reference_wrapper<AbstractionInformation<DdType> const> abstractionInformation;
+    std::reference_wrapper<AbstractionInformation const> abstractionInformation;
 
     // The abstract edge of the abstract automaton.
-    std::vector<EdgeAbstractor<DdType, ValueType>> edges;
+    std::vector<EdgeAbstractor<ValueType>> edges;
 
     // The concrete module this abstract automaton refers to.
     std::reference_wrapper<storm::jani::Automaton const> automaton;

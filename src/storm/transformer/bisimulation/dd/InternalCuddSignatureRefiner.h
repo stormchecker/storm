@@ -16,37 +16,28 @@
 namespace storm {
 namespace dd {
 
-template<storm::dd::DdType DdType>
 class DdManager;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Add;
 
 namespace bisimulation {
 
-template<storm::dd::DdType DdType, typename ValueType>
-class Partition;
-
-template<storm::dd::DdType DdType, typename ValueType>
-class Signature;
-
 template<typename ValueType>
-class InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType> {
+class InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType> : public SignatureRefinerInterface<ValueType> {
    public:
-    InternalSignatureRefiner(storm::dd::DdManager<storm::dd::DdType::CUDD> const& manager, storm::expressions::Variable const& blockVariable,
-                             std::set<storm::expressions::Variable> const& stateVariables,
-                             storm::dd::Bdd<storm::dd::DdType::CUDD> const& nondeterminismVariables,
-                             storm::dd::Bdd<storm::dd::DdType::CUDD> const& nonBlockVariables, InternalSignatureRefinerOptions const& options);
+    InternalSignatureRefiner(storm::dd::DdManager const& manager, storm::expressions::Variable const& blockVariable,
+                             std::set<storm::expressions::Variable> const& stateVariables, storm::dd::Bdd const& nondeterminismVariables,
+                             storm::dd::Bdd const& nonBlockVariables, InternalSignatureRefinerOptions const& options);
 
-    Partition<storm::dd::DdType::CUDD, ValueType> refine(Partition<storm::dd::DdType::CUDD, ValueType> const& oldPartition,
-                                                         Signature<storm::dd::DdType::CUDD, ValueType> const& signature);
+    Partition<ValueType> refine(Partition<ValueType> const& oldPartition, Signature<ValueType> const& signature) override;
 
    private:
 #ifdef STORM_HAVE_CUDD
     void clearCaches();
 
-    std::pair<storm::dd::Add<storm::dd::DdType::CUDD, ValueType>, boost::optional<storm::dd::Add<storm::dd::DdType::CUDD, ValueType>>> refine(
-        Partition<storm::dd::DdType::CUDD, ValueType> const& oldPartition, storm::dd::Add<storm::dd::DdType::CUDD, ValueType> const& signatureAdd);
+    std::pair<storm::dd::Add<ValueType>, boost::optional<storm::dd::Add<ValueType>>> refine(Partition<ValueType> const& oldPartition,
+                                                                                            storm::dd::Add<ValueType> const& signatureAdd);
 
     DdNodePtr encodeBlock(uint64_t blockIndex);
 
@@ -54,14 +45,14 @@ class InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType> {
 
     std::pair<DdNodePtr, DdNodePtr> refine(DdNode* partitionNode, DdNode* signatureNode, DdNode* nondeterminismVariablesNode, DdNode* nonBlockVariablesNode);
 
-    storm::dd::DdManager<storm::dd::DdType::CUDD> const& manager;
+    storm::dd::DdManager const& manager;
     ::DdManager* ddman;
     storm::expressions::Variable blockVariable;
     std::set<storm::expressions::Variable> stateVariables;
 
     // The cubes representing all non-block and all nondeterminism variables, respectively.
-    storm::dd::Bdd<storm::dd::DdType::CUDD> nondeterminismVariables;
-    storm::dd::Bdd<storm::dd::DdType::CUDD> nonBlockVariables;
+    storm::dd::Bdd nondeterminismVariables;
+    storm::dd::Bdd nonBlockVariables;
 
     // The provided options.
     InternalSignatureRefinerOptions options;

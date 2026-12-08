@@ -11,14 +11,11 @@ namespace bisimulation {
 
 #ifdef STORM_HAVE_CUDD
 template<typename ValueType>
-InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::InternalSignatureRefiner(storm::dd::DdManager<storm::dd::DdType::CUDD> const& manager,
-                                                                                       storm::expressions::Variable const& blockVariable,
-                                                                                       std::set<storm::expressions::Variable> const& stateVariables,
-                                                                                       storm::dd::Bdd<storm::dd::DdType::CUDD> const& nondeterminismVariables,
-                                                                                       storm::dd::Bdd<storm::dd::DdType::CUDD> const& nonBlockVariables,
-                                                                                       InternalSignatureRefinerOptions const& options)
+InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::InternalSignatureRefiner(
+    storm::dd::DdManager const& manager, storm::expressions::Variable const& blockVariable, std::set<storm::expressions::Variable> const& stateVariables,
+    storm::dd::Bdd const& nondeterminismVariables, storm::dd::Bdd const& nonBlockVariables, InternalSignatureRefinerOptions const& options)
     : manager(manager),
-      ddman(manager.getInternalDdManager().getCuddManager().getManager()),
+      ddman(manager.template getInternalDdManager<storm::dd::DdType::CUDD>().getCuddManager().getManager()),
       blockVariable(blockVariable),
       stateVariables(stateVariables),
       nondeterminismVariables(nondeterminismVariables),
@@ -33,14 +30,14 @@ InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::InternalSignatureR
     blockDdVariableIndices = ddMetaVariable.getIndices();
 
     // Create initialized block encoding where all variables are "don't care".
-    blockEncoding = std::vector<int>(static_cast<uint64_t>(manager.getInternalDdManager().getCuddManager().ReadSize()), static_cast<int>(2));
+    blockEncoding = std::vector<int>(static_cast<uint64_t>(manager.template getInternalDdManager<storm::dd::DdType::CUDD>().getCuddManager().ReadSize()),
+                                     static_cast<int>(2));
 }
 
 template<typename ValueType>
-Partition<storm::dd::DdType::CUDD, ValueType> InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::refine(
-    Partition<storm::dd::DdType::CUDD, ValueType> const& oldPartition, Signature<storm::dd::DdType::CUDD, ValueType> const& signature) {
-    std::pair<storm::dd::Add<storm::dd::DdType::CUDD, ValueType>, boost::optional<storm::dd::Add<storm::dd::DdType::CUDD, ValueType>>> newPartitionDds =
-        refine(oldPartition, signature.getSignatureAdd());
+Partition<ValueType> InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::refine(Partition<ValueType> const& oldPartition,
+                                                                                          Signature<ValueType> const& signature) {
+    std::pair<storm::dd::Add<ValueType>, boost::optional<storm::dd::Add<ValueType>>> newPartitionDds = refine(oldPartition, signature.getSignatureAdd());
     ++numberOfRefinements;
     return oldPartition.replacePartition(newPartitionDds.first, nextFreeBlockIndex, nextFreeBlockIndex, newPartitionDds.second);
 }
@@ -52,29 +49,30 @@ void InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::clearCaches()
 }
 
 template<typename ValueType>
-std::pair<storm::dd::Add<storm::dd::DdType::CUDD, ValueType>, boost::optional<storm::dd::Add<storm::dd::DdType::CUDD, ValueType>>>
-InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::refine(Partition<storm::dd::DdType::CUDD, ValueType> const& oldPartition,
-                                                                     storm::dd::Add<storm::dd::DdType::CUDD, ValueType> const& signatureAdd) {
+std::pair<storm::dd::Add<ValueType>, boost::optional<storm::dd::Add<ValueType>>> InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::refine(
+    Partition<ValueType> const& oldPartition, storm::dd::Add<ValueType> const& signatureAdd) {
     STORM_LOG_ASSERT(oldPartition.storedAsAdd(), "Expecting partition to be stored as ADD for CUDD.");
 
     nextFreeBlockIndex = options.reuseBlockNumbers ? oldPartition.getNextFreeBlockIndex() : 0;
 
     // Perform the actual recursive refinement step.
-    std::pair<DdNodePtr, DdNodePtr> result =
-        refine(oldPartition.asAdd().getInternalAdd().getCuddDdNode(), signatureAdd.getInternalAdd().getCuddDdNode(),
-               nondeterminismVariables.getInternalBdd().getCuddDdNode(), nonBlockVariables.getInternalBdd().getCuddDdNode());
+    std::pair<DdNodePtr, DdNodePtr> result = refine(oldPartition.asAdd().template getInternalAdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                                    signatureAdd.template getInternalAdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                                    nondeterminismVariables.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                                    nonBlockVariables.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode());
 
     // Construct resulting ADD from the obtained node and the meta information.
     storm::dd::InternalAdd<storm::dd::DdType::CUDD, ValueType> internalNewPartitionAdd(
-        &manager.getInternalDdManager(), cudd::ADD(manager.getInternalDdManager().getCuddManager(), result.first));
-    storm::dd::Add<storm::dd::DdType::CUDD, ValueType> newPartitionAdd(oldPartition.asAdd().getDdManager(), internalNewPartitionAdd,
-                                                                       oldPartition.asAdd().getContainedMetaVariables());
+        &manager.template getInternalDdManager<storm::dd::DdType::CUDD>(),
+        cudd::ADD(manager.template getInternalDdManager<storm::dd::DdType::CUDD>().getCuddManager(), result.first));
+    storm::dd::Add<ValueType> newPartitionAdd(oldPartition.asAdd().getDdManager(), internalNewPartitionAdd, oldPartition.asAdd().getContainedMetaVariables());
 
-    boost::optional<storm::dd::Add<storm::dd::DdType::CUDD, ValueType>> optionalChangedAdd;
+    boost::optional<storm::dd::Add<ValueType>> optionalChangedAdd;
     if (result.second) {
         storm::dd::InternalAdd<storm::dd::DdType::CUDD, ValueType> internalChangedAdd(
-            &manager.getInternalDdManager(), cudd::ADD(manager.getInternalDdManager().getCuddManager(), result.second));
-        storm::dd::Add<storm::dd::DdType::CUDD, ValueType> changedAdd(oldPartition.asAdd().getDdManager(), internalChangedAdd, stateVariables);
+            &manager.template getInternalDdManager<storm::dd::DdType::CUDD>(),
+            cudd::ADD(manager.template getInternalDdManager<storm::dd::DdType::CUDD>().getCuddManager(), result.second));
+        storm::dd::Add<ValueType> changedAdd(oldPartition.asAdd().getDdManager(), internalChangedAdd, stateVariables);
         optionalChangedAdd = changedAdd;
     }
 
@@ -400,20 +398,17 @@ std::pair<DdNodePtr, DdNodePtr> InternalSignatureRefiner<storm::dd::DdType::CUDD
 }
 #else
 template<typename ValueType>
-InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::InternalSignatureRefiner(storm::dd::DdManager<storm::dd::DdType::CUDD> const& manager,
-                                                                                       storm::expressions::Variable const& blockVariable,
-                                                                                       std::set<storm::expressions::Variable> const& stateVariables,
-                                                                                       storm::dd::Bdd<storm::dd::DdType::CUDD> const& nondeterminismVariables,
-                                                                                       storm::dd::Bdd<storm::dd::DdType::CUDD> const& nonBlockVariables,
-                                                                                       InternalSignatureRefinerOptions const& options) {
+InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::InternalSignatureRefiner(
+    storm::dd::DdManager const& manager, storm::expressions::Variable const& blockVariable, std::set<storm::expressions::Variable> const& stateVariables,
+    storm::dd::Bdd const& nondeterminismVariables, storm::dd::Bdd const& nonBlockVariables, InternalSignatureRefinerOptions const& options) {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");
 }
 
 template<typename ValueType>
-Partition<storm::dd::DdType::CUDD, ValueType> InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::refine(
-    Partition<storm::dd::DdType::CUDD, ValueType> const& oldPartition, Signature<storm::dd::DdType::CUDD, ValueType> const& signature) {
+Partition<ValueType> InternalSignatureRefiner<storm::dd::DdType::CUDD, ValueType>::refine(Partition<ValueType> const& oldPartition,
+                                                                                          Signature<ValueType> const& signature) {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");

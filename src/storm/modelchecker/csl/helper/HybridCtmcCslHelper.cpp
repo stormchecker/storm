@@ -23,41 +23,37 @@ namespace storm {
 namespace modelchecker {
 namespace helper {
 
-template<storm::dd::DdType DdType, class ValueType>
+template<class ValueType>
 std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeReachabilityRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<DdType, ValueType> const& model, storm::dd::Add<DdType, ValueType> const& rateMatrix,
-    storm::dd::Add<DdType, ValueType> const& exitRateVector, typename storm::models::symbolic::Model<DdType, ValueType>::RewardModelType const& rewardModel,
-    storm::dd::Bdd<DdType> const& targetStates, bool qualitative) {
-    return HybridDtmcPrctlHelper<DdType, ValueType>::computeReachabilityRewards(env, model, computeProbabilityMatrix(rateMatrix, exitRateVector),
-                                                                                rewardModel.divideStateRewardVector(exitRateVector), targetStates, qualitative);
+    Environment const& env, storm::models::symbolic::Ctmc<ValueType> const& model, storm::dd::Add<ValueType> const& rateMatrix,
+    storm::dd::Add<ValueType> const& exitRateVector, typename storm::models::symbolic::Model<ValueType>::RewardModelType const& rewardModel,
+    storm::dd::Bdd const& targetStates, bool qualitative) {
+    return HybridDtmcPrctlHelper<ValueType>::computeReachabilityRewards(env, model, computeProbabilityMatrix(rateMatrix, exitRateVector),
+                                                                        rewardModel.divideStateRewardVector(exitRateVector), targetStates, qualitative);
 }
 
-template<storm::dd::DdType DdType, class ValueType>
-std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeNextProbabilities(Environment const& env,
-                                                                           storm::models::symbolic::Ctmc<DdType, ValueType> const& model,
-                                                                           storm::dd::Add<DdType, ValueType> const& rateMatrix,
-                                                                           storm::dd::Add<DdType, ValueType> const& exitRateVector,
-                                                                           storm::dd::Bdd<DdType> const& nextStates) {
-    return HybridDtmcPrctlHelper<DdType, ValueType>::computeNextProbabilities(env, model, computeProbabilityMatrix(rateMatrix, exitRateVector), nextStates);
+template<class ValueType>
+std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeNextProbabilities(Environment const& env, storm::models::symbolic::Ctmc<ValueType> const& model,
+                                                                           storm::dd::Add<ValueType> const& rateMatrix,
+                                                                           storm::dd::Add<ValueType> const& exitRateVector, storm::dd::Bdd const& nextStates) {
+    return HybridDtmcPrctlHelper<ValueType>::computeNextProbabilities(env, model, computeProbabilityMatrix(rateMatrix, exitRateVector), nextStates);
 }
 
-template<storm::dd::DdType DdType, class ValueType>
-std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeUntilProbabilities(Environment const& env,
-                                                                            storm::models::symbolic::Ctmc<DdType, ValueType> const& model,
-                                                                            storm::dd::Add<DdType, ValueType> const& rateMatrix,
-                                                                            storm::dd::Add<DdType, ValueType> const& exitRateVector,
-                                                                            storm::dd::Bdd<DdType> const& phiStates, storm::dd::Bdd<DdType> const& psiStates,
-                                                                            bool qualitative) {
-    return HybridDtmcPrctlHelper<DdType, ValueType>::computeUntilProbabilities(env, model, computeProbabilityMatrix(rateMatrix, exitRateVector), phiStates,
-                                                                               psiStates, qualitative);
+template<class ValueType>
+std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeUntilProbabilities(Environment const& env, storm::models::symbolic::Ctmc<ValueType> const& model,
+                                                                            storm::dd::Add<ValueType> const& rateMatrix,
+                                                                            storm::dd::Add<ValueType> const& exitRateVector, storm::dd::Bdd const& phiStates,
+                                                                            storm::dd::Bdd const& psiStates, bool qualitative) {
+    return HybridDtmcPrctlHelper<ValueType>::computeUntilProbabilities(env, model, computeProbabilityMatrix(rateMatrix, exitRateVector), phiStates, psiStates,
+                                                                       qualitative);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
     requires storm::NumberTraits<ValueType>::SupportsExponential
 std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<DdType, ValueType> const& model, bool onlyInitialStatesRelevant,
-    storm::dd::Add<DdType, ValueType> const& rateMatrix, storm::dd::Add<DdType, ValueType> const& exitRateVector, storm::dd::Bdd<DdType> const& phiStates,
-    storm::dd::Bdd<DdType> const& psiStates, bool qualitative, ValueType lowerBound, std::optional<ValueType> const& upperBound) {
+    Environment const& env, storm::models::symbolic::Ctmc<ValueType> const& model, bool onlyInitialStatesRelevant, storm::dd::Add<ValueType> const& rateMatrix,
+    storm::dd::Add<ValueType> const& exitRateVector, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, bool qualitative, ValueType lowerBound,
+    std::optional<ValueType> const& upperBound) {
     // If the time bounds are [0, inf], we rather call untimed reachability.
     if (storm::utility::isZero(lowerBound) && !upperBound) {
         return computeUntilProbabilities(env, model, rateMatrix, exitRateVector, phiStates, psiStates, qualitative);
@@ -80,9 +76,9 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
             env, std::move(goal), explicitRateMatrix, explicitRateMatrix.transpose(true), phiStates.toVector(odd), psiStates.toVector(odd),
             explicitExitRateVector, qualitative, lowerBound, upperBound);
 
-        return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<DdType, ValueType>(
-            model.getReachableStates(), model.getManager().getBddZero(), model.getManager().template getAddZero<ValueType>(), model.getReachableStates(),
-            std::move(odd), std::move(result)));
+        return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<ValueType>(model.getReachableStates(), model.getManager().getBddZero(),
+                                                                                         model.getManager().template getAddZero<ValueType>(),
+                                                                                         model.getReachableStates(), std::move(odd), std::move(result)));
     }
 
     // Set the possible (absolute) error allowed for truncation (epsilon for fox-glynn)
@@ -93,16 +89,16 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
 
     // If we identify the states that have probability 0 of reaching the target states, we can exclude them from the
     // further computations.
-    storm::dd::Bdd<DdType> statesWithProbabilityGreater0 = storm::utility::graph::performProbGreater0(model, rateMatrix.notZero(), phiStates, psiStates);
+    storm::dd::Bdd statesWithProbabilityGreater0 = storm::utility::graph::performProbGreater0(model, rateMatrix.notZero(), phiStates, psiStates);
     STORM_LOG_INFO("Found " << statesWithProbabilityGreater0.getNonZeroCount() << " states with probability greater 0.");
-    storm::dd::Bdd<DdType> statesWithProbabilityGreater0NonPsi = statesWithProbabilityGreater0 && !psiStates;
+    storm::dd::Bdd statesWithProbabilityGreater0NonPsi = statesWithProbabilityGreater0 && !psiStates;
     STORM_LOG_INFO("Found " << statesWithProbabilityGreater0NonPsi.getNonZeroCount() << " 'maybe' states.");
 
     if (!statesWithProbabilityGreater0NonPsi.isZero()) {
         if (upperBound && storm::utility::isZero(*upperBound)) {
             // In this case, the interval is of the form [0, 0].
             return std::unique_ptr<CheckResult>(
-                new SymbolicQuantitativeCheckResult<DdType, ValueType>(model.getReachableStates(), psiStates.template toAdd<ValueType>()));
+                new SymbolicQuantitativeCheckResult<ValueType>(model.getReachableStates(), psiStates.template toAdd<ValueType>()));
         } else {
             if (storm::utility::isZero(lowerBound)) {
                 // In this case, the interval is of the form [0, t].
@@ -113,14 +109,14 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                 STORM_LOG_THROW(uniformizationRate > 0, storm::exceptions::InvalidStateException, "The uniformization rate must be positive.");
 
                 // Compute the uniformized matrix.
-                storm::dd::Add<DdType, ValueType> uniformizedMatrix =
+                storm::dd::Add<ValueType> uniformizedMatrix =
                     computeUniformizedMatrix(model, rateMatrix, exitRateVector, statesWithProbabilityGreater0NonPsi, uniformizationRate);
 
                 // Compute the vector that is to be added as a compensation for removing the absorbing states.
-                storm::dd::Add<DdType, ValueType> b = (statesWithProbabilityGreater0NonPsi.template toAdd<ValueType>() * rateMatrix *
-                                                       psiStates.swapVariables(model.getRowColumnMetaVariablePairs()).template toAdd<ValueType>())
-                                                          .sumAbstract(model.getColumnVariables()) /
-                                                      model.getManager().getConstant(uniformizationRate);
+                storm::dd::Add<ValueType> b = (statesWithProbabilityGreater0NonPsi.template toAdd<ValueType>() * rateMatrix *
+                                               psiStates.swapVariables(model.getRowColumnMetaVariablePairs()).template toAdd<ValueType>())
+                                                  .sumAbstract(model.getColumnVariables()) /
+                                              model.getManager().getConstant(uniformizationRate);
 
                 storm::utility::Stopwatch conversionWatch(true);
 
@@ -138,9 +134,9 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                 std::vector<ValueType> subresult = storm::modelchecker::helper::SparseCtmcCslHelper::computeTransientProbabilities(
                     env, explicitUniformizedMatrix, &explicitB, *upperBound, uniformizationRate, values, epsilon);
 
-                return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<DdType>(
-                    model.getReachableStates(), (psiStates || !statesWithProbabilityGreater0) && model.getReachableStates(),
-                    psiStates.template toAdd<ValueType>(), statesWithProbabilityGreater0NonPsi, odd, subresult));
+                return std::unique_ptr<CheckResult>(
+                    new HybridQuantitativeCheckResult(model.getReachableStates(), (psiStates || !statesWithProbabilityGreater0) && model.getReachableStates(),
+                                                      psiStates.template toAdd<ValueType>(), statesWithProbabilityGreater0NonPsi, odd, subresult));
             } else if (!upperBound) {
                 // In this case, the interval is of the form [t, inf] with t != 0.
 
@@ -150,10 +146,10 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                     computeUntilProbabilities(env, model, rateMatrix, exitRateVector, phiStates, psiStates, qualitative);
 
                 // Compute the set of relevant states.
-                storm::dd::Bdd<DdType> relevantStates = statesWithProbabilityGreater0 && phiStates;
+                storm::dd::Bdd relevantStates = statesWithProbabilityGreater0 && phiStates;
 
                 // Filter the unbounded result such that it only contains values for the relevant states.
-                unboundedResult->filter(SymbolicQualitativeCheckResult<DdType>(model.getReachableStates(), relevantStates));
+                unboundedResult->filter(SymbolicQualitativeCheckResult(model.getReachableStates(), relevantStates));
 
                 storm::utility::Stopwatch conversionWatch;
 
@@ -166,7 +162,7 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                 if (unboundedResult->isHybridQuantitativeCheckResult()) {
                     conversionWatch.start();
                     std::unique_ptr<CheckResult> explicitUnboundedResult =
-                        unboundedResult->asHybridQuantitativeCheckResult<DdType, ValueType>().toExplicitQuantitativeCheckResult();
+                        unboundedResult->asHybridQuantitativeCheckResult<ValueType>().toExplicitQuantitativeCheckResult();
                     conversionWatch.stop();
                     // getValueVector() hands out ExtendedValueType<ValueType>, which is ValueType only because bounded until is instantiated for
                     // double alone: RationalNumber has no SupportsExponential.
@@ -174,15 +170,14 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                 } else {
                     STORM_LOG_THROW(unboundedResult->isSymbolicQuantitativeCheckResult(), storm::exceptions::InvalidStateException,
                                     "Expected check result of different type.");
-                    result = unboundedResult->asSymbolicQuantitativeCheckResult<DdType, ValueType>().getValueVector().toVector(odd);
+                    result = unboundedResult->asSymbolicQuantitativeCheckResult<ValueType>().getValueVector().toVector(odd);
                 }
 
                 // Determine the uniformization rate for the transient probability computation.
                 ValueType uniformizationRate = 1.02 * (relevantStates.template toAdd<ValueType>() * exitRateVector).getMax();
 
                 // Compute the uniformized matrix.
-                storm::dd::Add<DdType, ValueType> uniformizedMatrix =
-                    computeUniformizedMatrix(model, rateMatrix, exitRateVector, relevantStates, uniformizationRate);
+                storm::dd::Add<ValueType> uniformizedMatrix = computeUniformizedMatrix(model, rateMatrix, exitRateVector, relevantStates, uniformizationRate);
                 conversionWatch.start();
                 storm::storage::SparseMatrix<ValueType> explicitUniformizedMatrix = uniformizedMatrix.toMatrix(odd, odd);
                 conversionWatch.stop();
@@ -192,9 +187,9 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                 result = storm::modelchecker::helper::SparseCtmcCslHelper::computeTransientProbabilities<ValueType>(
                     env, explicitUniformizedMatrix, nullptr, lowerBound, uniformizationRate, result, epsilon);
 
-                return std::unique_ptr<CheckResult>(
-                    new HybridQuantitativeCheckResult<DdType>(model.getReachableStates(), !relevantStates && model.getReachableStates(),
-                                                              model.getManager().template getAddZero<ValueType>(), relevantStates, odd, result));
+                return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult(model.getReachableStates(), !relevantStates && model.getReachableStates(),
+                                                                                      model.getManager().template getAddZero<ValueType>(), relevantStates, odd,
+                                                                                      result));
             } else {
                 // In this case, the interval is of the form [t, t'] with t != 0 and t' != inf.
 
@@ -206,14 +201,14 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                     STORM_LOG_THROW(uniformizationRate > 0, storm::exceptions::InvalidStateException, "The uniformization rate must be positive.");
 
                     // Compute the (first) uniformized matrix.
-                    storm::dd::Add<DdType, ValueType> uniformizedMatrix =
+                    storm::dd::Add<ValueType> uniformizedMatrix =
                         computeUniformizedMatrix(model, rateMatrix, exitRateVector, statesWithProbabilityGreater0NonPsi, uniformizationRate);
 
                     // Create the one-step vector.
-                    storm::dd::Add<DdType, ValueType> b = (statesWithProbabilityGreater0NonPsi.template toAdd<ValueType>() * rateMatrix *
-                                                           psiStates.swapVariables(model.getRowColumnMetaVariablePairs()).template toAdd<ValueType>())
-                                                              .sumAbstract(model.getColumnVariables()) /
-                                                          model.getManager().getConstant(uniformizationRate);
+                    storm::dd::Add<ValueType> b = (statesWithProbabilityGreater0NonPsi.template toAdd<ValueType>() * rateMatrix *
+                                                   psiStates.swapVariables(model.getRowColumnMetaVariablePairs()).template toAdd<ValueType>())
+                                                      .sumAbstract(model.getColumnVariables()) /
+                                                  model.getManager().getConstant(uniformizationRate);
 
                     // Build an ODD for the relevant states and translate the symbolic parts to their explicit representation.
                     storm::utility::Stopwatch conversionWatch(true);
@@ -229,15 +224,15 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
 
                     // Transform the explicit result to a hybrid check result, so we can easily convert it to
                     // a symbolic qualitative format.
-                    HybridQuantitativeCheckResult<DdType> hybridResult(
-                        model.getReachableStates(), psiStates || (!statesWithProbabilityGreater0 && model.getReachableStates()),
-                        psiStates.template toAdd<ValueType>(), statesWithProbabilityGreater0NonPsi, odd, subResult);
+                    HybridQuantitativeCheckResult hybridResult(model.getReachableStates(),
+                                                               psiStates || (!statesWithProbabilityGreater0 && model.getReachableStates()),
+                                                               psiStates.template toAdd<ValueType>(), statesWithProbabilityGreater0NonPsi, odd, subResult);
 
                     // Compute the set of relevant states.
-                    storm::dd::Bdd<DdType> relevantStates = statesWithProbabilityGreater0 && phiStates;
+                    storm::dd::Bdd relevantStates = statesWithProbabilityGreater0 && phiStates;
 
                     // Filter the unbounded result such that it only contains values for the relevant states.
-                    hybridResult.filter(SymbolicQualitativeCheckResult<DdType>(model.getReachableStates(), relevantStates));
+                    hybridResult.filter(SymbolicQualitativeCheckResult(model.getReachableStates(), relevantStates));
 
                     // Build an ODD for the relevant states.
                     conversionWatch.start();
@@ -272,8 +267,8 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                         env, explicitUniformizedMatrix, nullptr, lowerBound, uniformizationRate, newSubresult, epsilon);
 
                     return std::unique_ptr<CheckResult>(
-                        new HybridQuantitativeCheckResult<DdType>(model.getReachableStates(), !relevantStates && model.getReachableStates(),
-                                                                  model.getManager().template getAddZero<ValueType>(), relevantStates, odd, newSubresult));
+                        new HybridQuantitativeCheckResult(model.getReachableStates(), !relevantStates && model.getReachableStates(),
+                                                          model.getManager().template getAddZero<ValueType>(), relevantStates, odd, newSubresult));
                 } else {
                     // In this case, the interval is of the form [t, t] with t != 0, t != inf.
 
@@ -292,7 +287,7 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                     STORM_LOG_THROW(uniformizationRate > 0, storm::exceptions::InvalidStateException, "The uniformization rate must be positive.");
 
                     // Finally, we compute the second set of transient probabilities.
-                    storm::dd::Add<DdType, ValueType> uniformizedMatrix =
+                    storm::dd::Add<ValueType> uniformizedMatrix =
                         computeUniformizedMatrix(model, rateMatrix, exitRateVector, statesWithProbabilityGreater0, uniformizationRate);
                     conversionWatch.start();
                     storm::storage::SparseMatrix<ValueType> explicitUniformizedMatrix = uniformizedMatrix.toMatrix(odd, odd);
@@ -302,23 +297,23 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                     newSubresult = storm::modelchecker::helper::SparseCtmcCslHelper::computeTransientProbabilities<ValueType>(
                         env, explicitUniformizedMatrix, nullptr, lowerBound, uniformizationRate, newSubresult, epsilon);
 
-                    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<DdType>(
+                    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult(
                         model.getReachableStates(), !statesWithProbabilityGreater0 && model.getReachableStates(),
                         model.getManager().template getAddZero<ValueType>(), statesWithProbabilityGreater0, odd, newSubresult));
                 }
             }
         }
     } else {
-        return std::unique_ptr<CheckResult>(new SymbolicQuantitativeCheckResult<DdType>(model.getReachableStates(), psiStates.template toAdd<ValueType>()));
+        return std::unique_ptr<CheckResult>(new SymbolicQuantitativeCheckResult(model.getReachableStates(), psiStates.template toAdd<ValueType>()));
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
     requires storm::NumberTraits<ValueType>::SupportsExponential
 std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeInstantaneousRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<DdType, ValueType> const& model, bool onlyInitialStatesRelevant,
-    storm::dd::Add<DdType, ValueType> const& rateMatrix, storm::dd::Add<DdType, ValueType> const& exitRateVector,
-    typename storm::models::symbolic::Model<DdType, ValueType>::RewardModelType const& rewardModel, ValueType timeBound) {
+    Environment const& env, storm::models::symbolic::Ctmc<ValueType> const& model, bool onlyInitialStatesRelevant, storm::dd::Add<ValueType> const& rateMatrix,
+    storm::dd::Add<ValueType> const& exitRateVector, typename storm::models::symbolic::Model<ValueType>::RewardModelType const& rewardModel,
+    ValueType timeBound) {
     // Only compute the result if the model has a state-based reward model.
     STORM_LOG_THROW(rewardModel.hasStateRewards(), storm::exceptions::InvalidPropertyException,
                     "Computing instantaneous rewards for a reward model that does not define any state-rewards. The result is trivially 0.");
@@ -340,7 +335,7 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeInstantaneousRewards(
         ValueType uniformizationRate = 1.02 * exitRateVector.getMax();
         STORM_LOG_THROW(uniformizationRate > 0, storm::exceptions::InvalidStateException, "The uniformization rate must be positive.");
 
-        storm::dd::Add<DdType, ValueType> uniformizedMatrix =
+        storm::dd::Add<ValueType> uniformizedMatrix =
             computeUniformizedMatrix(model, rateMatrix, exitRateVector, model.getReachableStates(), uniformizationRate);
 
         conversionWatch.start();
@@ -372,24 +367,24 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeInstantaneousRewards(
         } while (storm::modelchecker::helper::SparseCtmcCslHelper::checkAndUpdateTransientProbabilityEpsilon(env, epsilon, result, relevantValues));
     }
 
-    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<DdType, ValueType>(model.getReachableStates(), model.getManager().getBddZero(),
-                                                                                             model.getManager().template getAddZero<ValueType>(),
-                                                                                             model.getReachableStates(), odd, result));
+    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<ValueType>(model.getReachableStates(), model.getManager().getBddZero(),
+                                                                                     model.getManager().template getAddZero<ValueType>(),
+                                                                                     model.getReachableStates(), odd, result));
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
     requires storm::NumberTraits<ValueType>::SupportsExponential
 std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeCumulativeRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<DdType, ValueType> const& model, bool onlyInitialStatesRelevant,
-    storm::dd::Add<DdType, ValueType> const& rateMatrix, storm::dd::Add<DdType, ValueType> const& exitRateVector,
-    typename storm::models::symbolic::Model<DdType, ValueType>::RewardModelType const& rewardModel, ValueType timeBound) {
+    Environment const& env, storm::models::symbolic::Ctmc<ValueType> const& model, bool onlyInitialStatesRelevant, storm::dd::Add<ValueType> const& rateMatrix,
+    storm::dd::Add<ValueType> const& exitRateVector, typename storm::models::symbolic::Model<ValueType>::RewardModelType const& rewardModel,
+    ValueType timeBound) {
     // Only compute the result if the model has a state-based reward model.
     STORM_LOG_THROW(!rewardModel.empty(), storm::exceptions::InvalidPropertyException, "Missing reward model for formula. Skipping formula.");
 
     // If the time bound is zero, the result is the constant zero vector.
     if (timeBound == 0) {
         return std::unique_ptr<CheckResult>(
-            new SymbolicQuantitativeCheckResult<DdType, ValueType>(model.getReachableStates(), model.getManager().template getAddZero<ValueType>()));
+            new SymbolicQuantitativeCheckResult<ValueType>(model.getReachableStates(), model.getManager().template getAddZero<ValueType>()));
     }
 
     // Otherwise, we need to perform some computations.
@@ -406,14 +401,13 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeCumulativeRewards(
     conversionWatch.stop();
 
     // Compute the uniformized matrix.
-    storm::dd::Add<DdType, ValueType> uniformizedMatrix =
-        computeUniformizedMatrix(model, rateMatrix, exitRateVector, model.getReachableStates(), uniformizationRate);
+    storm::dd::Add<ValueType> uniformizedMatrix = computeUniformizedMatrix(model, rateMatrix, exitRateVector, model.getReachableStates(), uniformizationRate);
     conversionWatch.start();
     storm::storage::SparseMatrix<ValueType> explicitUniformizedMatrix = uniformizedMatrix.toMatrix(odd, odd);
     conversionWatch.stop();
 
     // Then compute the state reward vector to use in the computation.
-    storm::dd::Add<DdType, ValueType> totalRewardVector = rewardModel.getTotalRewardVector(rateMatrix, model.getColumnVariables(), exitRateVector, false);
+    storm::dd::Add<ValueType> totalRewardVector = rewardModel.getTotalRewardVector(rateMatrix, model.getColumnVariables(), exitRateVector, false);
     conversionWatch.start();
     std::vector<ValueType> explicitTotalRewardVector = totalRewardVector.toVector(odd);
     conversionWatch.stop();
@@ -424,7 +418,7 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeCumulativeRewards(
     // If all rewards are zero, the result is the constant zero vector.
     if (storm::utility::isZero(maxReward)) {
         return std::unique_ptr<CheckResult>(
-            new SymbolicQuantitativeCheckResult<DdType, ValueType>(model.getReachableStates(), model.getManager().template getAddZero<ValueType>()));
+            new SymbolicQuantitativeCheckResult<ValueType>(model.getReachableStates(), model.getManager().template getAddZero<ValueType>()));
     }
 
     // Set the possible (absolute) error allowed for truncation (epsilon for fox-glynn)
@@ -452,36 +446,36 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeCumulativeRewards(
             env, explicitUniformizedMatrix, nullptr, timeBound, uniformizationRate, explicitTotalRewardVector, epsilon);
     } while (storm::modelchecker::helper::SparseCtmcCslHelper::checkAndUpdateTransientProbabilityEpsilon(env, epsilon, result, relevantValues));
 
-    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<DdType, ValueType>(model.getReachableStates(), model.getManager().getBddZero(),
-                                                                                             model.getManager().template getAddZero<ValueType>(),
-                                                                                             model.getReachableStates(), std::move(odd), std::move(result)));
+    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<ValueType>(model.getReachableStates(), model.getManager().getBddZero(),
+                                                                                     model.getManager().template getAddZero<ValueType>(),
+                                                                                     model.getReachableStates(), std::move(odd), std::move(result)));
 }
 
-template<storm::dd::DdType DdType, class ValueType>
-storm::dd::Add<DdType, ValueType> HybridCtmcCslHelper::computeUniformizedMatrix(storm::models::symbolic::Ctmc<DdType, ValueType> const& model,
-                                                                                storm::dd::Add<DdType, ValueType> const& transitionMatrix,
-                                                                                storm::dd::Add<DdType, ValueType> const& exitRateVector,
-                                                                                storm::dd::Bdd<DdType> const& maybeStates, ValueType uniformizationRate) {
+template<class ValueType>
+storm::dd::Add<ValueType> HybridCtmcCslHelper::computeUniformizedMatrix(storm::models::symbolic::Ctmc<ValueType> const& model,
+                                                                        storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                        storm::dd::Add<ValueType> const& exitRateVector, storm::dd::Bdd const& maybeStates,
+                                                                        ValueType uniformizationRate) {
     STORM_LOG_DEBUG("Computing uniformized matrix using uniformization rate " << uniformizationRate << ".");
     STORM_LOG_DEBUG("Keeping " << maybeStates.getNonZeroCount() << " rows.");
 
     // Cut all non-maybe rows/columns from the transition matrix.
-    storm::dd::Add<DdType, ValueType> uniformizedMatrix = transitionMatrix * maybeStates.template toAdd<ValueType>() *
-                                                          maybeStates.swapVariables(model.getRowColumnMetaVariablePairs()).template toAdd<ValueType>();
+    storm::dd::Add<ValueType> uniformizedMatrix = transitionMatrix * maybeStates.template toAdd<ValueType>() *
+                                                  maybeStates.swapVariables(model.getRowColumnMetaVariablePairs()).template toAdd<ValueType>();
 
     // Now perform the uniformization.
     uniformizedMatrix = uniformizedMatrix / model.getManager().getConstant(uniformizationRate);
-    storm::dd::Add<DdType, ValueType> diagonal = model.getRowColumnIdentity() * maybeStates.template toAdd<ValueType>();
-    storm::dd::Add<DdType, ValueType> diagonalOffset = diagonal;
+    storm::dd::Add<ValueType> diagonal = model.getRowColumnIdentity() * maybeStates.template toAdd<ValueType>();
+    storm::dd::Add<ValueType> diagonalOffset = diagonal;
     diagonalOffset -= diagonal * (exitRateVector / model.getManager().getConstant(uniformizationRate));
     uniformizedMatrix += diagonalOffset;
 
     return uniformizedMatrix;
 }
 
-template<storm::dd::DdType DdType, class ValueType>
-storm::dd::Add<DdType, ValueType> HybridCtmcCslHelper::computeProbabilityMatrix(storm::dd::Add<DdType, ValueType> const& rateMatrix,
-                                                                                storm::dd::Add<DdType, ValueType> const& exitRateVector) {
+template<class ValueType>
+storm::dd::Add<ValueType> HybridCtmcCslHelper::computeProbabilityMatrix(storm::dd::Add<ValueType> const& rateMatrix,
+                                                                        storm::dd::Add<ValueType> const& exitRateVector) {
     return rateMatrix / exitRateVector;
 }
 
@@ -489,122 +483,76 @@ storm::dd::Add<DdType, ValueType> HybridCtmcCslHelper::computeProbabilityMatrix(
 
 // Cudd, double.
 template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double> const& model, bool onlyInitialStatesRelevant,
-    storm::dd::Add<storm::dd::DdType::CUDD, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::CUDD, double> const& exitRateVector,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates, storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates, bool qualitative, double lowerBound,
+    Environment const& env, storm::models::symbolic::Ctmc<double> const& model, bool onlyInitialStatesRelevant, storm::dd::Add<double> const& rateMatrix,
+    storm::dd::Add<double> const& exitRateVector, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, bool qualitative, double lowerBound,
     std::optional<double> const& upperBound);
 template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeInstantaneousRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double> const& model, bool onlyInitialStatesRelevant,
-    storm::dd::Add<storm::dd::DdType::CUDD, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::CUDD, double> const& exitRateVector,
-    typename storm::models::symbolic::Model<storm::dd::DdType::CUDD, double>::RewardModelType const& rewardModel, double timeBound);
+    Environment const& env, storm::models::symbolic::Ctmc<double> const& model, bool onlyInitialStatesRelevant, storm::dd::Add<double> const& rateMatrix,
+    storm::dd::Add<double> const& exitRateVector, typename storm::models::symbolic::Model<double>::RewardModelType const& rewardModel, double timeBound);
 template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeCumulativeRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double> const& model, bool onlyInitialStatesRelevant,
-    storm::dd::Add<storm::dd::DdType::CUDD, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::CUDD, double> const& exitRateVector,
-    typename storm::models::symbolic::Model<storm::dd::DdType::CUDD, double>::RewardModelType const& rewardModel, double timeBound);
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeUntilProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Add<storm::dd::DdType::CUDD, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::CUDD, double> const& exitRateVector,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates, storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates, bool qualitative);
+    Environment const& env, storm::models::symbolic::Ctmc<double> const& model, bool onlyInitialStatesRelevant, storm::dd::Add<double> const& rateMatrix,
+    storm::dd::Add<double> const& exitRateVector, typename storm::models::symbolic::Model<double>::RewardModelType const& rewardModel, double timeBound);
+template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeUntilProbabilities(Environment const& env, storm::models::symbolic::Ctmc<double> const& model,
+                                                                                     storm::dd::Add<double> const& rateMatrix,
+                                                                                     storm::dd::Add<double> const& exitRateVector,
+                                                                                     storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                                                                     bool qualitative);
 template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeReachabilityRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Add<storm::dd::DdType::CUDD, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::CUDD, double> const& exitRateVector,
-    typename storm::models::symbolic::Model<storm::dd::DdType::CUDD, double>::RewardModelType const& rewardModel,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& targetStates, bool qualitative);
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeNextProbabilities(Environment const& env,
-                                                                                    storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double> const& model,
-                                                                                    storm::dd::Add<storm::dd::DdType::CUDD, double> const& rateMatrix,
-                                                                                    storm::dd::Add<storm::dd::DdType::CUDD, double> const& exitRateVector,
-                                                                                    storm::dd::Bdd<storm::dd::DdType::CUDD> const& nextStates);
-template storm::dd::Add<storm::dd::DdType::CUDD, double> HybridCtmcCslHelper::computeProbabilityMatrix(
-    storm::dd::Add<storm::dd::DdType::CUDD, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::CUDD, double> const& exitRateVector);
-template storm::dd::Add<storm::dd::DdType::CUDD, double> HybridCtmcCslHelper::computeUniformizedMatrix(
-    storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double> const& model, storm::dd::Add<storm::dd::DdType::CUDD, double> const& transitionMatrix,
-    storm::dd::Add<storm::dd::DdType::CUDD, double> const& exitRateVector, storm::dd::Bdd<storm::dd::DdType::CUDD> const& maybeStates,
-    double uniformizationRate);
+    Environment const& env, storm::models::symbolic::Ctmc<double> const& model, storm::dd::Add<double> const& rateMatrix,
+    storm::dd::Add<double> const& exitRateVector, typename storm::models::symbolic::Model<double>::RewardModelType const& rewardModel,
+    storm::dd::Bdd const& targetStates, bool qualitative);
+template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeNextProbabilities(Environment const& env, storm::models::symbolic::Ctmc<double> const& model,
+                                                                                    storm::dd::Add<double> const& rateMatrix,
+                                                                                    storm::dd::Add<double> const& exitRateVector,
+                                                                                    storm::dd::Bdd const& nextStates);
+template storm::dd::Add<double> HybridCtmcCslHelper::computeProbabilityMatrix(storm::dd::Add<double> const& rateMatrix,
+                                                                              storm::dd::Add<double> const& exitRateVector);
+template storm::dd::Add<double> HybridCtmcCslHelper::computeUniformizedMatrix(storm::models::symbolic::Ctmc<double> const& model,
+                                                                              storm::dd::Add<double> const& transitionMatrix,
+                                                                              storm::dd::Add<double> const& exitRateVector, storm::dd::Bdd const& maybeStates,
+                                                                              double uniformizationRate);
 
 // Sylvan, double.
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double> const& model, bool onlyInitialStatesRelevant,
-    storm::dd::Add<storm::dd::DdType::Sylvan, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::Sylvan, double> const& exitRateVector,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, bool qualitative, double lowerBound,
-    std::optional<double> const& upperBound);
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeInstantaneousRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double> const& model, bool onlyInitialStatesRelevant,
-    storm::dd::Add<storm::dd::DdType::Sylvan, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::Sylvan, double> const& exitRateVector,
-    typename storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double>::RewardModelType const& rewardModel, double timeBound);
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeCumulativeRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double> const& model, bool onlyInitialStatesRelevant,
-    storm::dd::Add<storm::dd::DdType::Sylvan, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::Sylvan, double> const& exitRateVector,
-    typename storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double>::RewardModelType const& rewardModel, double timeBound);
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeUntilProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::Sylvan, double> const& exitRateVector,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, bool qualitative);
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeReachabilityRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::Sylvan, double> const& exitRateVector,
-    typename storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double>::RewardModelType const& rewardModel,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& targetStates, bool qualitative);
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeNextProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::Sylvan, double> const& exitRateVector,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nextStates);
-template storm::dd::Add<storm::dd::DdType::Sylvan, double> HybridCtmcCslHelper::computeProbabilityMatrix(
-    storm::dd::Add<storm::dd::DdType::Sylvan, double> const& rateMatrix, storm::dd::Add<storm::dd::DdType::Sylvan, double> const& exitRateVector);
-template storm::dd::Add<storm::dd::DdType::Sylvan, double> HybridCtmcCslHelper::computeUniformizedMatrix(
-    storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double> const& model, storm::dd::Add<storm::dd::DdType::Sylvan, double> const& transitionMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, double> const& exitRateVector, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& maybeStates,
-    double uniformizationRate);
 
 // Sylvan, rational number.
 template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeUntilProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& rateMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& exitRateVector, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, bool qualitative);
+    Environment const& env, storm::models::symbolic::Ctmc<storm::RationalNumber> const& model, storm::dd::Add<storm::RationalNumber> const& rateMatrix,
+    storm::dd::Add<storm::RationalNumber> const& exitRateVector, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, bool qualitative);
 template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeReachabilityRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& rateMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& exitRateVector,
-    typename storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalNumber>::RewardModelType const& rewardModel,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& targetStates, bool qualitative);
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeNextProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& rateMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& exitRateVector, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nextStates);
-template storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> HybridCtmcCslHelper::computeProbabilityMatrix(
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& rateMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& exitRateVector);
-template storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> HybridCtmcCslHelper::computeUniformizedMatrix(
-    storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& transitionMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& exitRateVector, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& maybeStates,
-    storm::RationalNumber uniformizationRate);
+    Environment const& env, storm::models::symbolic::Ctmc<storm::RationalNumber> const& model, storm::dd::Add<storm::RationalNumber> const& rateMatrix,
+    storm::dd::Add<storm::RationalNumber> const& exitRateVector,
+    typename storm::models::symbolic::Model<storm::RationalNumber>::RewardModelType const& rewardModel, storm::dd::Bdd const& targetStates, bool qualitative);
+template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeNextProbabilities(Environment const& env,
+                                                                                    storm::models::symbolic::Ctmc<storm::RationalNumber> const& model,
+                                                                                    storm::dd::Add<storm::RationalNumber> const& rateMatrix,
+                                                                                    storm::dd::Add<storm::RationalNumber> const& exitRateVector,
+                                                                                    storm::dd::Bdd const& nextStates);
+template storm::dd::Add<storm::RationalNumber> HybridCtmcCslHelper::computeProbabilityMatrix(storm::dd::Add<storm::RationalNumber> const& rateMatrix,
+                                                                                             storm::dd::Add<storm::RationalNumber> const& exitRateVector);
+template storm::dd::Add<storm::RationalNumber> HybridCtmcCslHelper::computeUniformizedMatrix(storm::models::symbolic::Ctmc<storm::RationalNumber> const& model,
+                                                                                             storm::dd::Add<storm::RationalNumber> const& transitionMatrix,
+                                                                                             storm::dd::Add<storm::RationalNumber> const& exitRateVector,
+                                                                                             storm::dd::Bdd const& maybeStates,
+                                                                                             storm::RationalNumber uniformizationRate);
 
 // Sylvan, rational function.
 template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeUntilProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& rateMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& exitRateVector, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, bool qualitative);
+    Environment const& env, storm::models::symbolic::Ctmc<storm::RationalFunction> const& model, storm::dd::Add<storm::RationalFunction> const& rateMatrix,
+    storm::dd::Add<storm::RationalFunction> const& exitRateVector, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, bool qualitative);
 template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeReachabilityRewards(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& rateMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& exitRateVector,
-    typename storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction>::RewardModelType const& rewardModel,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& targetStates, bool qualitative);
-template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeNextProbabilities(
-    Environment const& env, storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& rateMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& exitRateVector, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& nextStates);
-template storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> HybridCtmcCslHelper::computeProbabilityMatrix(
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& rateMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& exitRateVector);
-template storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> HybridCtmcCslHelper::computeUniformizedMatrix(
-    storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& transitionMatrix,
-    storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& exitRateVector, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& maybeStates,
-    storm::RationalFunction uniformizationRate);
+    Environment const& env, storm::models::symbolic::Ctmc<storm::RationalFunction> const& model, storm::dd::Add<storm::RationalFunction> const& rateMatrix,
+    storm::dd::Add<storm::RationalFunction> const& exitRateVector,
+    typename storm::models::symbolic::Model<storm::RationalFunction>::RewardModelType const& rewardModel, storm::dd::Bdd const& targetStates, bool qualitative);
+template std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeNextProbabilities(Environment const& env,
+                                                                                    storm::models::symbolic::Ctmc<storm::RationalFunction> const& model,
+                                                                                    storm::dd::Add<storm::RationalFunction> const& rateMatrix,
+                                                                                    storm::dd::Add<storm::RationalFunction> const& exitRateVector,
+                                                                                    storm::dd::Bdd const& nextStates);
+template storm::dd::Add<storm::RationalFunction> HybridCtmcCslHelper::computeProbabilityMatrix(storm::dd::Add<storm::RationalFunction> const& rateMatrix,
+                                                                                               storm::dd::Add<storm::RationalFunction> const& exitRateVector);
+template storm::dd::Add<storm::RationalFunction> HybridCtmcCslHelper::computeUniformizedMatrix(
+    storm::models::symbolic::Ctmc<storm::RationalFunction> const& model, storm::dd::Add<storm::RationalFunction> const& transitionMatrix,
+    storm::dd::Add<storm::RationalFunction> const& exitRateVector, storm::dd::Bdd const& maybeStates, storm::RationalFunction uniformizationRate);
 
 }  // namespace helper
 }  // namespace modelchecker

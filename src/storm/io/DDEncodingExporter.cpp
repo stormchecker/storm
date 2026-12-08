@@ -6,8 +6,8 @@
 namespace storm {
 namespace io {
 
-template<storm::dd::DdType Type, typename ValueType>
-void explicitExportSymbolicModel(std::string const& filename, std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> symbolicModel) {
+template<typename ValueType>
+void explicitExportSymbolicModel(std::string const& filename, std::shared_ptr<storm::models::symbolic::Model<ValueType>> symbolicModel) {
     std::ofstream filestream;
     storm::io::openFile(filename, filestream);
     filestream << "// storm exported dd\n";
@@ -26,14 +26,11 @@ void explicitExportSymbolicModel(std::string const& filename, std::shared_ptr<st
     }
 }
 
-template void explicitExportSymbolicModel<storm::dd::DdType::CUDD, double>(
-    std::string const&, std::shared_ptr<storm::models::symbolic::Model<storm::dd::DdType::CUDD, double>> sparseModel);
-template void explicitExportSymbolicModel<storm::dd::DdType::Sylvan, double>(
-    std::string const&, std::shared_ptr<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double>> sparseModel);
+template void explicitExportSymbolicModel<double>(std::string const&, std::shared_ptr<storm::models::symbolic::Model<double>> sparseModel);
 
-template void explicitExportSymbolicModel<storm::dd::DdType::Sylvan, storm::RationalNumber>(
-    std::string const&, std::shared_ptr<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalNumber>> sparseModel);
-template void explicitExportSymbolicModel<storm::dd::DdType::Sylvan, storm::RationalFunction>(
-    std::string const&, std::shared_ptr<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction>> sparseModel);
+template void explicitExportSymbolicModel<storm::RationalNumber>(std::string const&,
+                                                                 std::shared_ptr<storm::models::symbolic::Model<storm::RationalNumber>> sparseModel);
+template void explicitExportSymbolicModel<storm::RationalFunction>(std::string const&,
+                                                                   std::shared_ptr<storm::models::symbolic::Model<storm::RationalFunction>> sparseModel);
 }  // namespace io
 }  // namespace storm

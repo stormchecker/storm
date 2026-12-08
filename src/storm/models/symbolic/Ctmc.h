@@ -9,16 +9,16 @@ namespace symbolic {
 /*!
  * This class represents a continuous-time Markov chain.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-class Ctmc : public DeterministicModel<Type, ValueType> {
+template<typename ValueType = double>
+class Ctmc : public DeterministicModel<ValueType> {
    public:
-    typedef typename DeterministicModel<Type, ValueType>::RewardModelType RewardModelType;
+    typedef typename DeterministicModel<ValueType>::RewardModelType RewardModelType;
 
-    Ctmc(Ctmc<Type, ValueType> const& other) = default;
-    Ctmc& operator=(Ctmc<Type, ValueType> const& other) = default;
+    Ctmc(Ctmc<ValueType> const& other) = default;
+    Ctmc& operator=(Ctmc<ValueType> const& other) = default;
 
-    Ctmc(Ctmc<Type, ValueType>&& other) = default;
-    Ctmc& operator=(Ctmc<Type, ValueType>&& other) = default;
+    Ctmc(Ctmc<ValueType>&& other) = default;
+    Ctmc& operator=(Ctmc<ValueType>&& other) = default;
 
     /*!
      * Constructs a model from the given data.
@@ -36,10 +36,9 @@ class Ctmc : public DeterministicModel<Type, ValueType> {
      * @param labelToExpressionMap A mapping from label names to their defining expressions.
      * @param rewardModels The reward models associated with the model.
      */
-    Ctmc(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-         storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
-         std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
-         std::set<storm::expressions::Variable> const& columnVariables,
+    Ctmc(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+         storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+         std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter, std::set<storm::expressions::Variable> const& columnVariables,
          std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
          std::map<std::string, storm::expressions::Expression> labelToExpressionMap = std::map<std::string, storm::expressions::Expression>(),
          std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>());
@@ -61,10 +60,9 @@ class Ctmc : public DeterministicModel<Type, ValueType> {
      * @param labelToExpressionMap A mapping from label names to their defining expressions.
      * @param rewardModels The reward models associated with the model.
      */
-    Ctmc(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-         storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, boost::optional<storm::dd::Add<Type, ValueType>> exitRateVector,
-         std::set<storm::expressions::Variable> const& rowVariables,
-         std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
+    Ctmc(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+         storm::dd::Add<ValueType> transitionMatrix, boost::optional<storm::dd::Add<ValueType>> exitRateVector,
+         std::set<storm::expressions::Variable> const& rowVariables, std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter,
          std::set<storm::expressions::Variable> const& columnVariables,
          std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
          std::map<std::string, storm::expressions::Expression> labelToExpressionMap = std::map<std::string, storm::expressions::Expression>(),
@@ -84,11 +82,11 @@ class Ctmc : public DeterministicModel<Type, ValueType> {
      * @param labelToBddMap A mapping from label names to their defining BDDs.
      * @param rewardModels The reward models associated with the model.
      */
-    Ctmc(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-         storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+    Ctmc(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+         storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
          std::set<storm::expressions::Variable> const& columnVariables,
          std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-         std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap = std::map<std::string, storm::dd::Bdd<Type>>(),
+         std::map<std::string, storm::dd::Bdd> labelToBddMap = std::map<std::string, storm::dd::Bdd>(),
          std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>());
 
     /*!
@@ -106,11 +104,11 @@ class Ctmc : public DeterministicModel<Type, ValueType> {
      * @param labelToBddMap A mapping from label names to their defining BDDs.
      * @param rewardModels The reward models associated with the model.
      */
-    Ctmc(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-         storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, boost::optional<storm::dd::Add<Type, ValueType>> exitRateVector,
+    Ctmc(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+         storm::dd::Add<ValueType> transitionMatrix, boost::optional<storm::dd::Add<ValueType>> exitRateVector,
          std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
          std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-         std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap = std::map<std::string, storm::dd::Bdd<Type>>(),
+         std::map<std::string, storm::dd::Bdd> labelToBddMap = std::map<std::string, storm::dd::Bdd>(),
          std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>());
 
     /*!
@@ -118,7 +116,7 @@ class Ctmc : public DeterministicModel<Type, ValueType> {
      *
      * @return The exit rate vector.
      */
-    storm::dd::Add<Type, ValueType> const& getExitRateVector() const;
+    storm::dd::Add<ValueType> const& getExitRateVector() const;
 
     virtual void reduceToStateBasedRewards() override;
 
@@ -126,13 +124,13 @@ class Ctmc : public DeterministicModel<Type, ValueType> {
      * @return the probabilistic transition matrix P
      * @note getTransitionMatrix() retrieves the exit rate matrix R, where R(s,s') = r(s) * P(s,s')
      */
-    storm::dd::Add<Type, ValueType> computeProbabilityMatrix() const;
+    storm::dd::Add<ValueType> computeProbabilityMatrix() const;
 
     template<typename NewValueType>
-    std::shared_ptr<Ctmc<Type, NewValueType>> toValueType() const;
+    std::shared_ptr<Ctmc<NewValueType>> toValueType() const;
 
    private:
-    mutable boost::optional<storm::dd::Add<Type, ValueType>> exitRates;
+    mutable boost::optional<storm::dd::Add<ValueType>> exitRates;
 };
 
 }  // namespace symbolic

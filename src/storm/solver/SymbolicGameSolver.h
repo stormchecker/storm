@@ -18,7 +18,7 @@ namespace solver {
 /*!
  * An interface that represents an abstract symbolic game solver.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
+template<typename ValueType = double>
 class SymbolicGameSolver {
    public:
     /*!
@@ -35,8 +35,8 @@ class SymbolicGameSolver {
      * @param player1Variables The meta variables used to encode the player 1 choices.
      * @param player2Variables The meta variables used to encode the player 2 choices.
      */
-    SymbolicGameSolver(storm::dd::Add<Type, ValueType> const& A, storm::dd::Bdd<Type> const& allRows, storm::dd::Bdd<Type> const& illegalPlayer1Mask,
-                       storm::dd::Bdd<Type> const& illegalPlayer2Mask, std::set<storm::expressions::Variable> const& rowMetaVariables,
+    SymbolicGameSolver(storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows, storm::dd::Bdd const& illegalPlayer1Mask,
+                       storm::dd::Bdd const& illegalPlayer2Mask, std::set<storm::expressions::Variable> const& rowMetaVariables,
                        std::set<storm::expressions::Variable> const& columnMetaVariables,
                        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
                        std::set<storm::expressions::Variable> const& player1Variables, std::set<storm::expressions::Variable> const& player2Variables);
@@ -57,10 +57,10 @@ class SymbolicGameSolver {
      * then this strategy can be used to generate a strategy that only differs from the given one if it has to.
      * @return The solution vector.
      */
-    virtual storm::dd::Add<Type, ValueType> solveGame(Environment const& env, OptimizationDirection player1Goal, OptimizationDirection player2Goal,
-                                                      storm::dd::Add<Type, ValueType> const& x, storm::dd::Add<Type, ValueType> const& b,
-                                                      boost::optional<storm::dd::Bdd<Type>> const& basePlayer1Strategy = boost::none,
-                                                      boost::optional<storm::dd::Bdd<Type>> const& basePlayer2Strategy = boost::none);
+    virtual storm::dd::Add<ValueType> solveGame(Environment const& env, OptimizationDirection player1Goal, OptimizationDirection player2Goal,
+                                                storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b,
+                                                boost::optional<storm::dd::Bdd> const& basePlayer1Strategy = boost::none,
+                                                boost::optional<storm::dd::Bdd> const& basePlayer2Strategy = boost::none);
 
     // Setters that enable the generation of the players' strategies.
     void setGeneratePlayer1Strategy(bool value);
@@ -68,21 +68,21 @@ class SymbolicGameSolver {
     void setGeneratePlayersStrategies(bool value);
 
     // Getters to retrieve the players' strategies. Only legal if they were generated.
-    storm::dd::Bdd<Type> const& getPlayer1Strategy() const;
-    storm::dd::Bdd<Type> const& getPlayer2Strategy() const;
+    storm::dd::Bdd const& getPlayer1Strategy() const;
+    storm::dd::Bdd const& getPlayer2Strategy() const;
 
    protected:
     // The matrix defining the coefficients of the linear equation system.
-    storm::dd::Add<Type, ValueType> A;
+    storm::dd::Add<ValueType> A;
 
     // A BDD characterizing all rows of the equation system.
-    storm::dd::Bdd<Type> allRows;
+    storm::dd::Bdd allRows;
 
     // An ADD that can be used to compensate for the illegal choices of player 1.
-    storm::dd::Add<Type, ValueType> illegalPlayer1Mask;
+    storm::dd::Add<ValueType> illegalPlayer1Mask;
 
     // An ADD that can be used to compensate for the illegal choices of player 2.
-    storm::dd::Add<Type, ValueType> illegalPlayer2Mask;
+    storm::dd::Add<ValueType> illegalPlayer2Mask;
 
     // The row variables.
     std::set<storm::expressions::Variable> rowMetaVariables;
@@ -103,24 +103,23 @@ class SymbolicGameSolver {
     bool generatePlayer1Strategy;
 
     // A player 1 strategy if one was generated.
-    boost::optional<storm::dd::Bdd<Type>> player1Strategy;
+    boost::optional<storm::dd::Bdd> player1Strategy;
 
     // A flag indicating whether a player 2 is to be generated.
     bool generatePlayer2Strategy;
 
     // A player 1 strategy if one was generated.
-    boost::optional<storm::dd::Bdd<Type>> player2Strategy;
+    boost::optional<storm::dd::Bdd> player2Strategy;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class SymbolicGameSolverFactory {
    public:
     virtual ~SymbolicGameSolverFactory() = default;
 
-    virtual std::unique_ptr<storm::solver::SymbolicGameSolver<Type, ValueType>> create(
-        storm::dd::Add<Type, ValueType> const& A, storm::dd::Bdd<Type> const& allRows, storm::dd::Bdd<Type> const& illegalPlayer1Mask,
-        storm::dd::Bdd<Type> const& illegalPlayer2Mask, std::set<storm::expressions::Variable> const& rowMetaVariables,
-        std::set<storm::expressions::Variable> const& columnMetaVariables,
+    virtual std::unique_ptr<storm::solver::SymbolicGameSolver<ValueType>> create(
+        storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows, storm::dd::Bdd const& illegalPlayer1Mask, storm::dd::Bdd const& illegalPlayer2Mask,
+        std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
         std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
         std::set<storm::expressions::Variable> const& player1Variables, std::set<storm::expressions::Variable> const& player2Variables) const;
 };

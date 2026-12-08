@@ -15,15 +15,15 @@ namespace storm {
 namespace dd {
 namespace bisimulation {
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType>::Partition() : nextFreeBlockIndex(0) {
+template<typename ValueType>
+Partition<ValueType>::Partition() : nextFreeBlockIndex(0) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType>::Partition(storm::dd::Add<DdType, ValueType> const& partitionAdd,
-                                        std::pair<storm::expressions::Variable, storm::expressions::Variable> const& blockVariables, uint64_t numberOfBlocks,
-                                        uint64_t nextFreeBlockIndex, boost::optional<storm::dd::Add<DdType, ValueType>> const& changedStates)
+template<typename ValueType>
+Partition<ValueType>::Partition(storm::dd::Add<ValueType> const& partitionAdd,
+                                std::pair<storm::expressions::Variable, storm::expressions::Variable> const& blockVariables, uint64_t numberOfBlocks,
+                                uint64_t nextFreeBlockIndex, boost::optional<storm::dd::Add<ValueType>> const& changedStates)
     : partition(partitionAdd),
       changedStates(changedStates),
       blockVariables(blockVariables),
@@ -32,10 +32,9 @@ Partition<DdType, ValueType>::Partition(storm::dd::Add<DdType, ValueType> const&
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType>::Partition(storm::dd::Bdd<DdType> const& partitionBdd,
-                                        std::pair<storm::expressions::Variable, storm::expressions::Variable> const& blockVariables, uint64_t numberOfBlocks,
-                                        uint64_t nextFreeBlockIndex, boost::optional<storm::dd::Bdd<DdType>> const& changedStates)
+template<typename ValueType>
+Partition<ValueType>::Partition(storm::dd::Bdd const& partitionBdd, std::pair<storm::expressions::Variable, storm::expressions::Variable> const& blockVariables,
+                                uint64_t numberOfBlocks, uint64_t nextFreeBlockIndex, boost::optional<storm::dd::Bdd> const& changedStates)
     : partition(partitionBdd),
       changedStates(changedStates),
       blockVariables(blockVariables),
@@ -44,29 +43,28 @@ Partition<DdType, ValueType>::Partition(storm::dd::Bdd<DdType> const& partitionB
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool Partition<DdType, ValueType>::operator==(Partition<DdType, ValueType> const& other) const {
+template<typename ValueType>
+bool Partition<ValueType>::operator==(Partition<ValueType> const& other) const {
     return this->partition == other.partition && this->blockVariables == other.blockVariables && this->numberOfBlocks == other.numberOfBlocks &&
            this->nextFreeBlockIndex == other.nextFreeBlockIndex;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType> Partition<DdType, ValueType>::replacePartition(storm::dd::Add<DdType, ValueType> const& newPartitionAdd, uint64_t numberOfBlocks,
-                                                                            uint64_t nextFreeBlockIndex,
-                                                                            boost::optional<storm::dd::Add<DdType, ValueType>> const& changedStates) const {
-    return Partition<DdType, ValueType>(newPartitionAdd, blockVariables, numberOfBlocks, nextFreeBlockIndex, changedStates);
+template<typename ValueType>
+Partition<ValueType> Partition<ValueType>::replacePartition(storm::dd::Add<ValueType> const& newPartitionAdd, uint64_t numberOfBlocks,
+                                                            uint64_t nextFreeBlockIndex,
+                                                            boost::optional<storm::dd::Add<ValueType>> const& changedStates) const {
+    return Partition<ValueType>(newPartitionAdd, blockVariables, numberOfBlocks, nextFreeBlockIndex, changedStates);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType> Partition<DdType, ValueType>::replacePartition(storm::dd::Bdd<DdType> const& newPartitionBdd, uint64_t numberOfBlocks,
-                                                                            uint64_t nextFreeBlockIndex,
-                                                                            boost::optional<storm::dd::Bdd<DdType>> const& changedStates) const {
-    return Partition<DdType, ValueType>(newPartitionBdd, blockVariables, numberOfBlocks, nextFreeBlockIndex, changedStates);
+template<typename ValueType>
+Partition<ValueType> Partition<ValueType>::replacePartition(storm::dd::Bdd const& newPartitionBdd, uint64_t numberOfBlocks, uint64_t nextFreeBlockIndex,
+                                                            boost::optional<storm::dd::Bdd> const& changedStates) const {
+    return Partition<ValueType>(newPartitionBdd, blockVariables, numberOfBlocks, nextFreeBlockIndex, changedStates);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 boost::optional<std::pair<std::shared_ptr<storm::logic::Formula const>, std::shared_ptr<storm::logic::Formula const>>>
-Partition<DdType, ValueType>::extractConstraintTargetFormulas(storm::logic::Formula const& formula) {
+Partition<ValueType>::extractConstraintTargetFormulas(storm::logic::Formula const& formula) {
     boost::optional<std::pair<std::shared_ptr<storm::logic::Formula const>, std::shared_ptr<storm::logic::Formula const>>> result;
     if (formula.isProbabilityOperatorFormula()) {
         return extractConstraintTargetFormulas(formula.asProbabilityOperatorFormula().getSubformula());
@@ -92,11 +90,11 @@ Partition<DdType, ValueType>::extractConstraintTargetFormulas(storm::logic::Form
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType> Partition<DdType, ValueType>::create(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                                                                  storm::bisimulation::BisimulationType const& bisimulationType,
-                                                                  std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas,
-                                                                  BisimulationOptions const& bisimulationOptions) {
+template<typename ValueType>
+Partition<ValueType> Partition<ValueType>::create(storm::models::symbolic::Model<ValueType> const& model,
+                                                  storm::bisimulation::BisimulationType const& bisimulationType,
+                                                  std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas,
+                                                  BisimulationOptions const& bisimulationOptions) {
     boost::optional<std::pair<std::shared_ptr<storm::logic::Formula const>, std::shared_ptr<storm::logic::Formula const>>> constraintTargetFormulas;
     if (bisimulationOptions.initialPartitionMode == InitialPartitionMode::Finer && formulas.size() == 1) {
         constraintTargetFormulas = extractConstraintTargetFormulas(*formulas.front());
@@ -105,14 +103,14 @@ Partition<DdType, ValueType> Partition<DdType, ValueType>::create(storm::models:
     if (constraintTargetFormulas && bisimulationType == storm::bisimulation::BisimulationType::Strong) {
         return createDistanceBased(model, *constraintTargetFormulas.get().first, *constraintTargetFormulas.get().second);
     } else {
-        return create(model, bisimulationType, PreservationInformation<DdType, ValueType>(model, formulas));
+        return create(model, bisimulationType, PreservationInformation<ValueType>(model, formulas));
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType> Partition<DdType, ValueType>::create(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                                                                  storm::bisimulation::BisimulationType const& bisimulationType,
-                                                                  PreservationInformation<DdType, ValueType> const& preservationInformation) {
+template<typename ValueType>
+Partition<ValueType> Partition<ValueType>::create(storm::models::symbolic::Model<ValueType> const& model,
+                                                  storm::bisimulation::BisimulationType const& bisimulationType,
+                                                  PreservationInformation<ValueType> const& preservationInformation) {
     std::vector<storm::expressions::Expression> expressionVector;
     for (auto const& expression : preservationInformation.getExpressions()) {
         expressionVector.emplace_back(expression);
@@ -121,24 +119,22 @@ Partition<DdType, ValueType> Partition<DdType, ValueType>::create(storm::models:
     return create(model, expressionVector, bisimulationType);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType> Partition<DdType, ValueType>::createDistanceBased(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                                                                               storm::logic::Formula const& constraintFormula,
-                                                                               storm::logic::Formula const& targetFormula) {
-    storm::modelchecker::SymbolicPropositionalModelChecker<storm::models::symbolic::Model<DdType, ValueType>> propositionalChecker(model);
+template<typename ValueType>
+Partition<ValueType> Partition<ValueType>::createDistanceBased(storm::models::symbolic::Model<ValueType> const& model,
+                                                               storm::logic::Formula const& constraintFormula, storm::logic::Formula const& targetFormula) {
+    storm::modelchecker::SymbolicPropositionalModelChecker<storm::models::symbolic::Model<ValueType>> propositionalChecker(model);
 
     std::unique_ptr<storm::modelchecker::CheckResult> subresult = propositionalChecker.check(constraintFormula);
-    storm::dd::Bdd<DdType> constraintStates = subresult->asSymbolicQualitativeCheckResult<DdType>().getTruthValuesVector();
+    storm::dd::Bdd constraintStates = subresult->asSymbolicQualitativeCheckResult().getTruthValuesVector();
     subresult = propositionalChecker.check(targetFormula);
-    storm::dd::Bdd<DdType> targetStates = subresult->asSymbolicQualitativeCheckResult<DdType>().getTruthValuesVector();
+    storm::dd::Bdd targetStates = subresult->asSymbolicQualitativeCheckResult().getTruthValuesVector();
 
     return createDistanceBased(model, constraintStates, targetStates);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType> Partition<DdType, ValueType>::createDistanceBased(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                                                                               storm::dd::Bdd<DdType> const& constraintStates,
-                                                                               storm::dd::Bdd<DdType> const& targetStates) {
+template<typename ValueType>
+Partition<ValueType> Partition<ValueType>::createDistanceBased(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& constraintStates,
+                                                               storm::dd::Bdd const& targetStates) {
     STORM_LOG_TRACE("Creating distance-based partition.");
 
     std::pair<storm::expressions::Variable, storm::expressions::Variable> blockVariables = createBlockVariables(model);
@@ -146,14 +142,14 @@ Partition<DdType, ValueType> Partition<DdType, ValueType>::createDistanceBased(s
     auto start = std::chrono::high_resolution_clock::now();
 
     // Set up the construction.
-    storm::dd::DdManager<DdType>& manager = model.getManager();
-    storm::dd::Bdd<DdType> partitionBdd = manager.getBddZero();
-    storm::dd::Bdd<DdType> transitionMatrixBdd = model.getTransitionMatrix().notZero().existsAbstract(model.getNondeterminismVariables());
-    storm::dd::Bdd<DdType> coveredStates = manager.getBddZero();
+    storm::dd::DdManager& manager = model.getManager();
+    storm::dd::Bdd partitionBdd = manager.getBddZero();
+    storm::dd::Bdd transitionMatrixBdd = model.getTransitionMatrix().notZero().existsAbstract(model.getNondeterminismVariables());
+    storm::dd::Bdd coveredStates = manager.getBddZero();
     uint64_t blockCount = 0;
 
     // Backward BFS.
-    storm::dd::Bdd<DdType> backwardFrontier = targetStates;
+    storm::dd::Bdd backwardFrontier = targetStates;
     while (!backwardFrontier.isZero()) {
         partitionBdd |= backwardFrontier && manager.getEncoding(blockVariables.first, blockCount++, false);
         coveredStates |= backwardFrontier;
@@ -174,17 +170,17 @@ Partition<DdType, ValueType> Partition<DdType, ValueType>::createDistanceBased(s
                                                                             << "ms.");
 
     // Store the partition as an ADD only in the case of CUDD.
-    if (DdType == storm::dd::DdType::CUDD) {
-        return Partition<DdType, ValueType>(partitionBdd.template toAdd<ValueType>(), blockVariables, blockCount, blockCount);
+    if (model.getDdType() == storm::dd::DdType::CUDD) {
+        return Partition<ValueType>(partitionBdd.template toAdd<ValueType>(), blockVariables, blockCount, blockCount);
     } else {
-        return Partition<DdType, ValueType>(partitionBdd, blockVariables, blockCount, blockCount);
+        return Partition<ValueType>(partitionBdd, blockVariables, blockCount, blockCount);
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<storm::expressions::Variable, storm::expressions::Variable> Partition<DdType, ValueType>::createBlockVariables(
-    storm::models::symbolic::Model<DdType, ValueType> const& model) {
-    storm::dd::DdManager<DdType>& manager = model.getManager();
+template<typename ValueType>
+std::pair<storm::expressions::Variable, storm::expressions::Variable> Partition<ValueType>::createBlockVariables(
+    storm::models::symbolic::Model<ValueType> const& model) {
+    storm::dd::DdManager& manager = model.getManager();
 
     uint64_t numberOfDdVariables = 0;
     for (auto const& metaVariable : model.getRowVariables()) {
@@ -192,7 +188,7 @@ std::pair<storm::expressions::Variable, storm::expressions::Variable> Partition<
         numberOfDdVariables += ddMetaVariable.getNumberOfDdVariables();
     }
     if (model.getType() == storm::models::ModelType::Mdp) {
-        auto mdp = model.template as<storm::models::symbolic::Mdp<DdType, ValueType>>();
+        auto mdp = model.template as<storm::models::symbolic::Mdp<ValueType>>();
         for (auto const& metaVariable : mdp->getNondeterminismVariables()) {
             auto const& ddMetaVariable = manager.getMetaVariable(metaVariable);
             numberOfDdVariables += ddMetaVariable.getNumberOfDdVariables();
@@ -202,56 +198,55 @@ std::pair<storm::expressions::Variable, storm::expressions::Variable> Partition<
     return createBlockVariables(manager, numberOfDdVariables);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType> Partition<DdType, ValueType>::create(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                                                                  std::vector<storm::expressions::Expression> const& expressions,
-                                                                  storm::bisimulation::BisimulationType const& bisimulationType) {
+template<typename ValueType>
+Partition<ValueType> Partition<ValueType>::create(storm::models::symbolic::Model<ValueType> const& model,
+                                                  std::vector<storm::expressions::Expression> const& expressions,
+                                                  storm::bisimulation::BisimulationType const& bisimulationType) {
     STORM_LOG_THROW(bisimulationType == storm::bisimulation::BisimulationType::Strong, storm::exceptions::NotSupportedException,
                     "Currently only strong bisimulation is supported.");
 
     std::pair<storm::expressions::Variable, storm::expressions::Variable> blockVariables = createBlockVariables(model);
 
-    std::vector<storm::dd::Bdd<DdType>> stateSets;
+    std::vector<storm::dd::Bdd> stateSets;
     for (auto const& expression : expressions) {
         stateSets.emplace_back(model.getStates(expression));
     }
     auto start = std::chrono::high_resolution_clock::now();
-    std::pair<storm::dd::Bdd<DdType>, uint64_t> partitionBddAndBlockCount = createPartitionBdd(model.getManager(), model, stateSets, blockVariables.first);
+    std::pair<storm::dd::Bdd, uint64_t> partitionBddAndBlockCount = createPartitionBdd(model.getManager(), model, stateSets, blockVariables.first);
     auto end = std::chrono::high_resolution_clock::now();
     STORM_LOG_INFO("Created label-based initial partition in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << "ms.");
 
     // Store the partition as an ADD only in the case of CUDD.
-    if (DdType == storm::dd::DdType::CUDD) {
-        return Partition<DdType, ValueType>(partitionBddAndBlockCount.first.template toAdd<ValueType>(), blockVariables, partitionBddAndBlockCount.second,
-                                            partitionBddAndBlockCount.second);
+    if (model.getDdType() == storm::dd::DdType::CUDD) {
+        return Partition<ValueType>(partitionBddAndBlockCount.first.template toAdd<ValueType>(), blockVariables, partitionBddAndBlockCount.second,
+                                    partitionBddAndBlockCount.second);
     } else {
-        return Partition<DdType, ValueType>(partitionBddAndBlockCount.first, blockVariables, partitionBddAndBlockCount.second,
-                                            partitionBddAndBlockCount.second);
+        return Partition<ValueType>(partitionBddAndBlockCount.first, blockVariables, partitionBddAndBlockCount.second, partitionBddAndBlockCount.second);
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType> Partition<DdType, ValueType>::createTrivialChoicePartition(
-    storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
+template<typename ValueType>
+Partition<ValueType> Partition<ValueType>::createTrivialChoicePartition(
+    storm::models::symbolic::NondeterministicModel<ValueType> const& model,
     std::pair<storm::expressions::Variable, storm::expressions::Variable> const& blockVariables) {
-    storm::dd::Bdd<DdType> choicePartitionBdd =
+    storm::dd::Bdd choicePartitionBdd =
         (!model.getIllegalMask() && model.getReachableStates()) && model.getManager().getEncoding(blockVariables.first, 0, false);
 
     // Store the partition as an ADD only in the case of CUDD.
-    if (DdType == storm::dd::DdType::CUDD) {
-        return Partition<DdType, ValueType>(choicePartitionBdd.template toAdd<ValueType>(), blockVariables, 1, 1);
+    if (model.getDdType() == storm::dd::DdType::CUDD) {
+        return Partition<ValueType>(choicePartitionBdd.template toAdd<ValueType>(), blockVariables, 1, 1);
     } else {
-        return Partition<DdType, ValueType>(choicePartitionBdd, blockVariables, 1, 1);
+        return Partition<ValueType>(choicePartitionBdd, blockVariables, 1, 1);
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-uint64_t Partition<DdType, ValueType>::getNumberOfStates() const {
+template<typename ValueType>
+uint64_t Partition<ValueType>::getNumberOfStates() const {
     return this->getStates().getNonZeroCount();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> Partition<DdType, ValueType>::getStates() const {
+template<typename ValueType>
+storm::dd::Bdd Partition<ValueType>::getStates() const {
     if (this->storedAsAdd()) {
         return this->asAdd().notZero().existsAbstract({this->getBlockVariable()});
     } else {
@@ -259,68 +254,68 @@ storm::dd::Bdd<DdType> Partition<DdType, ValueType>::getStates() const {
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool Partition<DdType, ValueType>::hasChangedStates() const {
+template<typename ValueType>
+bool Partition<ValueType>::hasChangedStates() const {
     return static_cast<bool>(changedStates);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> const& Partition<DdType, ValueType>::changedStatesAsAdd() const {
-    return boost::get<storm::dd::Add<DdType, ValueType>>(changedStates.get());
+template<typename ValueType>
+storm::dd::Add<ValueType> const& Partition<ValueType>::changedStatesAsAdd() const {
+    return boost::get<storm::dd::Add<ValueType>>(changedStates.get());
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> const& Partition<DdType, ValueType>::changedStatesAsBdd() const {
-    return boost::get<storm::dd::Bdd<DdType>>(changedStates.get());
+template<typename ValueType>
+storm::dd::Bdd const& Partition<ValueType>::changedStatesAsBdd() const {
+    return boost::get<storm::dd::Bdd>(changedStates.get());
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-uint64_t Partition<DdType, ValueType>::getNumberOfBlocks() const {
+template<typename ValueType>
+uint64_t Partition<ValueType>::getNumberOfBlocks() const {
     return numberOfBlocks;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool Partition<DdType, ValueType>::storedAsAdd() const {
+template<typename ValueType>
+bool Partition<ValueType>::storedAsAdd() const {
     return partition.which() == 1;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool Partition<DdType, ValueType>::storedAsBdd() const {
+template<typename ValueType>
+bool Partition<ValueType>::storedAsBdd() const {
     return partition.which() == 0;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> const& Partition<DdType, ValueType>::asAdd() const {
-    return boost::get<storm::dd::Add<DdType, ValueType>>(partition);
+template<typename ValueType>
+storm::dd::Add<ValueType> const& Partition<ValueType>::asAdd() const {
+    return boost::get<storm::dd::Add<ValueType>>(partition);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> const& Partition<DdType, ValueType>::asBdd() const {
-    return boost::get<storm::dd::Bdd<DdType>>(partition);
+template<typename ValueType>
+storm::dd::Bdd const& Partition<ValueType>::asBdd() const {
+    return boost::get<storm::dd::Bdd>(partition);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<storm::expressions::Variable, storm::expressions::Variable> const& Partition<DdType, ValueType>::getBlockVariables() const {
+template<typename ValueType>
+std::pair<storm::expressions::Variable, storm::expressions::Variable> const& Partition<ValueType>::getBlockVariables() const {
     return blockVariables;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::expressions::Variable const& Partition<DdType, ValueType>::getBlockVariable() const {
+template<typename ValueType>
+storm::expressions::Variable const& Partition<ValueType>::getBlockVariable() const {
     return blockVariables.first;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::expressions::Variable const& Partition<DdType, ValueType>::getPrimedBlockVariable() const {
+template<typename ValueType>
+storm::expressions::Variable const& Partition<ValueType>::getPrimedBlockVariable() const {
     return blockVariables.second;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-uint64_t Partition<DdType, ValueType>::getNextFreeBlockIndex() const {
+template<typename ValueType>
+uint64_t Partition<ValueType>::getNextFreeBlockIndex() const {
     return nextFreeBlockIndex;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-uint64_t Partition<DdType, ValueType>::getNodeCount() const {
+template<typename ValueType>
+uint64_t Partition<ValueType>::getNodeCount() const {
     if (this->storedAsBdd()) {
         return asBdd().getNodeCount();
     } else {
@@ -328,9 +323,8 @@ uint64_t Partition<DdType, ValueType>::getNodeCount() const {
     }
 }
 
-template<storm::dd::DdType DdType>
-void enumerateBlocksRec(std::vector<storm::dd::Bdd<DdType>> const& stateSets, storm::dd::Bdd<DdType> const& currentStateSet, uint64_t offset,
-                        storm::expressions::Variable const& blockVariable, std::function<void(storm::dd::Bdd<DdType> const&)> const& callback) {
+void enumerateBlocksRec(std::vector<storm::dd::Bdd> const& stateSets, storm::dd::Bdd const& currentStateSet, uint64_t offset,
+                        storm::expressions::Variable const& blockVariable, std::function<void(storm::dd::Bdd const&)> const& callback) {
     if (currentStateSet.isZero()) {
         return;
     }
@@ -342,20 +336,20 @@ void enumerateBlocksRec(std::vector<storm::dd::Bdd<DdType>> const& stateSets, st
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<storm::dd::Bdd<DdType>, uint64_t> Partition<DdType, ValueType>::createPartitionBdd(storm::dd::DdManager<DdType> const& manager,
-                                                                                             storm::models::symbolic::Model<DdType, ValueType> const& model,
-                                                                                             std::vector<storm::dd::Bdd<DdType>> const& stateSets,
-                                                                                             storm::expressions::Variable const& blockVariable) {
+template<typename ValueType>
+std::pair<storm::dd::Bdd, uint64_t> Partition<ValueType>::createPartitionBdd(storm::dd::DdManager const& manager,
+                                                                             storm::models::symbolic::Model<ValueType> const& model,
+                                                                             std::vector<storm::dd::Bdd> const& stateSets,
+                                                                             storm::expressions::Variable const& blockVariable) {
     uint64_t blockCount = 0;
-    storm::dd::Bdd<DdType> partitionBdd = manager.getBddZero();
+    storm::dd::Bdd partitionBdd = manager.getBddZero();
 
     // Enumerate all realizable blocks.
-    enumerateBlocksRec<DdType>(stateSets, model.getReachableStates(), 0, blockVariable,
-                               [&manager, &partitionBdd, &blockVariable, &blockCount](storm::dd::Bdd<DdType> const& stateSet) {
-                                   partitionBdd |= (stateSet && manager.getEncoding(blockVariable, blockCount, false));
-                                   blockCount++;
-                               });
+    enumerateBlocksRec(stateSets, model.getReachableStates(), 0, blockVariable,
+                       [&manager, &partitionBdd, &blockVariable, &blockCount](storm::dd::Bdd const& stateSet) {
+                           partitionBdd |= (stateSet && manager.getEncoding(blockVariable, blockCount, false));
+                           blockCount++;
+                       });
 
     // Move the partition over to the primed variables.
     partitionBdd = partitionBdd.swapVariables(model.getRowColumnMetaVariablePairs());
@@ -363,9 +357,9 @@ std::pair<storm::dd::Bdd<DdType>, uint64_t> Partition<DdType, ValueType>::create
     return std::make_pair(partitionBdd, blockCount);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<storm::expressions::Variable, storm::expressions::Variable> Partition<DdType, ValueType>::createBlockVariables(storm::dd::DdManager<DdType>& manager,
-                                                                                                                         uint64_t numberOfDdVariables) {
+template<typename ValueType>
+std::pair<storm::expressions::Variable, storm::expressions::Variable> Partition<ValueType>::createBlockVariables(storm::dd::DdManager& manager,
+                                                                                                                 uint64_t numberOfDdVariables) {
     std::vector<storm::expressions::Variable> blockVariables;
     if (manager.hasMetaVariable("blocks")) {
         int64_t counter = 0;
@@ -379,11 +373,9 @@ std::pair<storm::expressions::Variable, storm::expressions::Variable> Partition<
     return std::make_pair(blockVariables[0], blockVariables[1]);
 }
 
-template class Partition<storm::dd::DdType::CUDD, double>;
-
-template class Partition<storm::dd::DdType::Sylvan, double>;
-template class Partition<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class Partition<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class Partition<double>;
+template class Partition<storm::RationalNumber>;
+template class Partition<storm::RationalFunction>;
 
 }  // namespace bisimulation
 }  // namespace dd

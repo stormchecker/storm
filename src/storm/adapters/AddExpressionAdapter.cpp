@@ -13,55 +13,55 @@
 namespace storm {
 namespace adapters {
 
-template<storm::dd::DdType Type, typename ValueType>
-AddExpressionAdapter<Type, ValueType>::AddExpressionAdapter(
-    std::shared_ptr<storm::dd::DdManager<Type>> ddManager,
+template<typename ValueType>
+AddExpressionAdapter<ValueType>::AddExpressionAdapter(
+    std::shared_ptr<storm::dd::DdManager> ddManager,
     std::shared_ptr<std::map<storm::expressions::Variable, storm::expressions::Variable>> const& variableMapping)
     : ddManager(ddManager), variableMapping(variableMapping) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> AddExpressionAdapter<Type, ValueType>::translateExpression(storm::expressions::Expression const& expression) {
+template<typename ValueType>
+storm::dd::Add<ValueType> AddExpressionAdapter<ValueType>::translateExpression(storm::expressions::Expression const& expression) {
     if (expression.hasBooleanType()) {
-        return boost::any_cast<storm::dd::Bdd<Type>>(expression.accept(*this, boost::none)).template toAdd<ValueType>();
+        return boost::any_cast<storm::dd::Bdd>(expression.accept(*this, boost::none)).template toAdd<ValueType>();
     } else {
-        return boost::any_cast<storm::dd::Add<Type, ValueType>>(expression.accept(*this, boost::none));
+        return boost::any_cast<storm::dd::Add<ValueType>>(expression.accept(*this, boost::none));
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> AddExpressionAdapter<Type, ValueType>::translateBooleanExpression(storm::expressions::Expression const& expression) {
+template<typename ValueType>
+storm::dd::Bdd AddExpressionAdapter<ValueType>::translateBooleanExpression(storm::expressions::Expression const& expression) {
     STORM_LOG_THROW(expression.hasBooleanType(), storm::exceptions::InvalidArgumentException, "Expected expression of boolean type.");
-    return boost::any_cast<storm::dd::Bdd<Type>>(expression.accept(*this, boost::none));
+    return boost::any_cast<storm::dd::Bdd>(expression.accept(*this, boost::none));
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void AddExpressionAdapter<Type, ValueType>::setValue(storm::expressions::Variable const& variable, ValueType const& value) {
+template<typename ValueType>
+void AddExpressionAdapter<ValueType>::setValue(storm::expressions::Variable const& variable, ValueType const& value) {
     valueMapping[variable] = value;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::IfThenElseExpression const& expression, boost::any const& data) {
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::IfThenElseExpression const& expression, boost::any const& data) {
     if (expression.hasBooleanType()) {
-        storm::dd::Bdd<Type> elseDd = boost::any_cast<storm::dd::Bdd<Type>>(expression.getElseExpression()->accept(*this, data));
-        storm::dd::Bdd<Type> thenDd = boost::any_cast<storm::dd::Bdd<Type>>(expression.getThenExpression()->accept(*this, data));
-        storm::dd::Bdd<Type> conditionDd = boost::any_cast<storm::dd::Bdd<Type>>(expression.getCondition()->accept(*this, data));
+        storm::dd::Bdd elseDd = boost::any_cast<storm::dd::Bdd>(expression.getElseExpression()->accept(*this, data));
+        storm::dd::Bdd thenDd = boost::any_cast<storm::dd::Bdd>(expression.getThenExpression()->accept(*this, data));
+        storm::dd::Bdd conditionDd = boost::any_cast<storm::dd::Bdd>(expression.getCondition()->accept(*this, data));
         return conditionDd.ite(thenDd, elseDd);
     } else {
-        storm::dd::Add<Type, ValueType> elseDd = boost::any_cast<storm::dd::Add<Type, ValueType>>(expression.getElseExpression()->accept(*this, data));
-        storm::dd::Add<Type, ValueType> thenDd = boost::any_cast<storm::dd::Add<Type, ValueType>>(expression.getThenExpression()->accept(*this, data));
-        storm::dd::Bdd<Type> conditionDd = boost::any_cast<storm::dd::Bdd<Type>>(expression.getCondition()->accept(*this, data));
+        storm::dd::Add<ValueType> elseDd = boost::any_cast<storm::dd::Add<ValueType>>(expression.getElseExpression()->accept(*this, data));
+        storm::dd::Add<ValueType> thenDd = boost::any_cast<storm::dd::Add<ValueType>>(expression.getThenExpression()->accept(*this, data));
+        storm::dd::Bdd conditionDd = boost::any_cast<storm::dd::Bdd>(expression.getCondition()->accept(*this, data));
         return conditionDd.ite(thenDd, elseDd);
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::BinaryBooleanFunctionExpression const& expression, boost::any const& data) {
-    storm::dd::Bdd<Type> leftResult = boost::any_cast<storm::dd::Bdd<Type>>(expression.getFirstOperand()->accept(*this, data));
-    storm::dd::Bdd<Type> rightResult = boost::any_cast<storm::dd::Bdd<Type>>(expression.getSecondOperand()->accept(*this, data));
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::BinaryBooleanFunctionExpression const& expression, boost::any const& data) {
+    storm::dd::Bdd leftResult = boost::any_cast<storm::dd::Bdd>(expression.getFirstOperand()->accept(*this, data));
+    storm::dd::Bdd rightResult = boost::any_cast<storm::dd::Bdd>(expression.getSecondOperand()->accept(*this, data));
 
-    storm::dd::Bdd<Type> result;
+    storm::dd::Bdd result;
     switch (expression.getOperatorType()) {
         case storm::expressions::BinaryBooleanFunctionExpression::OperatorType::And:
             result = (leftResult && rightResult);
@@ -83,12 +83,12 @@ boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::Bina
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::BinaryNumericalFunctionExpression const& expression, boost::any const& data) {
-    storm::dd::Add<Type, ValueType> leftResult = boost::any_cast<storm::dd::Add<Type, ValueType>>(expression.getFirstOperand()->accept(*this, data));
-    storm::dd::Add<Type, ValueType> rightResult = boost::any_cast<storm::dd::Add<Type, ValueType>>(expression.getSecondOperand()->accept(*this, data));
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::BinaryNumericalFunctionExpression const& expression, boost::any const& data) {
+    storm::dd::Add<ValueType> leftResult = boost::any_cast<storm::dd::Add<ValueType>>(expression.getFirstOperand()->accept(*this, data));
+    storm::dd::Add<ValueType> rightResult = boost::any_cast<storm::dd::Add<ValueType>>(expression.getSecondOperand()->accept(*this, data));
 
-    storm::dd::Add<Type, ValueType> result;
+    storm::dd::Add<ValueType> result;
     switch (expression.getOperatorType()) {
         case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Plus:
             result = leftResult + rightResult;
@@ -124,12 +124,12 @@ boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::Bina
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::BinaryRelationExpression const& expression, boost::any const& data) {
-    storm::dd::Add<Type, ValueType> leftResult = boost::any_cast<storm::dd::Add<Type, ValueType>>(expression.getFirstOperand()->accept(*this, data));
-    storm::dd::Add<Type, ValueType> rightResult = boost::any_cast<storm::dd::Add<Type, ValueType>>(expression.getSecondOperand()->accept(*this, data));
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::BinaryRelationExpression const& expression, boost::any const& data) {
+    storm::dd::Add<ValueType> leftResult = boost::any_cast<storm::dd::Add<ValueType>>(expression.getFirstOperand()->accept(*this, data));
+    storm::dd::Add<ValueType> rightResult = boost::any_cast<storm::dd::Add<ValueType>>(expression.getSecondOperand()->accept(*this, data));
 
-    storm::dd::Bdd<Type> result;
+    storm::dd::Bdd result;
     switch (expression.getRelationType()) {
         case storm::expressions::RelationType::Equal:
             result = leftResult.equals(rightResult);
@@ -154,8 +154,8 @@ boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::Bina
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::VariableExpression const& expression, boost::any const&) {
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::VariableExpression const& expression, boost::any const&) {
     auto valueIt = valueMapping.find(expression.getVariable());
     if (valueIt != valueMapping.end()) {
         return ddManager->getConstant(valueIt->second);
@@ -172,9 +172,9 @@ boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::Vari
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::UnaryBooleanFunctionExpression const& expression, boost::any const& data) {
-    storm::dd::Bdd<Type> result = boost::any_cast<storm::dd::Bdd<Type>>(expression.getOperand()->accept(*this, data));
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::UnaryBooleanFunctionExpression const& expression, boost::any const& data) {
+    storm::dd::Bdd result = boost::any_cast<storm::dd::Bdd>(expression.getOperand()->accept(*this, data));
 
     switch (expression.getOperatorType()) {
         case storm::expressions::UnaryBooleanFunctionExpression::OperatorType::Not:
@@ -185,9 +185,9 @@ boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::Unar
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::UnaryNumericalFunctionExpression const& expression, boost::any const& data) {
-    storm::dd::Add<Type, ValueType> result = boost::any_cast<storm::dd::Add<Type, ValueType>>(expression.getOperand()->accept(*this, data));
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::UnaryNumericalFunctionExpression const& expression, boost::any const& data) {
+    storm::dd::Add<ValueType> result = boost::any_cast<storm::dd::Add<ValueType>>(expression.getOperand()->accept(*this, data));
 
     switch (expression.getOperatorType()) {
         case storm::expressions::UnaryNumericalFunctionExpression::OperatorType::Minus:
@@ -206,25 +206,24 @@ boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::Unar
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::BooleanLiteralExpression const& expression, boost::any const&) {
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::BooleanLiteralExpression const& expression, boost::any const&) {
     return expression.getValue() ? ddManager->getBddOne() : ddManager->getBddZero();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::IntegerLiteralExpression const& expression, boost::any const&) {
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::IntegerLiteralExpression const& expression, boost::any const&) {
     return ddManager->getConstant(storm::utility::convertNumber<ValueType>(expression.getValue()));
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::RationalLiteralExpression const& expression, boost::any const&) {
+template<typename ValueType>
+boost::any AddExpressionAdapter<ValueType>::visit(storm::expressions::RationalLiteralExpression const& expression, boost::any const&) {
     return ddManager->getConstant(storm::utility::convertNumber<ValueType>(expression.getValue()));
 }
 
 // Explicitly instantiate the symbolic expression adapter
-template class AddExpressionAdapter<storm::dd::DdType::CUDD, double>;
-template class AddExpressionAdapter<storm::dd::DdType::Sylvan, double>;
-template class AddExpressionAdapter<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class AddExpressionAdapter<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class AddExpressionAdapter<double>;
+template class AddExpressionAdapter<storm::RationalNumber>;
+template class AddExpressionAdapter<storm::RationalFunction>;
 }  // namespace adapters
 }  // namespace storm

@@ -8,6 +8,7 @@
 
 #include "storm/adapters/RationalFunctionAdapter.h"
 #include "storm/dd/DdManager.h"
+#include "storm/dd/backend/DdBackends.h"
 #include "storm/exceptions/MissingLibraryException.h"
 #include "storm/exceptions/NotSupportedException.h"
 #include "storm/models/sparse/Ctmc.h"
@@ -33,10 +34,10 @@ class InternalRepresentativeComputer;
 template<storm::dd::DdType DdType>
 class InternalRepresentativeComputerBase {
    public:
-    InternalRepresentativeComputerBase(storm::dd::Bdd<DdType> const& partitionBdd, std::set<storm::expressions::Variable> const& rowVariables)
+    InternalRepresentativeComputerBase(storm::dd::Bdd const& partitionBdd, std::set<storm::expressions::Variable> const& rowVariables)
         : rowVariables(rowVariables), partitionBdd(partitionBdd) {
         ddManager = &partitionBdd.getDdManager();
-        internalDdManager = &ddManager->getInternalDdManager();
+        internalDdManager = &ddManager->template getInternalDdManager<DdType>();
 
         // Create state variables cube.
         this->rowVariablesCube = ddManager->getBddOne();
@@ -47,19 +48,19 @@ class InternalRepresentativeComputerBase {
     }
 
    protected:
-    storm::dd::DdManager<DdType> const* ddManager;
+    storm::dd::DdManager const* ddManager;
     storm::dd::InternalDdManager<DdType> const* internalDdManager;
 
     std::set<storm::expressions::Variable> const& rowVariables;
-    storm::dd::Bdd<DdType> rowVariablesCube;
+    storm::dd::Bdd rowVariablesCube;
 
-    storm::dd::Bdd<DdType> partitionBdd;
+    storm::dd::Bdd partitionBdd;
 };
 
 template<>
 class InternalRepresentativeComputer<storm::dd::DdType::CUDD> : public InternalRepresentativeComputerBase<storm::dd::DdType::CUDD> {
    public:
-    InternalRepresentativeComputer(storm::dd::Bdd<storm::dd::DdType::CUDD> const& partitionBdd, std::set<storm::expressions::Variable> const& rowVariables)
+    InternalRepresentativeComputer(storm::dd::Bdd const& partitionBdd, std::set<storm::expressions::Variable> const& rowVariables)
         : InternalRepresentativeComputerBase<storm::dd::DdType::CUDD>(partitionBdd, rowVariables) {
 #ifdef STORM_HAVE_CUDD
         this->ddman = this->internalDdManager->getCuddManager().getManager();
@@ -70,14 +71,15 @@ class InternalRepresentativeComputer<storm::dd::DdType::CUDD> : public InternalR
 #endif
     }
 
-    storm::dd::Bdd<storm::dd::DdType::CUDD> getRepresentatives() {
+    storm::dd::Bdd getRepresentatives() {
 #ifdef STORM_HAVE_CUDD
-        return storm::dd::Bdd<storm::dd::DdType::CUDD>(
+        return storm::dd::Bdd(
             *this->ddManager,
             storm::dd::InternalBdd<storm::dd::DdType::CUDD>(
                 this->internalDdManager,
-                cudd::BDD(this->internalDdManager->getCuddManager(), this->getRepresentativesRec(this->partitionBdd.getInternalBdd().getCuddDdNode(),
-                                                                                                 this->rowVariablesCube.getInternalBdd().getCuddDdNode()))),
+                cudd::BDD(this->internalDdManager->getCuddManager(),
+                          this->getRepresentativesRec(this->partitionBdd.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                                      this->rowVariablesCube.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode()))),
             this->rowVariables);
 #else
         STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
@@ -165,7 +167,7 @@ class InternalRepresentativeComputer<storm::dd::DdType::CUDD> : public InternalR
 template<>
 class InternalRepresentativeComputer<storm::dd::DdType::Sylvan> : public InternalRepresentativeComputerBase<storm::dd::DdType::Sylvan> {
    public:
-    InternalRepresentativeComputer(storm::dd::Bdd<storm::dd::DdType::Sylvan> const& partitionBdd, std::set<storm::expressions::Variable> const& rowVariables)
+    InternalRepresentativeComputer(storm::dd::Bdd const& partitionBdd, std::set<storm::expressions::Variable> const& rowVariables)
         : InternalRepresentativeComputerBase<storm::dd::DdType::Sylvan>(partitionBdd, rowVariables) {
 #ifndef STORM_HAVE_SYLVAN
         STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
@@ -175,13 +177,14 @@ class InternalRepresentativeComputer<storm::dd::DdType::Sylvan> : public Interna
         // Intentionally left empty.
     }
 
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> getRepresentatives() {
+    storm::dd::Bdd getRepresentatives() {
 #ifdef STORM_HAVE_SYLVAN
-        return storm::dd::Bdd<storm::dd::DdType::Sylvan>(
+        return storm::dd::Bdd(
             *this->ddManager,
             storm::dd::InternalBdd<storm::dd::DdType::Sylvan>(
-                this->internalDdManager, sylvan::Bdd(this->getRepresentativesRec(this->partitionBdd.getInternalBdd().getSylvanBdd().GetBDD(),
-                                                                                 this->rowVariablesCube.getInternalBdd().getSylvanBdd().GetBDD()))),
+                this->internalDdManager,
+                sylvan::Bdd(this->getRepresentativesRec(this->partitionBdd.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                                                        this->rowVariablesCube.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD()))),
             this->rowVariables);
 #else
         STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
@@ -259,12 +262,11 @@ class InternalRepresentativeComputer<storm::dd::DdType::Sylvan> : public Interna
 template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType = ValueType>
 class InternalSparseQuotientExtractor;
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType = ValueType>
+template<typename ValueType, typename ExportValueType = ValueType>
 class InternalSparseQuotientExtractorBase {
    public:
-    InternalSparseQuotientExtractorBase(storm::models::symbolic::Model<DdType, ValueType> const& model, storm::dd::Bdd<DdType> const& partitionBdd,
-                                        storm::expressions::Variable const& blockVariable, uint64_t numberOfBlocks,
-                                        storm::dd::Bdd<DdType> const& representatives)
+    InternalSparseQuotientExtractorBase(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& partitionBdd,
+                                        storm::expressions::Variable const& blockVariable, uint64_t numberOfBlocks, storm::dd::Bdd const& representatives)
         : model(model),
           manager(model.getManager()),
           isNondeterministic(false),
@@ -308,15 +310,15 @@ class InternalSparseQuotientExtractorBase {
 
     virtual ~InternalSparseQuotientExtractorBase() = default;
 
-    storm::storage::SparseMatrix<ExportValueType> extractTransitionMatrix(storm::dd::Add<DdType, ValueType> const& transitionMatrix) {
+    storm::storage::SparseMatrix<ExportValueType> extractTransitionMatrix(storm::dd::Add<ValueType> const& transitionMatrix) {
         return extractMatrixInternal(transitionMatrix);
     }
 
-    std::vector<ExportValueType> extractStateVector(storm::dd::Add<DdType, ValueType> const& vector) {
+    std::vector<ExportValueType> extractStateVector(storm::dd::Add<ValueType> const& vector) {
         return extractVectorInternal(vector, this->representatives, this->rowVariablesCube, this->odd);
     }
 
-    std::vector<ExportValueType> extractStateActionVector(storm::dd::Add<DdType, ValueType> const& vector) {
+    std::vector<ExportValueType> extractStateActionVector(storm::dd::Add<ValueType> const& vector) {
         if (!this->isNondeterministic) {
             return extractStateVector(vector);
         } else {
@@ -333,26 +335,26 @@ class InternalSparseQuotientExtractorBase {
         }
     }
 
-    storm::storage::BitVector extractSetAll(storm::dd::Bdd<DdType> const& set) {
+    storm::storage::BitVector extractSetAll(storm::dd::Bdd const& set) {
         return (set && representatives).toVector(this->odd);
     }
 
-    storm::storage::BitVector extractSetExists(storm::dd::Bdd<DdType> const& set) {
+    storm::storage::BitVector extractSetExists(storm::dd::Bdd const& set) {
         return ((set && partitionBdd).existsAbstract(model.getRowVariables()) && partitionBdd && representatives)
             .existsAbstract({this->blockVariable})
             .toVector(this->odd);
     }
 
    protected:
-    virtual storm::storage::SparseMatrix<ExportValueType> extractMatrixInternal(storm::dd::Add<DdType, ValueType> const& matrix) = 0;
+    virtual storm::storage::SparseMatrix<ExportValueType> extractMatrixInternal(storm::dd::Add<ValueType> const& matrix) = 0;
 
     /*!
      * Extracts the values of the given vector into a dense vector laid out according to the given ODD.
      * @param representatives The BDD the given ODD was created from. The traversal follows this BDD, so passing a
      *                        different one would assign offsets that the ODD does not have.
      */
-    virtual std::vector<ExportValueType> extractVectorInternal(storm::dd::Add<DdType, ValueType> const& vector, storm::dd::Bdd<DdType> const& representatives,
-                                                               storm::dd::Bdd<DdType> const& variablesCube, storm::dd::Odd const& odd) = 0;
+    virtual std::vector<ExportValueType> extractVectorInternal(storm::dd::Add<ValueType> const& vector, storm::dd::Bdd const& representatives,
+                                                               storm::dd::Bdd const& variablesCube, storm::dd::Odd const& odd) = 0;
 
     storm::storage::SparseMatrix<ExportValueType> createMatrixFromEntries() {
         for (auto& row : matrixEntries) {
@@ -422,27 +424,27 @@ class InternalSparseQuotientExtractorBase {
         rowToState[row] = state;
     }
 
-    storm::models::symbolic::Model<DdType, ValueType> const& model;
+    storm::models::symbolic::Model<ValueType> const& model;
 
     // The manager responsible for the DDs.
-    storm::dd::DdManager<DdType> const& manager;
+    storm::dd::DdManager const& manager;
 
     // A flag that stores whether we need to take care of nondeterminism.
     bool isNondeterministic;
 
     // Useful cubes needed in the translation.
-    storm::dd::Bdd<DdType> rowVariablesCube;
-    storm::dd::Bdd<DdType> columnVariablesCube;
-    storm::dd::Bdd<DdType> allSourceVariablesCube;
-    storm::dd::Bdd<DdType> nondeterminismVariablesCube;
+    storm::dd::Bdd rowVariablesCube;
+    storm::dd::Bdd columnVariablesCube;
+    storm::dd::Bdd allSourceVariablesCube;
+    storm::dd::Bdd nondeterminismVariablesCube;
 
     // Information about the state partition.
-    storm::dd::Bdd<DdType> partitionBdd;
+    storm::dd::Bdd partitionBdd;
     uint64_t numberOfBlocks;
     storm::expressions::Variable blockVariable;
-    storm::dd::Bdd<DdType> representatives;
+    storm::dd::Bdd representatives;
     storm::dd::Odd odd;
-    storm::dd::Bdd<DdType> nondeterminismRepresentatives;
+    storm::dd::Bdd nondeterminismRepresentatives;
     storm::dd::Odd nondeterminismOdd;
 
     // A flag that stores whether the underlying storage for matrix entries has been created.
@@ -459,21 +461,19 @@ class InternalSparseQuotientExtractorBase {
 };
 
 template<typename ValueType>
-class InternalSparseQuotientExtractor<storm::dd::DdType::CUDD, ValueType> : public InternalSparseQuotientExtractorBase<storm::dd::DdType::CUDD, ValueType> {
+class InternalSparseQuotientExtractor<storm::dd::DdType::CUDD, ValueType> : public InternalSparseQuotientExtractorBase<ValueType> {
    public:
 #ifdef STORM_HAVE_CUDD
-    InternalSparseQuotientExtractor(storm::models::symbolic::Model<storm::dd::DdType::CUDD, ValueType> const& model,
-                                    storm::dd::Bdd<storm::dd::DdType::CUDD> const& partitionBdd, storm::expressions::Variable const& blockVariable,
-                                    uint64_t numberOfBlocks, storm::dd::Bdd<storm::dd::DdType::CUDD> const& representatives)
-        : InternalSparseQuotientExtractorBase<storm::dd::DdType::CUDD, ValueType>(model, partitionBdd, blockVariable, numberOfBlocks, representatives),
-          ddman(this->manager.getInternalDdManager().getCuddManager().getManager()) {
+    InternalSparseQuotientExtractor(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& partitionBdd,
+                                    storm::expressions::Variable const& blockVariable, uint64_t numberOfBlocks, storm::dd::Bdd const& representatives)
+        : InternalSparseQuotientExtractorBase<ValueType>(model, partitionBdd, blockVariable, numberOfBlocks, representatives),
+          ddman(this->manager.template getInternalDdManager<storm::dd::DdType::CUDD>().getCuddManager().getManager()) {
         this->createBlockToOffsetMapping();
     }
 #else
-    InternalSparseQuotientExtractor(storm::models::symbolic::Model<storm::dd::DdType::CUDD, ValueType> const& model,
-                                    storm::dd::Bdd<storm::dd::DdType::CUDD> const& partitionBdd, storm::expressions::Variable const& blockVariable,
-                                    uint64_t numberOfBlocks, storm::dd::Bdd<storm::dd::DdType::CUDD> const& representatives)
-        : InternalSparseQuotientExtractorBase<storm::dd::DdType::CUDD, ValueType>(model, partitionBdd, blockVariable, numberOfBlocks, representatives) {
+    InternalSparseQuotientExtractor(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& partitionBdd,
+                                    storm::expressions::Variable const& blockVariable, uint64_t numberOfBlocks, storm::dd::Bdd const& representatives)
+        : InternalSparseQuotientExtractorBase<ValueType>(model, partitionBdd, blockVariable, numberOfBlocks, representatives) {
         STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                         "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a "
                         "version of Storm with CUDD support.");
@@ -481,14 +481,17 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::CUDD, ValueType> : publ
 #endif
 
    private:
-    virtual storm::storage::SparseMatrix<ValueType> extractMatrixInternal(storm::dd::Add<storm::dd::DdType::CUDD, ValueType> const& matrix) override {
+    virtual storm::storage::SparseMatrix<ValueType> extractMatrixInternal(storm::dd::Add<ValueType> const& matrix) override {
 #ifdef STORM_HAVE_CUDD
 
         this->createMatrixEntryStorage();
-        extractTransitionMatrixRec(matrix.getInternalAdd().getCuddDdNode(), this->isNondeterministic ? this->nondeterminismOdd : this->odd, 0,
-                                   this->partitionBdd.getInternalBdd().getCuddDdNode(), this->representatives.getInternalBdd().getCuddDdNode(),
-                                   this->allSourceVariablesCube.getInternalBdd().getCuddDdNode(),
-                                   this->nondeterminismVariablesCube.getInternalBdd().getCuddDdNode(), this->isNondeterministic ? &this->odd : nullptr, 0);
+        extractTransitionMatrixRec(matrix.template getInternalAdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                   this->isNondeterministic ? this->nondeterminismOdd : this->odd, 0,
+                                   this->partitionBdd.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                   this->representatives.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                   this->allSourceVariablesCube.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                   this->nondeterminismVariablesCube.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                   this->isNondeterministic ? &this->odd : nullptr, 0);
         return this->createMatrixFromEntries();
 #else
         STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
@@ -497,13 +500,13 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::CUDD, ValueType> : publ
 #endif
     }
 
-    virtual std::vector<ValueType> extractVectorInternal(storm::dd::Add<storm::dd::DdType::CUDD, ValueType> const& vector,
-                                                         storm::dd::Bdd<storm::dd::DdType::CUDD> const& representatives,
-                                                         storm::dd::Bdd<storm::dd::DdType::CUDD> const& variablesCube, storm::dd::Odd const& odd) override {
+    virtual std::vector<ValueType> extractVectorInternal(storm::dd::Add<ValueType> const& vector, storm::dd::Bdd const& representatives,
+                                                         storm::dd::Bdd const& variablesCube, storm::dd::Odd const& odd) override {
 #ifdef STORM_HAVE_CUDD
         std::vector<ValueType> result(odd.getTotalOffset());
-        extractVectorRec(vector.getInternalAdd().getCuddDdNode(), representatives.getInternalBdd().getCuddDdNode(),
-                         variablesCube.getInternalBdd().getCuddDdNode(), odd, 0, result);
+        extractVectorRec(vector.template getInternalAdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                         representatives.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                         variablesCube.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(), odd, 0, result);
         return result;
 #else
         STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
@@ -513,8 +516,9 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::CUDD, ValueType> : publ
     }
 #ifdef STORM_HAVE_CUDD
     void createBlockToOffsetMapping() {
-        this->createBlockToOffsetMappingRec(this->partitionBdd.getInternalBdd().getCuddDdNode(), this->representatives.getInternalBdd().getCuddDdNode(),
-                                            this->rowVariablesCube.getInternalBdd().getCuddDdNode(), this->odd, 0);
+        this->createBlockToOffsetMappingRec(this->partitionBdd.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                            this->representatives.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(),
+                                            this->rowVariablesCube.template getInternalBdd<storm::dd::DdType::CUDD>().getCuddDdNode(), this->odd, 0);
         STORM_LOG_ASSERT(blockToOffset.size() == this->numberOfBlocks,
                          "Mismatching block-to-offset mapping: " << blockToOffset.size() << " vs. " << this->numberOfBlocks << ".");
     }
@@ -733,13 +737,11 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::CUDD, ValueType> : publ
 
 template<typename ValueType, typename ExportValueType>
 class InternalSparseQuotientExtractor<storm::dd::DdType::Sylvan, ValueType, ExportValueType>
-    : public InternalSparseQuotientExtractorBase<storm::dd::DdType::Sylvan, ValueType, ExportValueType> {
+    : public InternalSparseQuotientExtractorBase<ValueType, ExportValueType> {
    public:
-    InternalSparseQuotientExtractor(storm::models::symbolic::Model<storm::dd::DdType::Sylvan, ValueType> const& model,
-                                    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& partitionBdd, storm::expressions::Variable const& blockVariable,
-                                    uint64_t numberOfBlocks, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& representatives)
-        : InternalSparseQuotientExtractorBase<storm::dd::DdType::Sylvan, ValueType, ExportValueType>(model, partitionBdd, blockVariable, numberOfBlocks,
-                                                                                                     representatives) {
+    InternalSparseQuotientExtractor(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& partitionBdd,
+                                    storm::expressions::Variable const& blockVariable, uint64_t numberOfBlocks, storm::dd::Bdd const& representatives)
+        : InternalSparseQuotientExtractorBase<ValueType, ExportValueType>(model, partitionBdd, blockVariable, numberOfBlocks, representatives) {
 #ifdef STORM_HAVE_SYLVAN
         this->createBlockToOffsetMapping();
 #else
@@ -750,14 +752,16 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::Sylvan, ValueType, Expo
     }
 
    private:
-    virtual storm::storage::SparseMatrix<ExportValueType> extractMatrixInternal(storm::dd::Add<storm::dd::DdType::Sylvan, ValueType> const& matrix) override {
+    virtual storm::storage::SparseMatrix<ExportValueType> extractMatrixInternal(storm::dd::Add<ValueType> const& matrix) override {
 #ifdef STORM_HAVE_SYLVAN
         this->createMatrixEntryStorage();
-        extractTransitionMatrixRec(matrix.getInternalAdd().getSylvanMtbdd().GetMTBDD(), this->isNondeterministic ? this->nondeterminismOdd : this->odd, 0,
-                                   this->partitionBdd.getInternalBdd().getSylvanBdd().GetBDD(), this->representatives.getInternalBdd().getSylvanBdd().GetBDD(),
-                                   this->allSourceVariablesCube.getInternalBdd().getSylvanBdd().GetBDD(),
-                                   this->nondeterminismVariablesCube.getInternalBdd().getSylvanBdd().GetBDD(), this->isNondeterministic ? &this->odd : nullptr,
-                                   0);
+        extractTransitionMatrixRec(matrix.template getInternalAdd<storm::dd::DdType::Sylvan>().getSylvanMtbdd().GetMTBDD(),
+                                   this->isNondeterministic ? this->nondeterminismOdd : this->odd, 0,
+                                   this->partitionBdd.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                                   this->representatives.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                                   this->allSourceVariablesCube.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                                   this->nondeterminismVariablesCube.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                                   this->isNondeterministic ? &this->odd : nullptr, 0);
         return this->createMatrixFromEntries();
 #else
         STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
@@ -766,14 +770,13 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::Sylvan, ValueType, Expo
 #endif
     }
 
-    virtual std::vector<ExportValueType> extractVectorInternal(storm::dd::Add<storm::dd::DdType::Sylvan, ValueType> const& vector,
-                                                               storm::dd::Bdd<storm::dd::DdType::Sylvan> const& representatives,
-                                                               storm::dd::Bdd<storm::dd::DdType::Sylvan> const& variablesCube,
-                                                               storm::dd::Odd const& odd) override {
+    virtual std::vector<ExportValueType> extractVectorInternal(storm::dd::Add<ValueType> const& vector, storm::dd::Bdd const& representatives,
+                                                               storm::dd::Bdd const& variablesCube, storm::dd::Odd const& odd) override {
 #ifdef STORM_HAVE_SYLVAN
         std::vector<ExportValueType> result(odd.getTotalOffset());
-        extractVectorRec(vector.getInternalAdd().getSylvanMtbdd().GetMTBDD(), representatives.getInternalBdd().getSylvanBdd().GetBDD(),
-                         variablesCube.getInternalBdd().getSylvanBdd().GetBDD(), odd, 0, result);
+        extractVectorRec(vector.template getInternalAdd<storm::dd::DdType::Sylvan>().getSylvanMtbdd().GetMTBDD(),
+                         representatives.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                         variablesCube.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(), odd, 0, result);
         return result;
 #else
         STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
@@ -816,9 +819,9 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::Sylvan, ValueType, Expo
     }
 
     void createBlockToOffsetMapping() {
-        this->createBlockToOffsetMappingRec(this->partitionBdd.getInternalBdd().getSylvanBdd().GetBDD(),
-                                            this->representatives.getInternalBdd().getSylvanBdd().GetBDD(),
-                                            this->rowVariablesCube.getInternalBdd().getSylvanBdd().GetBDD(), this->odd, 0);
+        this->createBlockToOffsetMappingRec(this->partitionBdd.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                                            this->representatives.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(),
+                                            this->rowVariablesCube.template getInternalBdd<storm::dd::DdType::Sylvan>().getSylvanBdd().GetBDD(), this->odd, 0);
         STORM_LOG_ASSERT(blockToOffset.size() == this->numberOfBlocks,
                          "Mismatching block-to-offset mapping: " << blockToOffset.size() << " vs. " << this->numberOfBlocks << ".");
     }
@@ -975,19 +978,25 @@ class InternalSparseQuotientExtractor<storm::dd::DdType::Sylvan, ValueType, Expo
 #endif
 };
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-QuotientExtractor<DdType, ValueType, ExportValueType>::QuotientExtractor(storm::dd::bisimulation::QuotientFormat const& quotientFormat,
-                                                                         BisimulationOptions const& bisimulationOptions)
+static storm::dd::Bdd computeRepresentatives(storm::dd::Bdd const& partitionBdd, std::set<storm::expressions::Variable> const& rowVariables) {
+    return storm::dd::dispatchDdType(partitionBdd.getDdType(), [&]<storm::dd::DdType DdType>() {
+        return InternalRepresentativeComputer<DdType>(partitionBdd, rowVariables).getRepresentatives();
+    });
+}
+
+template<typename ValueType, typename ExportValueType>
+QuotientExtractor<ValueType, ExportValueType>::QuotientExtractor(storm::dd::bisimulation::QuotientFormat const& quotientFormat,
+                                                                 BisimulationOptions const& bisimulationOptions)
     : useRepresentatives(bisimulationOptions.useRepresentatives),
       useOriginalVariables(bisimulationOptions.useOriginalVariables),
       quotientFormat(quotientFormat) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-std::shared_ptr<storm::models::Model<ExportValueType>> QuotientExtractor<DdType, ValueType, ExportValueType>::extract(
-    storm::models::symbolic::Model<DdType, ValueType> const& model, Partition<DdType, ValueType> const& partition,
-    PreservationInformation<DdType, ValueType> const& preservationInformation) {
+template<typename ValueType, typename ExportValueType>
+std::shared_ptr<storm::models::Model<ExportValueType>> QuotientExtractor<ValueType, ExportValueType>::extract(
+    storm::models::symbolic::Model<ValueType> const& model, Partition<ValueType> const& partition,
+    PreservationInformation<ValueType> const& preservationInformation) {
     auto start = std::chrono::high_resolution_clock::now();
     std::shared_ptr<storm::models::Model<ExportValueType>> result;
     if (quotientFormat == storm::dd::bisimulation::QuotientFormat::Sparse) {
@@ -1003,24 +1012,28 @@ std::shared_ptr<storm::models::Model<ExportValueType>> QuotientExtractor<DdType,
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-std::shared_ptr<storm::models::sparse::Model<ExportValueType>> QuotientExtractor<DdType, ValueType, ExportValueType>::extractSparseQuotient(
-    storm::models::symbolic::Model<DdType, ValueType> const& model, Partition<DdType, ValueType> const& partition,
-    PreservationInformation<DdType, ValueType> const& preservationInformation) {
+template<typename ValueType, typename ExportValueType>
+std::shared_ptr<storm::models::sparse::Model<ExportValueType>> QuotientExtractor<ValueType, ExportValueType>::extractSparseQuotient(
+    storm::models::symbolic::Model<ValueType> const& model, Partition<ValueType> const& partition,
+    PreservationInformation<ValueType> const& preservationInformation) {
     auto states = partition.getStates().swapVariables(model.getRowColumnMetaVariablePairs());
 
-    storm::dd::Bdd<DdType> partitionAsBdd = partition.storedAsAdd() ? partition.asAdd().toBdd() : partition.asBdd();
+    storm::dd::Bdd partitionAsBdd = partition.storedAsAdd() ? partition.asAdd().toBdd() : partition.asBdd();
     partitionAsBdd = partitionAsBdd.renameVariables(model.getColumnVariables(), model.getRowVariables());
 
     auto start = std::chrono::high_resolution_clock::now();
-    auto representatives = InternalRepresentativeComputer<DdType>(partitionAsBdd, model.getRowVariables()).getRepresentatives();
+    storm::dd::Bdd representatives = computeRepresentatives(partitionAsBdd, model.getRowVariables());
     STORM_LOG_ASSERT(
         representatives.getNonZeroCount() == partition.getNumberOfBlocks(),
         "Representatives size does not match that of the partition: " << representatives.getNonZeroCount() << " vs. " << partition.getNumberOfBlocks() << ".");
     STORM_LOG_ASSERT((representatives && partitionAsBdd).existsAbstract(model.getRowVariables()) == partitionAsBdd.existsAbstract(model.getRowVariables()),
                      "Representatives do not cover all blocks.");
-    InternalSparseQuotientExtractor<DdType, ValueType, ExportValueType> sparseExtractor(model, partitionAsBdd, partition.getBlockVariable(),
-                                                                                        partition.getNumberOfBlocks(), representatives);
+    auto sparseExtractorPointer = storm::dd::dispatchDdTypeSupporting<ValueType>(
+        model.getManager().getDdType(), [&]<storm::dd::DdType DdType>() -> std::unique_ptr<InternalSparseQuotientExtractorBase<ValueType, ExportValueType>> {
+            return std::make_unique<InternalSparseQuotientExtractor<DdType, ValueType, ExportValueType>>(model, partitionAsBdd, partition.getBlockVariable(),
+                                                                                                         partition.getNumberOfBlocks(), representatives);
+        });
+    auto& sparseExtractor = *sparseExtractorPointer;
     storm::storage::SparseMatrix<ExportValueType> quotientTransitionMatrix = sparseExtractor.extractTransitionMatrix(model.getTransitionMatrix());
     auto end = std::chrono::high_resolution_clock::now();
     STORM_LOG_INFO("Quotient transition matrix extracted in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << "ms.");
@@ -1079,8 +1092,7 @@ std::shared_ptr<storm::models::sparse::Model<ExportValueType>> QuotientExtractor
         result = std::make_shared<storm::models::sparse::Mdp<ExportValueType>>(std::move(quotientTransitionMatrix), std::move(quotientStateLabeling),
                                                                                std::move(quotientRewardModels));
     } else if (model.getType() == storm::models::ModelType::MarkovAutomaton) {
-        storm::models::symbolic::MarkovAutomaton<DdType, ValueType> const& markovAutomaton =
-            *model.template as<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>();
+        storm::models::symbolic::MarkovAutomaton<ValueType> const& markovAutomaton = *model.template as<storm::models::symbolic::MarkovAutomaton<ValueType>>();
 
         boost::optional<storm::storage::BitVector> markovianStates = sparseExtractor.extractSetExists(markovAutomaton.getMarkovianStates());
         storm::storage::sparse::ModelComponents<ExportValueType> modelComponents(std::move(quotientTransitionMatrix), std::move(quotientStateLabeling),
@@ -1093,10 +1105,10 @@ std::shared_ptr<storm::models::sparse::Model<ExportValueType>> QuotientExtractor
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>> QuotientExtractor<DdType, ValueType, ExportValueType>::extractDdQuotient(
-    storm::models::symbolic::Model<DdType, ValueType> const& model, Partition<DdType, ValueType> const& partition,
-    PreservationInformation<DdType, ValueType> const& preservationInformation) {
+template<typename ValueType, typename ExportValueType>
+std::shared_ptr<storm::models::symbolic::Model<ExportValueType>> QuotientExtractor<ValueType, ExportValueType>::extractDdQuotient(
+    storm::models::symbolic::Model<ValueType> const& model, Partition<ValueType> const& partition,
+    PreservationInformation<ValueType> const& preservationInformation) {
     if (this->useOriginalVariables) {
         return extractQuotientUsingOriginalVariables(model, partition, preservationInformation);
     } else {
@@ -1104,11 +1116,10 @@ std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>> Quotien
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>>
-QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingBlockVariables(
-    storm::models::symbolic::Model<DdType, ValueType> const& model, Partition<DdType, ValueType> const& partition,
-    PreservationInformation<DdType, ValueType> const& preservationInformation) {
+template<typename ValueType, typename ExportValueType>
+std::shared_ptr<storm::models::symbolic::Model<ExportValueType>> QuotientExtractor<ValueType, ExportValueType>::extractQuotientUsingBlockVariables(
+    storm::models::symbolic::Model<ValueType> const& model, Partition<ValueType> const& partition,
+    PreservationInformation<ValueType> const& preservationInformation) {
     auto modelType = model.getType();
 
     bool useRepresentativesForThisExtraction = this->useRepresentatives;
@@ -1127,21 +1138,21 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingBlock
         auto start = std::chrono::high_resolution_clock::now();
 
         // Compute representatives.
-        storm::dd::Bdd<DdType> partitionAsBdd = partition.storedAsBdd() ? partition.asBdd() : partition.asAdd().notZero();
+        storm::dd::Bdd partitionAsBdd = partition.storedAsBdd() ? partition.asBdd() : partition.asAdd().notZero();
         partitionAsBdd = partitionAsBdd.renameVariables(model.getColumnVariables(), model.getRowVariables());
-        auto representatives = InternalRepresentativeComputer<DdType>(partitionAsBdd, model.getRowVariables()).getRepresentatives();
+        auto representatives = computeRepresentatives(partitionAsBdd, model.getRowVariables());
 
         if (useRepresentativesForThisExtraction) {
-            storm::dd::Bdd<DdType> partitionAsBddOverPrimedBlockVariables = partitionAsBdd.renameVariables(blockVariableSet, blockPrimeVariableSet);
-            storm::dd::Bdd<DdType> tmp =
+            storm::dd::Bdd partitionAsBddOverPrimedBlockVariables = partitionAsBdd.renameVariables(blockVariableSet, blockPrimeVariableSet);
+            storm::dd::Bdd tmp =
                 (representatives && partitionAsBddOverPrimedBlockVariables).renameVariablesConcretize(model.getRowVariables(), blockVariableSet);
             partitionAsBdd = (tmp && partitionAsBddOverPrimedBlockVariables).existsAbstract(blockPrimeVariableSet);
         }
 
-        storm::dd::Bdd<DdType> reachableStates = partitionAsBdd.existsAbstract(model.getRowVariables());
-        storm::dd::Bdd<DdType> initialStates = (model.getInitialStates() && partitionAsBdd).existsAbstract(model.getRowVariables());
+        storm::dd::Bdd reachableStates = partitionAsBdd.existsAbstract(model.getRowVariables());
+        storm::dd::Bdd initialStates = (model.getInitialStates() && partitionAsBdd).existsAbstract(model.getRowVariables());
 
-        std::map<std::string, storm::dd::Bdd<DdType>> preservedLabelBdds;
+        std::map<std::string, storm::dd::Bdd> preservedLabelBdds;
         for (auto const& label : preservationInformation.getLabels()) {
             preservedLabelBdds.emplace(label, (model.getStates(label) && partitionAsBdd).existsAbstract(model.getRowVariables()));
         }
@@ -1167,8 +1178,8 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingBlock
         std::set<storm::expressions::Variable> blockPrimeAndColumnVariables;
         std::set_union(blockPrimeVariableSet.begin(), blockPrimeVariableSet.end(), model.getColumnVariables().begin(), model.getColumnVariables().end(),
                        std::inserter(blockPrimeAndColumnVariables, blockPrimeAndColumnVariables.end()));
-        storm::dd::Add<DdType, ValueType> partitionAsAdd = partitionAsBdd.template toAdd<ValueType>();
-        storm::dd::Add<DdType, ValueType> quotientTransitionMatrix = model.getTransitionMatrix().multiplyMatrix(
+        storm::dd::Add<ValueType> partitionAsAdd = partitionAsBdd.template toAdd<ValueType>();
+        storm::dd::Add<ValueType> quotientTransitionMatrix = model.getTransitionMatrix().multiplyMatrix(
             partitionAsAdd.renameVariables(blockAndRowVariables, blockPrimeAndColumnVariables), model.getColumnVariables());
 
         // Pick a representative from each block.
@@ -1194,44 +1205,44 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingBlock
 
         STORM_LOG_INFO("Quotient transition matrix extracted in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << "ms.");
 
-        storm::dd::Bdd<DdType> quotientTransitionMatrixBdd = quotientTransitionMatrix.notZero();
+        storm::dd::Bdd quotientTransitionMatrixBdd = quotientTransitionMatrix.notZero();
 
         std::set<storm::expressions::Variable> blockPrimeAndNondeterminismVariables = model.getNondeterminismVariables();
         blockPrimeAndNondeterminismVariables.insert(blockPrimeVariableSet.begin(), blockPrimeVariableSet.end());
-        storm::dd::Bdd<DdType> deadlockStates = !quotientTransitionMatrixBdd.existsAbstract(blockPrimeAndNondeterminismVariables) && reachableStates;
+        storm::dd::Bdd deadlockStates = !quotientTransitionMatrixBdd.existsAbstract(blockPrimeAndNondeterminismVariables) && reachableStates;
 
         start = std::chrono::high_resolution_clock::now();
-        std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<DdType, ValueType>> quotientRewardModels;
+        std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> quotientRewardModels;
         for (auto const& rewardModelName : preservationInformation.getRewardModelNames()) {
             auto const& rewardModel = model.getRewardModel(rewardModelName);
 
-            boost::optional<storm::dd::Add<DdType, ValueType>> quotientStateRewards;
+            boost::optional<storm::dd::Add<ValueType>> quotientStateRewards;
             if (rewardModel.hasStateRewards()) {
                 quotientStateRewards = rewardModel.getStateRewardVector().multiplyMatrix(partitionAsAdd, model.getRowVariables());
             }
 
-            boost::optional<storm::dd::Add<DdType, ValueType>> quotientStateActionRewards;
+            boost::optional<storm::dd::Add<ValueType>> quotientStateActionRewards;
             if (rewardModel.hasStateActionRewards()) {
                 quotientStateActionRewards = rewardModel.getStateActionRewardVector().multiplyMatrix(partitionAsAdd, model.getRowVariables());
             }
 
-            quotientRewardModels.emplace(rewardModelName, storm::models::symbolic::StandardRewardModel<DdType, ValueType>(
-                                                              quotientStateRewards, quotientStateActionRewards, boost::none));
+            quotientRewardModels.emplace(
+                rewardModelName, storm::models::symbolic::StandardRewardModel<ValueType>(quotientStateRewards, quotientStateActionRewards, boost::none));
         }
         end = std::chrono::high_resolution_clock::now();
         STORM_LOG_INFO("Reward models extracted in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << "ms.");
 
-        std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> result;
+        std::shared_ptr<storm::models::symbolic::Model<ValueType>> result;
         if (modelType == storm::models::ModelType::Dtmc) {
-            result = std::shared_ptr<storm::models::symbolic::Dtmc<DdType, ValueType>>(new storm::models::symbolic::Dtmc<DdType, ValueType>(
+            result = std::shared_ptr<storm::models::symbolic::Dtmc<ValueType>>(new storm::models::symbolic::Dtmc<ValueType>(
                 model.getManager().asSharedPointer(), reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, blockVariableSet,
                 blockPrimeVariableSet, blockMetaVariablePairs, preservedLabelBdds, quotientRewardModels));
         } else if (modelType == storm::models::ModelType::Ctmc) {
-            result = std::shared_ptr<storm::models::symbolic::Ctmc<DdType, ValueType>>(new storm::models::symbolic::Ctmc<DdType, ValueType>(
+            result = std::shared_ptr<storm::models::symbolic::Ctmc<ValueType>>(new storm::models::symbolic::Ctmc<ValueType>(
                 model.getManager().asSharedPointer(), reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, blockVariableSet,
                 blockPrimeVariableSet, blockMetaVariablePairs, preservedLabelBdds, quotientRewardModels));
         } else if (modelType == storm::models::ModelType::Mdp) {
-            result = std::shared_ptr<storm::models::symbolic::Mdp<DdType, ValueType>>(new storm::models::symbolic::Mdp<DdType, ValueType>(
+            result = std::shared_ptr<storm::models::symbolic::Mdp<ValueType>>(new storm::models::symbolic::Mdp<ValueType>(
                 model.getManager().asSharedPointer(), reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, blockVariableSet,
                 blockPrimeVariableSet, blockMetaVariablePairs, model.getNondeterminismVariables(), preservedLabelBdds, quotientRewardModels));
         } else {
@@ -1239,14 +1250,12 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingBlock
             // For Markov automata, bisimilar Markovian states are required to have the same exit rate, so the
             // quotient's exit rate for each block is simply the representative's (already known) exit rate --
             // obtained via the same representative-based projection as for the reward vectors above.
-            auto const& ma = *model.template as<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>();
+            auto const& ma = *model.template as<storm::models::symbolic::MarkovAutomaton<ValueType>>();
             auto quotientExitRateVector = ma.getExitRateVector().multiplyMatrix(partitionAsAdd, model.getRowVariables());
-            result =
-                std::shared_ptr<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>(new storm::models::symbolic::MarkovAutomaton<DdType, ValueType>(
-                    model.getManager().asSharedPointer(),
-                    model.template as<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>()->getMarkovianMarker(), reachableStates, initialStates,
-                    deadlockStates, quotientTransitionMatrix, blockVariableSet, blockPrimeVariableSet, blockMetaVariablePairs,
-                    model.getNondeterminismVariables(), preservedLabelBdds, quotientRewardModels, quotientExitRateVector));
+            result = std::shared_ptr<storm::models::symbolic::MarkovAutomaton<ValueType>>(new storm::models::symbolic::MarkovAutomaton<ValueType>(
+                model.getManager().asSharedPointer(), model.template as<storm::models::symbolic::MarkovAutomaton<ValueType>>()->getMarkovianMarker(),
+                reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, blockVariableSet, blockPrimeVariableSet, blockMetaVariablePairs,
+                model.getNondeterminismVariables(), preservedLabelBdds, quotientRewardModels, quotientExitRateVector));
         }
 
         return result->template toValueType<ExportValueType>();
@@ -1255,11 +1264,10 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingBlock
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
-std::shared_ptr<storm::models::symbolic::Model<DdType, ExportValueType>>
-QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingOriginalVariables(
-    storm::models::symbolic::Model<DdType, ValueType> const& model, Partition<DdType, ValueType> const& partition,
-    PreservationInformation<DdType, ValueType> const& preservationInformation) {
+template<typename ValueType, typename ExportValueType>
+std::shared_ptr<storm::models::symbolic::Model<ExportValueType>> QuotientExtractor<ValueType, ExportValueType>::extractQuotientUsingOriginalVariables(
+    storm::models::symbolic::Model<ValueType> const& model, Partition<ValueType> const& partition,
+    PreservationInformation<ValueType> const& preservationInformation) {
     auto modelType = model.getType();
 
     bool useRepresentativesForThisExtraction = this->useRepresentatives;
@@ -1280,24 +1288,24 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingOrigi
         auto start = std::chrono::high_resolution_clock::now();
 
         // Compute representatives.
-        storm::dd::Bdd<DdType> partitionAsBdd = partition.storedAsBdd() ? partition.asBdd() : partition.asAdd().notZero();
+        storm::dd::Bdd partitionAsBdd = partition.storedAsBdd() ? partition.asBdd() : partition.asAdd().notZero();
         partitionAsBdd = partitionAsBdd.renameVariables(model.getColumnVariables(), model.getRowVariables());
-        auto representatives = InternalRepresentativeComputer<DdType>(partitionAsBdd, model.getRowVariables()).getRepresentatives();
+        auto representatives = computeRepresentatives(partitionAsBdd, model.getRowVariables());
 
         if (useRepresentativesForThisExtraction) {
-            storm::dd::Bdd<DdType> partitionAsBddOverPrimedBlockVariables = partitionAsBdd.renameVariables(blockVariableSet, blockPrimeVariableSet);
-            storm::dd::Bdd<DdType> tmp =
+            storm::dd::Bdd partitionAsBddOverPrimedBlockVariables = partitionAsBdd.renameVariables(blockVariableSet, blockPrimeVariableSet);
+            storm::dd::Bdd tmp =
                 (representatives && partitionAsBddOverPrimedBlockVariables).renameVariablesConcretize(model.getRowVariables(), blockVariableSet);
             partitionAsBdd = (tmp && partitionAsBddOverPrimedBlockVariables).existsAbstract(blockPrimeVariableSet);
         }
 
-        storm::dd::Bdd<DdType> reachableStates =
+        storm::dd::Bdd reachableStates =
             partitionAsBdd.existsAbstract(model.getRowVariables()).renameVariablesAbstract(blockVariableSet, model.getRowVariables());
-        storm::dd::Bdd<DdType> initialStates = (model.getInitialStates() && partitionAsBdd)
-                                                   .existsAbstract(model.getRowVariables())
-                                                   .renameVariablesAbstract(blockVariableSet, model.getRowVariables());
+        storm::dd::Bdd initialStates = (model.getInitialStates() && partitionAsBdd)
+                                           .existsAbstract(model.getRowVariables())
+                                           .renameVariablesAbstract(blockVariableSet, model.getRowVariables());
 
-        std::map<std::string, storm::dd::Bdd<DdType>> preservedLabelBdds;
+        std::map<std::string, storm::dd::Bdd> preservedLabelBdds;
         for (auto const& label : preservationInformation.getLabels()) {
             preservedLabelBdds.emplace(label, (model.getStates(label) && partitionAsBdd)
                                                   .existsAbstract(model.getRowVariables())
@@ -1327,8 +1335,8 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingOrigi
         std::set<storm::expressions::Variable> blockPrimeAndColumnVariables;
         std::set_union(blockPrimeVariableSet.begin(), blockPrimeVariableSet.end(), model.getColumnVariables().begin(), model.getColumnVariables().end(),
                        std::inserter(blockPrimeAndColumnVariables, blockPrimeAndColumnVariables.end()));
-        storm::dd::Add<DdType, ValueType> partitionAsAdd = partitionAsBdd.template toAdd<ValueType>();
-        storm::dd::Add<DdType, ValueType> quotientTransitionMatrix =
+        storm::dd::Add<ValueType> partitionAsAdd = partitionAsBdd.template toAdd<ValueType>();
+        storm::dd::Add<ValueType> quotientTransitionMatrix =
             model.getTransitionMatrix()
                 .multiplyMatrix(partitionAsAdd.renameVariables(model.getRowVariables(), model.getColumnVariables()), model.getColumnVariables())
                 .renameVariablesAbstract(blockVariableSet, model.getColumnVariables());
@@ -1338,7 +1346,7 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingOrigi
         partitionAsAdd = partitionAsBdd.template toAdd<ValueType>();
 
         // Workaround for problem with CUDD. Matrix-Matrix multiplication yields other result than multiplication+sum-abstract...
-        if (DdType == storm::dd::DdType::CUDD) {
+        if (model.getDdType() == storm::dd::DdType::CUDD) {
             quotientTransitionMatrix = (quotientTransitionMatrix * partitionAsAdd)
                                            .sumAbstract(model.getRowVariables())
                                            .renameVariablesAbstract(blockVariableSet, model.getRowVariables());
@@ -1362,48 +1370,48 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingOrigi
 
         STORM_LOG_INFO("Quotient transition matrix extracted in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << "ms.");
 
-        storm::dd::Bdd<DdType> quotientTransitionMatrixBdd = quotientTransitionMatrix.notZero();
+        storm::dd::Bdd quotientTransitionMatrixBdd = quotientTransitionMatrix.notZero();
 
         std::set<storm::expressions::Variable> columnAndNondeterminismVariables = model.getColumnVariables();
         columnAndNondeterminismVariables.insert(model.getNondeterminismVariables().begin(), model.getNondeterminismVariables().end());
-        storm::dd::Bdd<DdType> deadlockStates = !quotientTransitionMatrixBdd.existsAbstract(columnAndNondeterminismVariables) && reachableStates;
+        storm::dd::Bdd deadlockStates = !quotientTransitionMatrixBdd.existsAbstract(columnAndNondeterminismVariables) && reachableStates;
 
         start = std::chrono::high_resolution_clock::now();
-        std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<DdType, ValueType>> quotientRewardModels;
+        std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> quotientRewardModels;
         for (auto const& rewardModelName : preservationInformation.getRewardModelNames()) {
             auto const& rewardModel = model.getRewardModel(rewardModelName);
 
-            boost::optional<storm::dd::Add<DdType, ValueType>> quotientStateRewards;
+            boost::optional<storm::dd::Add<ValueType>> quotientStateRewards;
             if (rewardModel.hasStateRewards()) {
                 quotientStateRewards = rewardModel.getStateRewardVector()
                                            .multiplyMatrix(partitionAsAdd, model.getRowVariables())
                                            .renameVariablesAbstract(blockVariableSet, model.getRowVariables());
             }
 
-            boost::optional<storm::dd::Add<DdType, ValueType>> quotientStateActionRewards;
+            boost::optional<storm::dd::Add<ValueType>> quotientStateActionRewards;
             if (rewardModel.hasStateActionRewards()) {
                 quotientStateActionRewards = rewardModel.getStateActionRewardVector()
                                                  .multiplyMatrix(partitionAsAdd, model.getRowVariables())
                                                  .renameVariablesAbstract(blockVariableSet, model.getRowVariables());
             }
 
-            quotientRewardModels.emplace(rewardModelName, storm::models::symbolic::StandardRewardModel<DdType, ValueType>(
-                                                              quotientStateRewards, quotientStateActionRewards, boost::none));
+            quotientRewardModels.emplace(
+                rewardModelName, storm::models::symbolic::StandardRewardModel<ValueType>(quotientStateRewards, quotientStateActionRewards, boost::none));
         }
         end = std::chrono::high_resolution_clock::now();
         STORM_LOG_INFO("Reward models extracted in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count() << "ms.");
 
-        std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> result;
+        std::shared_ptr<storm::models::symbolic::Model<ValueType>> result;
         if (modelType == storm::models::ModelType::Dtmc) {
-            result = std::shared_ptr<storm::models::symbolic::Dtmc<DdType, ValueType>>(new storm::models::symbolic::Dtmc<DdType, ValueType>(
+            result = std::shared_ptr<storm::models::symbolic::Dtmc<ValueType>>(new storm::models::symbolic::Dtmc<ValueType>(
                 model.getManager().asSharedPointer(), reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, model.getRowVariables(),
                 model.getColumnVariables(), model.getRowColumnMetaVariablePairs(), preservedLabelBdds, quotientRewardModels));
         } else if (modelType == storm::models::ModelType::Ctmc) {
-            result = std::shared_ptr<storm::models::symbolic::Ctmc<DdType, ValueType>>(new storm::models::symbolic::Ctmc<DdType, ValueType>(
+            result = std::shared_ptr<storm::models::symbolic::Ctmc<ValueType>>(new storm::models::symbolic::Ctmc<ValueType>(
                 model.getManager().asSharedPointer(), reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, model.getRowVariables(),
                 model.getColumnVariables(), model.getRowColumnMetaVariablePairs(), preservedLabelBdds, quotientRewardModels));
         } else if (modelType == storm::models::ModelType::Mdp) {
-            result = std::shared_ptr<storm::models::symbolic::Mdp<DdType, ValueType>>(new storm::models::symbolic::Mdp<DdType, ValueType>(
+            result = std::shared_ptr<storm::models::symbolic::Mdp<ValueType>>(new storm::models::symbolic::Mdp<ValueType>(
                 model.getManager().asSharedPointer(), reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, model.getRowVariables(),
                 model.getColumnVariables(), model.getRowColumnMetaVariablePairs(), model.getNondeterminismVariables(), preservedLabelBdds,
                 quotientRewardModels));
@@ -1412,16 +1420,14 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingOrigi
             // For Markov automata, bisimilar Markovian states are required to have the same exit rate, so the
             // quotient's exit rate for each block is simply the representative's (already known) exit rate --
             // obtained via the same representative-based projection as for the reward vectors above.
-            auto const& ma = *model.template as<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>();
+            auto const& ma = *model.template as<storm::models::symbolic::MarkovAutomaton<ValueType>>();
             auto quotientExitRateVector = ma.getExitRateVector()
                                               .multiplyMatrix(partitionAsAdd, model.getRowVariables())
                                               .renameVariablesAbstract(blockVariableSet, model.getRowVariables());
-            result =
-                std::shared_ptr<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>(new storm::models::symbolic::MarkovAutomaton<DdType, ValueType>(
-                    model.getManager().asSharedPointer(),
-                    model.template as<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>()->getMarkovianMarker(), reachableStates, initialStates,
-                    deadlockStates, quotientTransitionMatrix, model.getRowVariables(), model.getColumnVariables(), model.getRowColumnMetaVariablePairs(),
-                    model.getNondeterminismVariables(), preservedLabelBdds, quotientRewardModels, quotientExitRateVector));
+            result = std::shared_ptr<storm::models::symbolic::MarkovAutomaton<ValueType>>(new storm::models::symbolic::MarkovAutomaton<ValueType>(
+                model.getManager().asSharedPointer(), model.template as<storm::models::symbolic::MarkovAutomaton<ValueType>>()->getMarkovianMarker(),
+                reachableStates, initialStates, deadlockStates, quotientTransitionMatrix, model.getRowVariables(), model.getColumnVariables(),
+                model.getRowColumnMetaVariablePairs(), model.getNondeterminismVariables(), preservedLabelBdds, quotientRewardModels, quotientExitRateVector));
         }
 
         return result->template toValueType<ExportValueType>();
@@ -1430,12 +1436,11 @@ QuotientExtractor<DdType, ValueType, ExportValueType>::extractQuotientUsingOrigi
     }
 }
 
-template class QuotientExtractor<storm::dd::DdType::CUDD, double>;
+template class QuotientExtractor<double>;
+template class QuotientExtractor<storm::RationalNumber>;
+template class QuotientExtractor<storm::RationalFunction>;
 
-template class QuotientExtractor<storm::dd::DdType::Sylvan, double>;
-template class QuotientExtractor<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class QuotientExtractor<storm::dd::DdType::Sylvan, storm::RationalNumber, double>;
-template class QuotientExtractor<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class QuotientExtractor<storm::RationalNumber, double>;
 
 }  // namespace bisimulation
 }  // namespace dd

@@ -3,7 +3,6 @@
 #include <iosfwd>
 #include <memory>
 
-#include "storm/dd/DdType.h"
 #include "storm/logic/ComparisonType.h"
 
 namespace storm {
@@ -27,16 +26,15 @@ class ExplicitCertificateCheckResult;
 template<typename ValueType>
 class LexicographicCheckResult;
 
-template<storm::dd::DdType Type>
 class SymbolicQualitativeCheckResult;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class SymbolicQuantitativeCheckResult;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class HybridQuantitativeCheckResult;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class SymbolicParetoCurveCheckResult;
 
 // The base class of all check results.
@@ -111,29 +109,27 @@ class CheckResult {
     template<typename ValueType>
     LexicographicCheckResult<ValueType> const& asLexicographicCheckResult() const;
 
-    template<storm::dd::DdType Type>
-    SymbolicQualitativeCheckResult<Type>& asSymbolicQualitativeCheckResult();
+    SymbolicQualitativeCheckResult& asSymbolicQualitativeCheckResult();
 
-    template<storm::dd::DdType Type>
-    SymbolicQualitativeCheckResult<Type> const& asSymbolicQualitativeCheckResult() const;
+    SymbolicQualitativeCheckResult const& asSymbolicQualitativeCheckResult() const;
 
-    template<storm::dd::DdType Type, typename ValueType>
-    SymbolicQuantitativeCheckResult<Type, ValueType>& asSymbolicQuantitativeCheckResult();
+    template<typename ValueType>
+    SymbolicQuantitativeCheckResult<ValueType>& asSymbolicQuantitativeCheckResult();
 
-    template<storm::dd::DdType Type, typename ValueType>
-    SymbolicQuantitativeCheckResult<Type, ValueType> const& asSymbolicQuantitativeCheckResult() const;
+    template<typename ValueType>
+    SymbolicQuantitativeCheckResult<ValueType> const& asSymbolicQuantitativeCheckResult() const;
 
-    template<storm::dd::DdType Type, typename ValueType>
-    HybridQuantitativeCheckResult<Type, ValueType>& asHybridQuantitativeCheckResult();
+    template<typename ValueType>
+    HybridQuantitativeCheckResult<ValueType>& asHybridQuantitativeCheckResult();
 
-    template<storm::dd::DdType Type, typename ValueType>
-    HybridQuantitativeCheckResult<Type, ValueType> const& asHybridQuantitativeCheckResult() const;
+    template<typename ValueType>
+    HybridQuantitativeCheckResult<ValueType> const& asHybridQuantitativeCheckResult() const;
 
-    template<storm::dd::DdType Type, typename ValueType>
-    SymbolicParetoCurveCheckResult<Type, ValueType>& asSymbolicParetoCurveCheckResult();
+    template<typename ValueType>
+    SymbolicParetoCurveCheckResult<ValueType>& asSymbolicParetoCurveCheckResult();
 
-    template<storm::dd::DdType Type, typename ValueType>
-    SymbolicParetoCurveCheckResult<Type, ValueType> const& asSymbolicParetoCurveCheckResult() const;
+    template<typename ValueType>
+    SymbolicParetoCurveCheckResult<ValueType> const& asSymbolicParetoCurveCheckResult() const;
 
     virtual bool hasScheduler() const;
 

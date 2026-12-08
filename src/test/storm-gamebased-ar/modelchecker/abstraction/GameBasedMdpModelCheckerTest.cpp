@@ -24,7 +24,7 @@ class Cudd {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::CUDD;
+    static const storm::dd::DdType ddType = storm::dd::DdType::CUDD;
     typedef double ValueType;
 };
 
@@ -36,7 +36,7 @@ class Sylvan {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::Sylvan;
+    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;
     typedef double ValueType;
 };
 
@@ -48,14 +48,14 @@ class SylvanExact {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::Sylvan;
+    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;
     typedef storm::RationalNumber ValueType;
 };
 
 template<typename TestType>
 class GameBasedMdpModelCheckerTest : public ::testing::Test {
    public:
-    static const storm::dd::DdType DdType = TestType::DdType;
+    static const storm::dd::DdType ddType = TestType::ddType;
     typedef typename TestType::ValueType ValueType;
 
    protected:
@@ -70,22 +70,25 @@ typedef ::testing::Types<Cudd, Sylvan, SylvanExact> TestingTypes;
 TYPED_TEST_SUITE(GameBasedMdpModelCheckerTest, TestingTypes, );
 
 TYPED_TEST(GameBasedMdpModelCheckerTest, Dice) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     typedef typename TestFixture::ValueType ValueType;
     std::string programFile = STORM_TEST_RESOURCES_DIR "/mdp/two_dice.nm";
 
     storm::prism::Program program = storm::api::parseProgram(programFile);
 
     // Build the die model
-    typename storm::builder::DdPrismModelBuilder<DdType>::Options options;
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = storm::builder::DdPrismModelBuilder<DdType>().build(storm::Environment(), program, options);
+    typename storm::builder::DdPrismModelBuilder<double>::Options options;
+    std::shared_ptr<storm::models::symbolic::Model<double>> model =
+        storm::builder::DdPrismModelBuilder<double>().build(storm::Environment(), ddType, program, options);
 
     ASSERT_EQ(model->getNumberOfStates(), 169ull);
     ASSERT_EQ(model->getNumberOfTransitions(), 436ull);
 
-    std::shared_ptr<storm::models::symbolic::Mdp<DdType>> mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    std::shared_ptr<storm::models::symbolic::Mdp<double>> mdp = model->template as<storm::models::symbolic::Mdp<double>>();
+    storm::gbar::abstraction::AbstractionOptions abstractionOptions;
+    abstractionOptions.ddType = ddType;
     auto mdpModelchecker =
-        std::make_shared<storm::gbar::modelchecker::GameBasedMdpModelChecker<DdType, storm::models::symbolic::Mdp<DdType, ValueType>>>(program);
+        std::make_shared<storm::gbar::modelchecker::GameBasedMdpModelChecker<storm::models::symbolic::Mdp<ValueType>>>(program, abstractionOptions);
 
     // A parser that we use for conveniently constructing the formulas.
     storm::parser::FormulaParser formulaParser;

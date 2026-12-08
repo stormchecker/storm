@@ -3,14 +3,11 @@
 #include <boost/optional.hpp>
 #include <set>
 
-#include "storm/dd/DdType.h"
-
 namespace storm {
 namespace dd {
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class Add;
 
-template<storm::dd::DdType Type>
 class Bdd;
 }  // namespace dd
 
@@ -21,7 +18,7 @@ class Variable;
 namespace models {
 namespace symbolic {
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class StandardRewardModel {
    public:
     /*!
@@ -31,9 +28,9 @@ class StandardRewardModel {
      * @param stateActionRewardVector The vector of state-action rewards.
      * @param transitionRewardMatrix The matrix of transition rewards.
      */
-    explicit StandardRewardModel(boost::optional<storm::dd::Add<Type, ValueType>> const& stateRewardVector,
-                                 boost::optional<storm::dd::Add<Type, ValueType>> const& stateActionRewardVector,
-                                 boost::optional<storm::dd::Add<Type, ValueType>> const& transitionRewardMatrix);
+    explicit StandardRewardModel(boost::optional<storm::dd::Add<ValueType>> const& stateRewardVector,
+                                 boost::optional<storm::dd::Add<ValueType>> const& stateActionRewardVector,
+                                 boost::optional<storm::dd::Add<ValueType>> const& transitionRewardMatrix);
 
     /*!
      * Retrieves whether the reward model is empty.
@@ -62,7 +59,7 @@ class StandardRewardModel {
      *
      * @return The state reward vector.
      */
-    storm::dd::Add<Type, ValueType> const& getStateRewardVector() const;
+    storm::dd::Add<ValueType> const& getStateRewardVector() const;
 
     /*!
      * Retrieves the state rewards of the reward model. Note that it is illegal to call this function if the
@@ -70,14 +67,14 @@ class StandardRewardModel {
      *
      * @return The state reward vector.
      */
-    storm::dd::Add<Type, ValueType>& getStateRewardVector();
+    storm::dd::Add<ValueType>& getStateRewardVector();
 
     /*!
      * Retrieves an optional value that contains the state reward vector if there is one.
      *
      * @return The state reward vector if there is one.
      */
-    boost::optional<storm::dd::Add<Type, ValueType>> const& getOptionalStateRewardVector() const;
+    boost::optional<storm::dd::Add<ValueType>> const& getOptionalStateRewardVector() const;
 
     /*!
      * Retrieves whether the reward model has state-action rewards.
@@ -92,7 +89,7 @@ class StandardRewardModel {
      *
      * @return The state-action reward vector.
      */
-    storm::dd::Add<Type, ValueType> const& getStateActionRewardVector() const;
+    storm::dd::Add<ValueType> const& getStateActionRewardVector() const;
 
     /*!
      * Retrieves the state-action rewards of the reward model. Note that it is illegal to call this function
@@ -100,14 +97,14 @@ class StandardRewardModel {
      *
      * @return The state-action reward vector.
      */
-    storm::dd::Add<Type, ValueType>& getStateActionRewardVector();
+    storm::dd::Add<ValueType>& getStateActionRewardVector();
 
     /*!
      * Retrieves an optional value that contains the state-action reward vector if there is one.
      *
      * @return The state-action reward vector if there is one.
      */
-    boost::optional<storm::dd::Add<Type, ValueType>> const& getOptionalStateActionRewardVector() const;
+    boost::optional<storm::dd::Add<ValueType>> const& getOptionalStateActionRewardVector() const;
 
     /*!
      * Retrieves whether the reward model has transition rewards.
@@ -122,7 +119,7 @@ class StandardRewardModel {
      *
      * @return The transition reward matrix.
      */
-    storm::dd::Add<Type, ValueType> const& getTransitionRewardMatrix() const;
+    storm::dd::Add<ValueType> const& getTransitionRewardMatrix() const;
 
     /*!
      * Retrieves the transition rewards of the reward model. Note that it is illegal to call this function
@@ -130,14 +127,14 @@ class StandardRewardModel {
      *
      * @return The transition reward matrix.
      */
-    storm::dd::Add<Type, ValueType>& getTransitionRewardMatrix();
+    storm::dd::Add<ValueType>& getTransitionRewardMatrix();
 
     /*!
      * Retrieves an optional value that contains the transition reward matrix if there is one.
      *
      * @return The transition reward matrix if there is one.
      */
-    boost::optional<storm::dd::Add<Type, ValueType>> const& getOptionalTransitionRewardMatrix() const;
+    boost::optional<storm::dd::Add<ValueType>> const& getOptionalTransitionRewardMatrix() const;
 
     /*!
      * Creates a vector representing the complete reward vector based on the state-, state-action- and
@@ -147,8 +144,8 @@ class StandardRewardModel {
      * @param columnVariables The column variables of the model.
      * @return The full state-action reward vector.
      */
-    storm::dd::Add<Type, ValueType> getTotalRewardVector(storm::dd::Add<Type, ValueType> const& transitionMatrix,
-                                                         std::set<storm::expressions::Variable> const& columnVariables) const;
+    storm::dd::Add<ValueType> getTotalRewardVector(storm::dd::Add<ValueType> const& transitionMatrix,
+                                                   std::set<storm::expressions::Variable> const& columnVariables) const;
 
     /*!
      * Creates a vector representing the complete reward vector based on the state-, state-action- and
@@ -160,9 +157,8 @@ class StandardRewardModel {
      * @param columnVariables The column variables of the model.
      * @return The full state-action reward vector.
      */
-    storm::dd::Add<Type, ValueType> getTotalRewardVector(storm::dd::Add<Type, ValueType> const& filterAdd,
-                                                         storm::dd::Add<Type, ValueType> const& transitionMatrix,
-                                                         std::set<storm::expressions::Variable> const& columnVariables) const;
+    storm::dd::Add<ValueType> getTotalRewardVector(storm::dd::Add<ValueType> const& filterAdd, storm::dd::Add<ValueType> const& transitionMatrix,
+                                                   std::set<storm::expressions::Variable> const& columnVariables) const;
 
     /*!
      * Creates a vector representing the complete reward vector based on the state-, state-action- and
@@ -175,10 +171,9 @@ class StandardRewardModel {
      * @param columnVariables The column variables of the model.
      * @return The full state-action reward vector.
      */
-    storm::dd::Add<Type, ValueType> getTotalRewardVector(storm::dd::Add<Type, ValueType> const& stateFilterAdd,
-                                                         storm::dd::Add<Type, ValueType> const& choiceFilterAdd,
-                                                         storm::dd::Add<Type, ValueType> const& transitionMatrix,
-                                                         std::set<storm::expressions::Variable> const& columnVariables) const;
+    storm::dd::Add<ValueType> getTotalRewardVector(storm::dd::Add<ValueType> const& stateFilterAdd, storm::dd::Add<ValueType> const& choiceFilterAdd,
+                                                   storm::dd::Add<ValueType> const& transitionMatrix,
+                                                   std::set<storm::expressions::Variable> const& columnVariables) const;
 
     /*!
      * Creates a vector representing the complete reward vector based on the state-, state-action- and
@@ -191,16 +186,16 @@ class StandardRewardModel {
      * weights. Otherwise, only the state-action rewards are scaled.
      * @return The full state-action reward vector.
      */
-    storm::dd::Add<Type, ValueType> getTotalRewardVector(storm::dd::Add<Type, ValueType> const& transitionMatrix,
-                                                         std::set<storm::expressions::Variable> const& columnVariables,
-                                                         storm::dd::Add<Type, ValueType> const& weights, bool scaleTransAndActions) const;
+    storm::dd::Add<ValueType> getTotalRewardVector(storm::dd::Add<ValueType> const& transitionMatrix,
+                                                   std::set<storm::expressions::Variable> const& columnVariables, storm::dd::Add<ValueType> const& weights,
+                                                   bool scaleTransAndActions) const;
 
     /*!
      * Multiplies all components of the reward model with the given DD.
      *
      * @param filter The filter with which to multiply
      */
-    StandardRewardModel<Type, ValueType>& operator*=(storm::dd::Add<Type, ValueType> const& filter);
+    StandardRewardModel<ValueType>& operator*=(storm::dd::Add<ValueType> const& filter);
 
     /*!
      * Divides the state reward vector of the reward model by the given divisor.
@@ -208,7 +203,7 @@ class StandardRewardModel {
      * @param divisor The vector to divide by.
      * @return The resulting reward model.
      */
-    StandardRewardModel<Type, ValueType> divideStateRewardVector(storm::dd::Add<Type, ValueType> const& divisor) const;
+    StandardRewardModel<ValueType> divideStateRewardVector(storm::dd::Add<ValueType> const& divisor) const;
 
     /*!
      * Reduces the transition-based rewards to state-action rewards by taking the average of each row. If
@@ -218,21 +213,21 @@ class StandardRewardModel {
      *
      * @param transitionMatrix The transition matrix that is used to weight the rewards in the reward matrix.
      */
-    void reduceToStateBasedRewards(storm::dd::Add<Type, ValueType> const& transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+    void reduceToStateBasedRewards(storm::dd::Add<ValueType> const& transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
                                    std::set<storm::expressions::Variable> const& columnVariables, bool reduceToStateRewards);
 
     template<typename NewValueType>
-    StandardRewardModel<Type, NewValueType> toValueType() const;
+    StandardRewardModel<NewValueType> toValueType() const;
 
    private:
     // The state reward vector.
-    boost::optional<storm::dd::Add<Type, ValueType>> optionalStateRewardVector;
+    boost::optional<storm::dd::Add<ValueType>> optionalStateRewardVector;
 
     // A vector of state-action-based rewards.
-    boost::optional<storm::dd::Add<Type, ValueType>> optionalStateActionRewardVector;
+    boost::optional<storm::dd::Add<ValueType>> optionalStateActionRewardVector;
 
     // A matrix of transition rewards.
-    boost::optional<storm::dd::Add<Type, ValueType>> optionalTransitionRewardMatrix;
+    boost::optional<storm::dd::Add<ValueType>> optionalTransitionRewardMatrix;
 };
 
 }  // namespace symbolic

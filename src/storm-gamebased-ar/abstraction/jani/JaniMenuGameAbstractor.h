@@ -1,7 +1,5 @@
 #pragma once
 
-#include "storm/dd/DdType.h"
-
 #include "storm-gamebased-ar/abstraction/AbstractionInformation.h"
 #include "storm-gamebased-ar/abstraction/MenuGame.h"
 #include "storm-gamebased-ar/abstraction/MenuGameAbstractor.h"
@@ -24,7 +22,7 @@ class Environment;
 
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class StochasticTwoPlayerGame;
 }
 }  // namespace models
@@ -39,8 +37,8 @@ namespace storm::gbar {
 namespace abstraction {
 namespace jani {
 
-template<storm::dd::DdType DdType, typename ValueType>
-class JaniMenuGameAbstractor : public MenuGameAbstractor<DdType, ValueType> {
+template<typename ValueType>
+class JaniMenuGameAbstractor : public MenuGameAbstractor<ValueType> {
    public:
     /*!
      * Constructs an abstractor for the given model.
@@ -58,21 +56,21 @@ class JaniMenuGameAbstractor : public MenuGameAbstractor<DdType, ValueType> {
     JaniMenuGameAbstractor(JaniMenuGameAbstractor&&) = default;
     JaniMenuGameAbstractor& operator=(JaniMenuGameAbstractor&&) = default;
 
-    storm::dd::DdManager<DdType> const& getDdManager() const override;
+    storm::dd::DdManager const& getDdManager() const override;
 
     /*!
      * Uses the current set of predicates to derive the abstract menu game in the form of an ADD.
      *
      * @return The abstract stochastic two player game.
      */
-    MenuGame<DdType, ValueType> abstract() override;
+    MenuGame<ValueType> abstract() override;
 
     /*!
      * Retrieves information about the abstraction.
      *
      * @return The abstraction information object.
      */
-    AbstractionInformation<DdType> const& getAbstractionInformation() const override;
+    AbstractionInformation const& getAbstractionInformation() const override;
 
     /*!
      * Retrieves the guard predicate of the given player 1 choice.
@@ -108,7 +106,7 @@ class JaniMenuGameAbstractor : public MenuGameAbstractor<DdType, ValueType> {
      */
     storm::expressions::Expression getInitialExpression() const override;
 
-    storm::dd::Bdd<DdType> getStates(storm::expressions::Expression const& expression) override;
+    storm::dd::Bdd getStates(storm::expressions::Expression const& expression) override;
 
     /*!
      * Performs the given refinement command.
@@ -124,7 +122,7 @@ class JaniMenuGameAbstractor : public MenuGameAbstractor<DdType, ValueType> {
      * @param highlightStates A BDD characterizing states that will be highlighted.
      * @param filter A filter that is applied to select which part of the game to export.
      */
-    virtual void exportToDot(std::string const& filename, storm::dd::Bdd<DdType> const& highlightStates, storm::dd::Bdd<DdType> const& filter) const override;
+    virtual void exportToDot(std::string const& filename, storm::dd::Bdd const& highlightStates, storm::dd::Bdd const& filter) const override;
 
     virtual uint64_t getNumberOfPredicates() const override;
 
@@ -133,7 +131,7 @@ class JaniMenuGameAbstractor : public MenuGameAbstractor<DdType, ValueType> {
     virtual void notifyGuardsArePredicates() override;
 
    protected:
-    using MenuGameAbstractor<DdType, ValueType>::exportToDot;
+    using MenuGameAbstractor<ValueType>::exportToDot;
 
    private:
     /*!
@@ -141,7 +139,7 @@ class JaniMenuGameAbstractor : public MenuGameAbstractor<DdType, ValueType> {
      *
      * @return The stochastic game.
      */
-    std::unique_ptr<MenuGame<DdType, ValueType>> buildGame();
+    std::unique_ptr<MenuGame<ValueType>> buildGame();
 
     // The concrete model this abstractor refers to.
     std::reference_wrapper<storm::jani::Model const> model;
@@ -150,28 +148,28 @@ class JaniMenuGameAbstractor : public MenuGameAbstractor<DdType, ValueType> {
     std::shared_ptr<storm::utility::solver::SmtSolverFactory> smtSolverFactory;
 
     // An object containing all information about the abstraction like predicates and the corresponding DDs.
-    AbstractionInformation<DdType> abstractionInformation;
+    AbstractionInformation abstractionInformation;
 
     // The abstract modules of the abstract program.
-    std::vector<AutomatonAbstractor<DdType, ValueType>> automata;
+    std::vector<AutomatonAbstractor<ValueType>> automata;
 
     // A state-set abstractor used to determine the initial states of the abstraction.
-    StateSetAbstractor<DdType, ValueType> initialStateAbstractor;
+    StateSetAbstractor<ValueType> initialStateAbstractor;
 
     // A flag indicating whether the valid blocks need to be computed and the game restricted to these.
     bool restrictToValidBlocks;
 
     // An object that is used to compute the valid blocks.
-    ValidBlockAbstractor<DdType> validBlockAbstractor;
+    ValidBlockAbstractor validBlockAbstractor;
 
     // A BDD characterizing the initial locations of the abstracted automata.
-    storm::dd::Bdd<DdType> initialLocationsBdd;
+    storm::dd::Bdd initialLocationsBdd;
 
     // An ADD characterizing the probabilities and source/target locations of edges and their updates.
-    storm::dd::Add<DdType, ValueType> edgeDecoratorAdd;
+    storm::dd::Add<ValueType> edgeDecoratorAdd;
 
     // The current game-based abstraction.
-    std::unique_ptr<MenuGame<DdType, ValueType>> currentGame;
+    std::unique_ptr<MenuGame<ValueType>> currentGame;
 
     // A flag storing whether a refinement was performed.
     bool refinementPerformed;

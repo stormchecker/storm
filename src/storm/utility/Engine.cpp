@@ -102,7 +102,6 @@ bool canHandle(storm::utility::Engine const& engine, storm::languages::SymbolicM
     typedef storm::languages::SymbolicModelDescription::ModelType ModelType;
     // The Dd library does not make much of a difference (in case of exact or parametric models we will switch to sylvan anyway).
     // Therefore, we always use sylvan here
-    storm::dd::DdType const ddType = storm::dd::DdType::Sylvan;
     switch (engine) {
         case Engine::Sparse:
         case Engine::DdSparse:
@@ -125,14 +124,14 @@ bool canHandle(storm::utility::Engine const& engine, storm::languages::SymbolicM
         case Engine::Hybrid:
             switch (modelType) {
                 case ModelType::DTMC:
-                    return storm::modelchecker::HybridDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<ddType, ValueType>>::canHandleStatic(checkTask);
+                    return storm::modelchecker::HybridDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<ValueType>>::canHandleStatic(checkTask);
                 case ModelType::MDP:
-                    return storm::modelchecker::HybridMdpPrctlModelChecker<storm::models::symbolic::Mdp<ddType, ValueType>>::canHandleStatic(checkTask);
+                    return storm::modelchecker::HybridMdpPrctlModelChecker<storm::models::symbolic::Mdp<ValueType>>::canHandleStatic(checkTask);
                 case ModelType::CTMC:
-                    return storm::modelchecker::HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<ddType, ValueType>>::canHandleStatic(checkTask);
+                    return storm::modelchecker::HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<ValueType>>::canHandleStatic(checkTask);
                 case ModelType::MA:
-                    return storm::modelchecker::HybridMarkovAutomatonCslModelChecker<
-                        storm::models::symbolic::MarkovAutomaton<ddType, ValueType>>::canHandleStatic(checkTask);
+                    return storm::modelchecker::HybridMarkovAutomatonCslModelChecker<storm::models::symbolic::MarkovAutomaton<ValueType>>::canHandleStatic(
+                        checkTask);
                 case ModelType::POMDP:
                 case ModelType::SMG:
                     return false;
@@ -141,9 +140,9 @@ bool canHandle(storm::utility::Engine const& engine, storm::languages::SymbolicM
         case Engine::Dd:
             switch (modelType) {
                 case ModelType::DTMC:
-                    return storm::modelchecker::SymbolicDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<ddType, ValueType>>::canHandleStatic(checkTask);
+                    return storm::modelchecker::SymbolicDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<ValueType>>::canHandleStatic(checkTask);
                 case ModelType::MDP:
-                    return storm::modelchecker::SymbolicMdpPrctlModelChecker<storm::models::symbolic::Mdp<ddType, ValueType>>::canHandleStatic(checkTask);
+                    return storm::modelchecker::SymbolicMdpPrctlModelChecker<storm::models::symbolic::Mdp<ValueType>>::canHandleStatic(checkTask);
                 case ModelType::CTMC:
                 case ModelType::MA:
                 case ModelType::POMDP:
@@ -199,7 +198,6 @@ bool canHandle<storm::RationalFunction>(storm::utility::Engine const& engine, st
     typedef storm::languages::SymbolicModelDescription::ModelType ModelType;
     // The Dd library does not make much of a difference (in case of exact or parametric models we will switch to sylvan anyway).
     // Therefore, we always use sylvan here
-    storm::dd::DdType const ddType = storm::dd::DdType::Sylvan;
     switch (engine) {
         case Engine::Sparse:
         case Engine::DdSparse:
@@ -218,11 +216,9 @@ bool canHandle<storm::RationalFunction>(storm::utility::Engine const& engine, st
         case Engine::Hybrid:
             switch (modelType) {
                 case ModelType::DTMC:
-                    return storm::modelchecker::HybridDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<ddType, storm::RationalFunction>>::canHandleStatic(
-                        checkTask);
+                    return storm::modelchecker::HybridDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<storm::RationalFunction>>::canHandleStatic(checkTask);
                 case ModelType::CTMC:
-                    return storm::modelchecker::HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<ddType, storm::RationalFunction>>::canHandleStatic(
-                        checkTask);
+                    return storm::modelchecker::HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<storm::RationalFunction>>::canHandleStatic(checkTask);
                 case ModelType::MDP:
                 case ModelType::MA:
                 case ModelType::POMDP:
@@ -233,7 +229,7 @@ bool canHandle<storm::RationalFunction>(storm::utility::Engine const& engine, st
         case Engine::Dd:
             switch (modelType) {
                 case ModelType::DTMC:
-                    return storm::modelchecker::SymbolicDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<ddType, storm::RationalFunction>>::canHandleStatic(
+                    return storm::modelchecker::SymbolicDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<storm::RationalFunction>>::canHandleStatic(
                         checkTask);
                 case ModelType::MDP:
                 case ModelType::CTMC:

@@ -23,9 +23,10 @@ struct DdTypeList {
     /// The first registered backend (the fallback if nothing else is selected).
     static constexpr DdType first = values[0];
 
+    /// Calls f.template operator()<T>() for each registered backend T, e.g. forEach([&]<DdType T>() { ... }).
     template<typename F>
     static constexpr void forEach(F&& f) {
-        (f(std::integral_constant<DdType, Types>{}), ...);
+        (f.template operator()<Types>(), ...);
     }
 };
 
@@ -37,9 +38,9 @@ using RegisteredDdTypes = DdTypeList<DdType::CUDD, DdType::Sylvan>;
  */
 inline std::string_view ddLibraryName(DdType type) {
     std::string_view name = "unknown";
-    RegisteredDdTypes::forEach([&](auto tag) {
-        if (type == decltype(tag)::value) {
-            name = BackendTraits<decltype(tag)::value>::name;
+    RegisteredDdTypes::forEach([&]<DdType T>() {
+        if (type == T) {
+            name = BackendTraits<T>::name;
         }
     });
     return name;
@@ -50,7 +51,7 @@ namespace detail {
 template<typename F, DdType First, DdType... Rest>
 auto dispatchDdType(DdType type, F&& f, DdTypeList<First, Rest...>) {
     if (type == First) {
-        return f(std::integral_constant<DdType, First>{});
+        return f.template operator()<First>();
     }
     if constexpr (sizeof...(Rest) > 0) {
         return dispatchDdType(type, std::forward<F>(f), DdTypeList<Rest...>{});
@@ -63,7 +64,7 @@ template<typename ValueType, typename F, DdType First, DdType... Rest>
 auto dispatchDdTypeSupporting(DdType type, F&& f, DdTypeList<First, Rest...>) {
     if constexpr (BackendTraits<First>::template supportsValueType<ValueType>) {
         if (type == First) {
-            return f(std::integral_constant<DdType, First>{});
+            return f.template operator()<First>();
         }
     }
     if constexpr (sizeof...(Rest) > 0) {
@@ -77,8 +78,8 @@ auto dispatchDdTypeSupporting(DdType type, F&& f, DdTypeList<First, Rest...>) {
 }  // namespace detail
 
 /*!
- * Translates the runtime value `type` to the compile-time constant.
- * All alternatives of f must return the same type.
+ * Translates the runtime value `type` to the compile-time constant T and calls f.template operator()<T>(),
+ * e.g. dispatchDdType(type, [&]<DdType T>() { ... }). All alternatives of f must return the same type.
  * Replaces handwritten `switch (ddType) { case CUDD: ...; case Sylvan: ...; }` dispatch code.
  */
 template<typename F>
@@ -93,6 +94,20 @@ auto dispatchDdType(DdType type, F&& f) {
 template<typename ValueType, typename F>
 auto dispatchDdTypeSupporting(DdType type, F&& f) {
     return detail::dispatchDdTypeSupporting<ValueType>(type, std::forward<F>(f), RegisteredDdTypes{});
+}
+
+/*!
+ * Checks whether the given backend supports the ValueType.
+ */
+template<typename ValueType>
+bool ddTypeSupportsValueType(DdType type) {
+    bool result = false;
+    RegisteredDdTypes::forEach([&]<DdType T>() {
+        if (type == T && BackendTraits<T>::template supportsValueType<ValueType>) {
+            result = true;
+        }
+    });
+    return result;
 }
 
 }  // namespace dd

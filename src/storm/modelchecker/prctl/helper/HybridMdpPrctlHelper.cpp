@@ -146,21 +146,22 @@ void eliminateEndComponentsAndExtendedStatesUntilProbabilities(
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeUntilProbabilities(
-    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-    storm::dd::Add<DdType, ValueType> const& transitionMatrix, storm::dd::Bdd<DdType> const& phiStates, storm::dd::Bdd<DdType> const& psiStates,
-    bool qualitative) {
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridMdpPrctlHelper<ValueType>::computeUntilProbabilities(Environment const& env, OptimizationDirection dir,
+                                                                                        storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                                        storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                                        storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                                                                        bool qualitative) {
     // We need to identify the states which have to be taken out of the matrix, i.e. all states that have
     // probability 0 and 1 of satisfying the until-formula.
-    storm::dd::Bdd<DdType> transitionMatrixBdd = transitionMatrix.notZero();
-    std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>> statesWithProbability01;
+    storm::dd::Bdd transitionMatrixBdd = transitionMatrix.notZero();
+    std::pair<storm::dd::Bdd, storm::dd::Bdd> statesWithProbability01;
     if (dir == OptimizationDirection::Minimize) {
         statesWithProbability01 = storm::utility::graph::performProb01Min(model, transitionMatrixBdd, phiStates, psiStates);
     } else {
         statesWithProbability01 = storm::utility::graph::performProb01Max(model, transitionMatrixBdd, phiStates, psiStates);
     }
-    storm::dd::Bdd<DdType> maybeStates = !statesWithProbability01.first && !statesWithProbability01.second && model.getReachableStates();
+    storm::dd::Bdd maybeStates = !statesWithProbability01.first && !statesWithProbability01.second && model.getReachableStates();
 
     STORM_LOG_INFO("Preprocessing: " << statesWithProbability01.first.getNonZeroCount() << " states with probability 1, "
                                      << statesWithProbability01.second.getNonZeroCount() << " with probability 0 (" << maybeStates.getNonZeroCount()
@@ -169,7 +170,7 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeUnt
     // Check whether we need to compute exact probabilities for some states.
     if (qualitative) {
         // Set the values for all maybe-states to 0.5 to indicate that their probability values are neither 0 nor 1.
-        return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>(
+        return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>(
             model.getReachableStates(),
             statesWithProbability01.second.template toAdd<ValueType>() +
                 maybeStates.template toAdd<ValueType>() * model.getManager().getConstant(storm::utility::convertNumber<ValueType>(0.5))));
@@ -202,7 +203,7 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeUnt
                                 "Solver requirements " + clearedRequirements.getEnabledRequirementsAsString() + " not checked.");
             }
 
-            storm::dd::Bdd<DdType> extendedMaybeStates = maybeStates;
+            storm::dd::Bdd extendedMaybeStates = maybeStates;
             if (extendMaybeStates) {
                 // Extend the maybe states by all non-maybe states that can be reached from a maybe state within one step (they
                 // either are states with probability 0 or 1).
@@ -218,11 +219,11 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeUnt
             conversionWatch.stop();
 
             // Convert the maybe states BDD to an ADD.
-            storm::dd::Add<DdType, ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
+            storm::dd::Add<ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
 
             // Start by cutting away all rows that do not belong to maybe states. Note that this leaves columns targeting
             // non-maybe states in the matrix.
-            storm::dd::Add<DdType, ValueType> submatrix = transitionMatrix * maybeStatesAdd;
+            storm::dd::Add<ValueType> submatrix = transitionMatrix * maybeStatesAdd;
 
             // If the maybe states were extended, we generate the explicit representation slightly differently.
             std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> explicitRepresentation;
@@ -247,9 +248,9 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeUnt
             } else {
                 // Then compute the vector that contains the one-step probabilities to a state with probability 1 for all
                 // maybe states.
-                storm::dd::Add<DdType, ValueType> prob1StatesAsColumn = statesWithProbability01.second.template toAdd<ValueType>();
+                storm::dd::Add<ValueType> prob1StatesAsColumn = statesWithProbability01.second.template toAdd<ValueType>();
                 prob1StatesAsColumn = prob1StatesAsColumn.swapVariables(model.getRowColumnMetaVariablePairs());
-                storm::dd::Add<DdType, ValueType> subvector = submatrix * prob1StatesAsColumn;
+                storm::dd::Add<ValueType> subvector = submatrix * prob1StatesAsColumn;
                 subvector = subvector.sumAbstract(model.getColumnVariables());
 
                 // Finally cut away all columns targeting non-maybe states.
@@ -296,20 +297,20 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeUnt
             }
 
             // Return a hybrid check result that stores the numerical values explicitly.
-            return std::unique_ptr<CheckResult>(new storm::modelchecker::HybridQuantitativeCheckResult<DdType, ValueType>(
+            return std::unique_ptr<CheckResult>(new storm::modelchecker::HybridQuantitativeCheckResult<ValueType>(
                 model.getReachableStates(), model.getReachableStates() && !maybeStates, statesWithProbability01.second.template toAdd<ValueType>(), maybeStates,
                 odd, x));
         } else {
-            return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>(
+            return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>(
                 model.getReachableStates(), statesWithProbability01.second.template toAdd<ValueType>()));
         }
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeGloballyProbabilities(
-    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-    storm::dd::Add<DdType, ValueType> const& transitionMatrix, storm::dd::Bdd<DdType> const& psiStates, bool qualitative) {
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridMdpPrctlHelper<ValueType>::computeGloballyProbabilities(
+    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+    storm::dd::Add<ValueType> const& transitionMatrix, storm::dd::Bdd const& psiStates, bool qualitative) {
     std::unique_ptr<CheckResult> result =
         computeUntilProbabilities(env, dir == OptimizationDirection::Minimize ? OptimizationDirection::Maximize : OptimizationDirection::Minimize, model,
                                   transitionMatrix, model.getReachableStates(), !psiStates && model.getReachableStates(), qualitative);
@@ -317,27 +318,27 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeGlo
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeNextProbabilities(
-    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-    storm::dd::Add<DdType, ValueType> const& transitionMatrix, storm::dd::Bdd<DdType> const& nextStates) {
-    return SymbolicMdpPrctlHelper<DdType, ValueType>::computeNextProbabilities(env, dir, model, transitionMatrix, nextStates);
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridMdpPrctlHelper<ValueType>::computeNextProbabilities(Environment const& env, OptimizationDirection dir,
+                                                                                       storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                                       storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                                       storm::dd::Bdd const& nextStates) {
+    return SymbolicMdpPrctlHelper<ValueType>::computeNextProbabilities(env, dir, model, transitionMatrix, nextStates);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeBoundedUntilProbabilities(
-    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-    storm::dd::Add<DdType, ValueType> const& transitionMatrix, storm::dd::Bdd<DdType> const& phiStates, storm::dd::Bdd<DdType> const& psiStates,
-    uint_fast64_t stepBound) {
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridMdpPrctlHelper<ValueType>::computeBoundedUntilProbabilities(
+    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+    storm::dd::Add<ValueType> const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, uint_fast64_t stepBound) {
     // We need to identify the states which have to be taken out of the matrix, i.e. all states that have
     // probability 0 or 1 of satisfying the until-formula.
-    storm::dd::Bdd<DdType> statesWithProbabilityGreater0;
+    storm::dd::Bdd statesWithProbabilityGreater0;
     if (dir == OptimizationDirection::Minimize) {
         statesWithProbabilityGreater0 = storm::utility::graph::performProbGreater0A(model, transitionMatrix.notZero(), phiStates, psiStates);
     } else {
         statesWithProbabilityGreater0 = storm::utility::graph::performProbGreater0E(model, transitionMatrix.notZero(), phiStates, psiStates);
     }
-    storm::dd::Bdd<DdType> maybeStates = statesWithProbabilityGreater0 && !psiStates && model.getReachableStates();
+    storm::dd::Bdd maybeStates = statesWithProbabilityGreater0 && !psiStates && model.getReachableStates();
 
     STORM_LOG_INFO("Preprocessing: " << statesWithProbabilityGreater0.getNonZeroCount() << " states with probability greater 0.");
 
@@ -351,16 +352,16 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeBou
         conversionWatch.stop();
 
         // Create the matrix and the vector for the equation system.
-        storm::dd::Add<DdType, ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
+        storm::dd::Add<ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
 
         // Start by cutting away all rows that do not belong to maybe states. Note that this leaves columns targeting
         // non-maybe states in the matrix.
-        storm::dd::Add<DdType, ValueType> submatrix = transitionMatrix * maybeStatesAdd;
+        storm::dd::Add<ValueType> submatrix = transitionMatrix * maybeStatesAdd;
 
         // Then compute the vector that contains the one-step probabilities to a state with probability 1 for all
         // maybe states.
-        storm::dd::Add<DdType, ValueType> prob1StatesAsColumn = psiStates.template toAdd<ValueType>().swapVariables(model.getRowColumnMetaVariablePairs());
-        storm::dd::Add<DdType, ValueType> subvector = (submatrix * prob1StatesAsColumn).sumAbstract(model.getColumnVariables());
+        storm::dd::Add<ValueType> prob1StatesAsColumn = psiStates.template toAdd<ValueType>().swapVariables(model.getRowColumnMetaVariablePairs());
+        storm::dd::Add<ValueType> subvector = (submatrix * prob1StatesAsColumn).sumAbstract(model.getColumnVariables());
 
         // Finally cut away all columns targeting non-maybe states.
         submatrix *= maybeStatesAdd.swapVariables(model.getRowColumnMetaVariablePairs());
@@ -379,18 +380,18 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeBou
         multiplier->repeatedMultiplyAndReduce(env, dir, x, &explicitRepresentation.second, stepBound);
 
         // Return a hybrid check result that stores the numerical values explicitly.
-        return std::unique_ptr<CheckResult>(new storm::modelchecker::HybridQuantitativeCheckResult<DdType, ValueType>(
+        return std::unique_ptr<CheckResult>(new storm::modelchecker::HybridQuantitativeCheckResult<ValueType>(
             model.getReachableStates(), model.getReachableStates() && !maybeStates, psiStates.template toAdd<ValueType>(), maybeStates, odd, x));
     } else {
         return std::unique_ptr<CheckResult>(
-            new storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>(model.getReachableStates(), psiStates.template toAdd<ValueType>()));
+            new storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>(model.getReachableStates(), psiStates.template toAdd<ValueType>()));
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeInstantaneousRewards(
-    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-    storm::dd::Add<DdType, ValueType> const& transitionMatrix, RewardModelType const& rewardModel, uint_fast64_t stepBound) {
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridMdpPrctlHelper<ValueType>::computeInstantaneousRewards(
+    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+    storm::dd::Add<ValueType> const& transitionMatrix, RewardModelType const& rewardModel, uint_fast64_t stepBound) {
     // Only compute the result if the model has at least one reward this->getModel().
     STORM_LOG_THROW(rewardModel.hasStateRewards(), storm::exceptions::InvalidPropertyException,
                     "Computing instantaneous rewards for a reward model that does not define any state-rewards. The result is trivially 0.");
@@ -413,19 +414,20 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeIns
     multiplier->repeatedMultiplyAndReduce(env, dir, x, nullptr, stepBound);
 
     // Return a hybrid check result that stores the numerical values explicitly.
-    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<DdType, ValueType>(
+    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<ValueType>(
         model.getReachableStates(), model.getManager().getBddZero(), model.getManager().template getAddZero<ValueType>(), model.getReachableStates(), odd, x));
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeCumulativeRewards(
-    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-    storm::dd::Add<DdType, ValueType> const& transitionMatrix, RewardModelType const& rewardModel, uint_fast64_t stepBound) {
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridMdpPrctlHelper<ValueType>::computeCumulativeRewards(Environment const& env, OptimizationDirection dir,
+                                                                                       storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                                       storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                                       RewardModelType const& rewardModel, uint_fast64_t stepBound) {
     // Only compute the result if the model has at least one reward this->getModel().
     STORM_LOG_THROW(!rewardModel.empty(), storm::exceptions::InvalidPropertyException, "Missing reward model for formula. Skipping formula.");
 
     // Compute the reward vector to add in each step based on the available reward models.
-    storm::dd::Add<DdType, ValueType> totalRewardVector = rewardModel.getTotalRewardVector(transitionMatrix, model.getColumnVariables());
+    storm::dd::Add<ValueType> totalRewardVector = rewardModel.getTotalRewardVector(transitionMatrix, model.getColumnVariables());
 
     // Create the solution vector.
     std::vector<ValueType> x(model.getNumberOfStates(), storm::utility::zero<ValueType>());
@@ -446,7 +448,7 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeCum
     multiplier->repeatedMultiplyAndReduce(env, dir, x, &explicitRepresentation.second, stepBound);
 
     // Return a hybrid check result that stores the numerical values explicitly.
-    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<DdType, ValueType>(
+    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<ValueType>(
         model.getReachableStates(), model.getManager().getBddZero(), model.getManager().template getAddZero<ValueType>(), model.getReachableStates(), odd, x));
 }
 
@@ -586,17 +588,18 @@ void setUpperRewardBounds(storm::solver::MinMaxLinearEquationSolver<ValueType>& 
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeReachabilityRewards(
-    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-    storm::dd::Add<DdType, ValueType> const& transitionMatrix, RewardModelType const& rewardModel, storm::dd::Bdd<DdType> const& targetStates,
-    bool qualitative) {
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridMdpPrctlHelper<ValueType>::computeReachabilityRewards(Environment const& env, OptimizationDirection dir,
+                                                                                         storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                                         storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                                         RewardModelType const& rewardModel, storm::dd::Bdd const& targetStates,
+                                                                                         bool qualitative) {
     // Only compute the result if there is at least one reward model.
     STORM_LOG_THROW(!rewardModel.empty(), storm::exceptions::InvalidPropertyException, "Missing reward model for formula. Skipping formula.");
 
     // Determine which states have a reward of infinity by definition.
-    storm::dd::Bdd<DdType> infinityStates;
-    storm::dd::Bdd<DdType> transitionMatrixBdd = transitionMatrix.notZero();
+    storm::dd::Bdd infinityStates;
+    storm::dd::Bdd transitionMatrixBdd = transitionMatrix.notZero();
     if (dir == OptimizationDirection::Minimize) {
         infinityStates = storm::utility::graph::performProb1E(
             model, transitionMatrixBdd, model.getReachableStates(), targetStates,
@@ -607,8 +610,8 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeRea
             storm::utility::graph::performProbGreater0A(model, transitionMatrixBdd, model.getReachableStates(), targetStates));
     }
     infinityStates = !infinityStates && model.getReachableStates();
-    storm::dd::Bdd<DdType> maybeStatesWithTargetStates = !infinityStates && model.getReachableStates();
-    storm::dd::Bdd<DdType> maybeStates = !targetStates && maybeStatesWithTargetStates;
+    storm::dd::Bdd maybeStatesWithTargetStates = !infinityStates && model.getReachableStates();
+    storm::dd::Bdd maybeStates = !targetStates && maybeStatesWithTargetStates;
 
     STORM_LOG_INFO("Preprocessing: " << infinityStates.getNonZeroCount() << " states with reward infinity, " << targetStates.getNonZeroCount()
                                      << " target states (" << maybeStates.getNonZeroCount() << " states remaining).");
@@ -617,7 +620,7 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeRea
     if (qualitative) {
         // Set the values for all maybe-states to 1 to indicate that their reward values
         // are neither 0 nor infinity.
-        return std::unique_ptr<CheckResult>(new SymbolicQuantitativeCheckResult<DdType, ValueType>(
+        return std::unique_ptr<CheckResult>(new SymbolicQuantitativeCheckResult<ValueType>(
             model.getReachableStates(),
             infinityStates.ite(model.getManager().getConstant(storm::utility::infinity<ValueType>()), model.getManager().template getAddZero<ValueType>()) +
                 maybeStates.template toAdd<ValueType>() * model.getManager().getConstant(storm::utility::one<ValueType>())));
@@ -657,7 +660,7 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeRea
             }
 
             // Compute the set of maybe states that we are required to keep in the translation to explicit.
-            storm::dd::Bdd<DdType> requiredMaybeStates = extendMaybeStates ? maybeStatesWithTargetStates : maybeStates;
+            storm::dd::Bdd requiredMaybeStates = extendMaybeStates ? maybeStatesWithTargetStates : maybeStates;
 
             storm::utility::Stopwatch conversionWatch;
 
@@ -667,21 +670,20 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeRea
             conversionWatch.stop();
 
             // Create the matrix and the vector for the equation system.
-            storm::dd::Add<DdType, ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
+            storm::dd::Add<ValueType> maybeStatesAdd = maybeStates.template toAdd<ValueType>();
 
             // Start by getting rid of
             // (a) transitions from non-maybe states, and
             // (b) the choices in the transition matrix that lead to a state that is neither a maybe state
             // nor a target state ('infinity choices').
-            storm::dd::Add<DdType, ValueType> choiceFilterAdd =
+            storm::dd::Add<ValueType> choiceFilterAdd =
                 maybeStatesAdd * (transitionMatrixBdd && maybeStatesWithTargetStates.renameVariables(model.getRowVariables(), model.getColumnVariables()))
                                      .existsAbstract(model.getColumnVariables())
                                      .template toAdd<ValueType>();
-            storm::dd::Add<DdType, ValueType> submatrix = transitionMatrix * choiceFilterAdd;
+            storm::dd::Add<ValueType> submatrix = transitionMatrix * choiceFilterAdd;
 
             // Then compute the reward vector to use in the computation.
-            storm::dd::Add<DdType, ValueType> subvector =
-                rewardModel.getTotalRewardVector(maybeStatesAdd, choiceFilterAdd, submatrix, model.getColumnVariables());
+            storm::dd::Add<ValueType> subvector = rewardModel.getTotalRewardVector(maybeStatesAdd, choiceFilterAdd, submatrix, model.getColumnVariables());
 
             conversionWatch.start();
             std::vector<uint_fast64_t> rowGroupSizes = (submatrix.notZero().existsAbstract(model.getColumnVariables()) || subvector.notZero())
@@ -774,30 +776,29 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeRea
             }
 
             // Return a hybrid check result that stores the numerical values explicitly.
-            return std::unique_ptr<CheckResult>(new storm::modelchecker::HybridQuantitativeCheckResult<DdType, ValueType>(
+            return std::unique_ptr<CheckResult>(new storm::modelchecker::HybridQuantitativeCheckResult<ValueType>(
                 model.getReachableStates(), model.getReachableStates() && !maybeStates,
                 infinityStates.ite(model.getManager().getConstant(storm::utility::infinity<ValueType>()), model.getManager().template getAddZero<ValueType>()),
                 maybeStates, odd, x));
         } else {
-            return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQuantitativeCheckResult<DdType, ValueType>(
+            return std::unique_ptr<CheckResult>(new storm::modelchecker::SymbolicQuantitativeCheckResult<ValueType>(
                 model.getReachableStates(), infinityStates.ite(model.getManager().getConstant(storm::utility::infinity<ValueType>()),
                                                                model.getManager().template getAddZero<ValueType>())));
         }
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeReachabilityTimes(
-    Environment const& env, OptimizationDirection dir, storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model,
-    storm::dd::Add<DdType, ValueType> const& transitionMatrix, storm::dd::Bdd<DdType> const& targetStates, bool qualitative) {
+template<typename ValueType>
+std::unique_ptr<CheckResult> HybridMdpPrctlHelper<ValueType>::computeReachabilityTimes(Environment const& env, OptimizationDirection dir,
+                                                                                       storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                                       storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                                       storm::dd::Bdd const& targetStates, bool qualitative) {
     RewardModelType rewardModel(model.getManager().getConstant(storm::utility::one<ValueType>()), boost::none, boost::none);
     return computeReachabilityRewards(env, dir, model, transitionMatrix, rewardModel, targetStates, qualitative);
 }
 
-template class HybridMdpPrctlHelper<storm::dd::DdType::CUDD, double>;
-template class HybridMdpPrctlHelper<storm::dd::DdType::Sylvan, double>;
-
-template class HybridMdpPrctlHelper<storm::dd::DdType::Sylvan, storm::RationalNumber>;
+template class HybridMdpPrctlHelper<double>;
+template class HybridMdpPrctlHelper<storm::RationalNumber>;
 
 }  // namespace helper
 }  // namespace modelchecker

@@ -1,16 +1,16 @@
-#include "storm/dd/Dd.h"
+#include "storm/dd/impl/Dd.h"
 
 #include <algorithm>
 
-#include "storm/dd/DdManager.h"
+#include "storm/dd/impl/DdManagerImpl.h"
 #include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/utility/macros.h"
 
 namespace storm {
 namespace dd {
 template<DdType LibraryType>
-Dd<LibraryType>::Dd(DdManager<LibraryType> const& ddManager, std::set<storm::expressions::Variable> const& containedMetaVariables)
-    : ddManager(const_cast<DdManager<LibraryType>*>(&ddManager)), containedMetaVariables(containedMetaVariables) {
+Dd<LibraryType>::Dd(DdManagerImpl<LibraryType> const& ddManager, std::set<storm::expressions::Variable> const& containedMetaVariables)
+    : ddManager(const_cast<DdManagerImpl<LibraryType>*>(&ddManager)), containedMetaVariables(containedMetaVariables) {
     // Intentionally left empty.
 }
 
@@ -35,7 +35,7 @@ std::set<storm::expressions::Variable>& Dd<LibraryType>::getContainedMetaVariabl
 }
 
 template<DdType LibraryType>
-DdManager<LibraryType>& Dd<LibraryType>::getDdManager() const {
+DdManagerImpl<LibraryType>& Dd<LibraryType>::getDdManager() const {
     return *this->ddManager;
 }
 

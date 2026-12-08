@@ -2,12 +2,10 @@
 
 #include "storm/modelchecker/AbstractModelChecker.h"
 
-#include "storm/dd/DdType.h"
-
 namespace storm {
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class Model;
 }
 }  // namespace models
@@ -18,7 +16,6 @@ template<typename ModelType>
 class SymbolicPropositionalModelChecker : public AbstractModelChecker<ModelType> {
    public:
     typedef typename ModelType::ValueType ValueType;
-    static const storm::dd::DdType DdType = ModelType::DdType;
 
     explicit SymbolicPropositionalModelChecker(ModelType const& model);
 

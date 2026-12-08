@@ -13,14 +13,14 @@
 namespace storm {
 namespace adapters {
 
-template<storm::dd::DdType Type, typename ValueType = double>
+template<typename ValueType = double>
 class AddExpressionAdapter : public storm::expressions::ExpressionVisitor {
    public:
-    AddExpressionAdapter(std::shared_ptr<storm::dd::DdManager<Type>> ddManager,
+    AddExpressionAdapter(std::shared_ptr<storm::dd::DdManager> ddManager,
                          std::shared_ptr<std::map<storm::expressions::Variable, storm::expressions::Variable>> const& variableMapping);
 
-    storm::dd::Add<Type, ValueType> translateExpression(storm::expressions::Expression const& expression);
-    storm::dd::Bdd<Type> translateBooleanExpression(storm::expressions::Expression const& expression);
+    storm::dd::Add<ValueType> translateExpression(storm::expressions::Expression const& expression);
+    storm::dd::Bdd translateBooleanExpression(storm::expressions::Expression const& expression);
 
     void setValue(storm::expressions::Variable const& variable, ValueType const& value);
 
@@ -37,7 +37,7 @@ class AddExpressionAdapter : public storm::expressions::ExpressionVisitor {
 
    private:
     // The manager responsible for the DDs built by this adapter.
-    std::shared_ptr<storm::dd::DdManager<Type>> ddManager;
+    std::shared_ptr<storm::dd::DdManager> ddManager;
 
     // This member maps the variables used in the expressions to the variables used by the DD manager.
     std::shared_ptr<std::map<storm::expressions::Variable, storm::expressions::Variable>> variableMapping;

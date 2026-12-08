@@ -86,8 +86,8 @@ bool refersToPassedTransientVariable(storm::jani::Model const& model, std::strin
 }
 }  // namespace
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::jani::ModelFeatures DdJaniModelBuilder<Type, ValueType>::getSupportedJaniFeatures() {
+template<typename ValueType>
+storm::jani::ModelFeatures DdJaniModelBuilder<ValueType>::getSupportedJaniFeatures() {
     storm::jani::ModelFeatures features;
     features.add(storm::jani::ModelFeature::DerivedOperators);
     features.add(storm::jani::ModelFeature::StateExitRewards);
@@ -97,8 +97,8 @@ storm::jani::ModelFeatures DdJaniModelBuilder<Type, ValueType>::getSupportedJani
     return features;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool DdJaniModelBuilder<Type, ValueType>::canHandle(storm::jani::Model const& model, storm::OptionalRef<std::vector<storm::jani::Property> const> properties) {
+template<typename ValueType>
+bool DdJaniModelBuilder<ValueType>::canHandle(storm::jani::Model const& model, storm::OptionalRef<std::vector<storm::jani::Property> const> properties) {
     // Check jani features
     auto features = model.getModelFeatures();
     features.remove(storm::jani::ModelFeature::Arrays);  // can be substituted
@@ -152,8 +152,8 @@ bool DdJaniModelBuilder<Type, ValueType>::canHandle(storm::jani::Model const& mo
     return true;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-DdJaniModelBuilder<Type, ValueType>::Options::Options(bool buildAllLabels, bool buildAllRewardModels, bool applyMaximumProgressAssumption)
+template<typename ValueType>
+DdJaniModelBuilder<ValueType>::Options::Options(bool buildAllLabels, bool buildAllRewardModels, bool applyMaximumProgressAssumption)
     : buildAllLabels(buildAllLabels),
       buildAllRewardModels(buildAllRewardModels),
       applyMaximumProgressAssumption(applyMaximumProgressAssumption),
@@ -162,15 +162,15 @@ DdJaniModelBuilder<Type, ValueType>::Options::Options(bool buildAllLabels, bool 
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-DdJaniModelBuilder<Type, ValueType>::Options::Options(storm::logic::Formula const& formula)
+template<typename ValueType>
+DdJaniModelBuilder<ValueType>::Options::Options(storm::logic::Formula const& formula)
     : buildAllRewardModels(false), rewardModelsToBuild(), constantDefinitions() {
     this->preserveFormula(formula);
     this->setTerminalStatesFromFormula(formula);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-DdJaniModelBuilder<Type, ValueType>::Options::Options(std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas)
+template<typename ValueType>
+DdJaniModelBuilder<ValueType>::Options::Options(std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas)
     : buildAllLabels(false), buildAllRewardModels(false), rewardModelsToBuild(), constantDefinitions() {
     if (!formulas.empty()) {
         for (auto const& formula : formulas) {
@@ -182,8 +182,8 @@ DdJaniModelBuilder<Type, ValueType>::Options::Options(std::vector<std::shared_pt
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void DdJaniModelBuilder<Type, ValueType>::Options::preserveFormula(storm::logic::Formula const& formula) {
+template<typename ValueType>
+void DdJaniModelBuilder<ValueType>::Options::preserveFormula(storm::logic::Formula const& formula) {
     // If we already had terminal states, we need to erase them.
     terminalStates.clear();
 
@@ -200,36 +200,36 @@ void DdJaniModelBuilder<Type, ValueType>::Options::preserveFormula(storm::logic:
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void DdJaniModelBuilder<Type, ValueType>::Options::setTerminalStatesFromFormula(storm::logic::Formula const& formula) {
+template<typename ValueType>
+void DdJaniModelBuilder<ValueType>::Options::setTerminalStatesFromFormula(storm::logic::Formula const& formula) {
     terminalStates = getTerminalStatesFromFormula(formula);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<std::string> const& DdJaniModelBuilder<Type, ValueType>::Options::getRewardModelNames() const {
+template<typename ValueType>
+std::set<std::string> const& DdJaniModelBuilder<ValueType>::Options::getRewardModelNames() const {
     return rewardModelsToBuild;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool DdJaniModelBuilder<Type, ValueType>::Options::isBuildAllRewardModelsSet() const {
+template<typename ValueType>
+bool DdJaniModelBuilder<ValueType>::Options::isBuildAllRewardModelsSet() const {
     return buildAllRewardModels;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool DdJaniModelBuilder<Type, ValueType>::Options::isBuildAllLabelsSet() const {
+template<typename ValueType>
+bool DdJaniModelBuilder<ValueType>::Options::isBuildAllLabelsSet() const {
     return buildAllLabels;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void DdJaniModelBuilder<Type, ValueType>::Options::addLabel(std::string const& labelName) {
+template<typename ValueType>
+void DdJaniModelBuilder<ValueType>::Options::addLabel(std::string const& labelName) {
     STORM_LOG_THROW(!buildAllLabels, storm::exceptions::InvalidStateException, "Cannot add label, because all labels are built anyway.");
     labelNames.insert(labelName);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class ParameterCreator {
    public:
-    void create(storm::jani::Model const& /*model*/, std::vector<std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>>> const& /*adapters*/) {
+    void create(storm::jani::Model const& /*model*/, std::vector<std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>>> const& /*adapters*/) {
         // Intentionally left empty: no support for parameters for this data type.
     }
 
@@ -240,15 +240,14 @@ class ParameterCreator {
    private:
 };
 
-template<storm::dd::DdType Type>
-class ParameterCreator<Type, storm::RationalFunction> {
+template<>
+class ParameterCreator<storm::RationalFunction> {
    public:
     ParameterCreator() : cache(std::make_shared<storm::RawPolynomialCache>()) {
         // Intentionally left empty.
     }
 
-    void create(storm::jani::Model const& model,
-                std::vector<std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, storm::RationalFunction>>> const& adapters) {
+    void create(storm::jani::Model const& model, std::vector<std::shared_ptr<storm::adapters::AddExpressionAdapter<storm::RationalFunction>>> const& adapters) {
         for (auto const& constant : model.getConstants()) {
             if (!constant.isDefined()) {
                 storm::RationalFunctionVariable carlVariable = storm::createRFVariable(constant.getExpressionVariable().getName());
@@ -288,22 +287,22 @@ class ParameterCreator<Type, storm::RationalFunction> {
     std::set<storm::RationalFunctionVariable> parameters;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 struct CompositionVariables {
-    CompositionVariables(std::shared_ptr<storm::dd::DdManager<Type>> const& manager)
+    CompositionVariables(std::shared_ptr<storm::dd::DdManager> const& manager)
         : manager(manager),
           variableToRowMetaVariableMap(std::make_shared<std::map<storm::expressions::Variable, storm::expressions::Variable>>()),
-          rowExpressionAdapter(std::make_shared<storm::adapters::AddExpressionAdapter<Type, ValueType>>(manager, variableToRowMetaVariableMap)),
+          rowExpressionAdapter(std::make_shared<storm::adapters::AddExpressionAdapter<ValueType>>(manager, variableToRowMetaVariableMap)),
           variableToColumnMetaVariableMap(std::make_shared<std::map<storm::expressions::Variable, storm::expressions::Variable>>()) {
         // Intentionally left empty.
     }
 
-    std::shared_ptr<storm::dd::DdManager<Type>> manager;
+    std::shared_ptr<storm::dd::DdManager> manager;
 
     // The meta variables for the row encoding.
     std::set<storm::expressions::Variable> rowMetaVariables;
     std::shared_ptr<std::map<storm::expressions::Variable, storm::expressions::Variable>> variableToRowMetaVariableMap;
-    std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter;
+    std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter;
 
     // The meta variables for the column encoding.
     std::set<storm::expressions::Variable> columnMetaVariables;
@@ -323,28 +322,28 @@ struct CompositionVariables {
 
     // The meta variable used to distinguish Markovian from probabilistic choices in Markov automata.
     storm::expressions::Variable probabilisticNondeterminismVariable;
-    storm::dd::Bdd<Type> probabilisticMarker;
+    storm::dd::Bdd probabilisticMarker;
 
     // The meta variables used to encode the actions and nondeterminism.
     std::set<storm::expressions::Variable> allNondeterminismVariables;
 
     // DDs representing the identity for each variable.
-    std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> variableToIdentityMap;
+    std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> variableToIdentityMap;
 
     // DDs representing the ranges of each variable.
-    std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> variableToRangeMap;
+    std::map<storm::expressions::Variable, storm::dd::Bdd> variableToRangeMap;
 
     // A set of all meta variables that correspond to global variables.
     std::set<storm::expressions::Variable> allGlobalVariables;
 
     // DDs representing the identity for each automaton.
-    std::map<std::string, storm::dd::Add<Type, ValueType>> automatonToIdentityMap;
+    std::map<std::string, storm::dd::Add<ValueType>> automatonToIdentityMap;
 
     // DDs representing the valid ranges of the variables of each automaton.
-    std::map<std::string, storm::dd::Add<Type, ValueType>> automatonToRangeMap;
+    std::map<std::string, storm::dd::Add<ValueType>> automatonToRangeMap;
 
     // A DD representing the valid ranges of the global variables.
-    storm::dd::Add<Type, ValueType> globalVariableRanges;
+    storm::dd::Add<ValueType> globalVariableRanges;
 
     // The parameters that appear in the model.
     std::set<storm::RationalFunctionVariable> parameters;
@@ -356,7 +355,7 @@ struct CompositionVariables {
     // For every assignment level, the expression adapter and the substitution (of transient variables by their initial
     // values) used to translate the expressions assigned at that level.
     struct LevelTranslation {
-        std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> adapter;
+        std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> adapter;
         std::map<storm::expressions::Variable, storm::expressions::Expression> substitution;
         std::set<storm::expressions::Variable> substitutedVariables;
     };
@@ -365,7 +364,7 @@ struct CompositionVariables {
     /*!
      * Translates an expression that is assigned at the given level.
      */
-    storm::dd::Add<Type, ValueType> translateAssignedExpression(storm::expressions::Expression const& expression, int64_t level) const {
+    storm::dd::Add<ValueType> translateAssignedExpression(storm::expressions::Expression const& expression, int64_t level) const {
         auto const& translation = levelTranslations.at(level);
         if (translation.substitutedVariables.empty() || !expression.containsVariable(translation.substitutedVariables)) {
             return translation.adapter->translateExpression(expression);
@@ -375,7 +374,7 @@ struct CompositionVariables {
 };
 
 // A class responsible for creating the necessary variables for a subsequent composition of automata.
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class CompositionVariableCreator : public storm::jani::CompositionVisitor {
    public:
     CompositionVariableCreator(storm::jani::Model const& model, storm::jani::CompositionInformation const& actionInformation,
@@ -384,7 +383,7 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
         // Intentionally left empty.
     }
 
-    CompositionVariables<Type, ValueType> create(std::shared_ptr<storm::dd::DdManager<Type>> const& manager) {
+    CompositionVariables<ValueType> create(std::shared_ptr<storm::dd::DdManager> const& manager) {
         // First, check whether every automaton appears exactly once in the system composition. Simultaneously,
         // we determine the set of non-silent actions used by the composition.
         automata.clear();
@@ -427,8 +426,8 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
     }
 
    private:
-    CompositionVariables<Type, ValueType> createVariables(std::shared_ptr<storm::dd::DdManager<Type>> const& manager) {
-        CompositionVariables<Type, ValueType> result(manager);
+    CompositionVariables<ValueType> createVariables(std::shared_ptr<storm::dd::DdManager> const& manager) {
+        CompositionVariables<ValueType> result(manager);
 
         // The meta variables of passed transient variables are created first, i.e., at the top of the variable order.
         // Before they are summed out, the factors of all readers depend on them; with these variables at the bottom,
@@ -492,7 +491,7 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
         }
 
         // Create global variables.
-        storm::dd::Bdd<Type> globalVariableRanges = result.manager->getBddOne();
+        storm::dd::Bdd globalVariableRanges = result.manager->getBddOne();
         for (auto const& variable : this->model.getGlobalVariables()) {
             // Only create the variable if it's non-transient.
             if (variable.isTransient()) {
@@ -506,13 +505,13 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
 
         // Create the variables for the individual automata.
         for (auto const& automaton : this->model.getAutomata()) {
-            storm::dd::Bdd<Type> identity = result.manager->getBddOne();
-            storm::dd::Bdd<Type> range = result.manager->getBddOne();
+            storm::dd::Bdd identity = result.manager->getBddOne();
+            storm::dd::Bdd range = result.manager->getBddOne();
 
             // Add the identity and ranges of the location variables to the ones of the automaton.
             std::pair<storm::expressions::Variable, storm::expressions::Variable> const& locationVariables =
                 result.automatonToLocationDdVariableMap[automaton.getName()];
-            storm::dd::Bdd<Type> variableIdentity = result.manager->getIdentity(locationVariables.first, locationVariables.second);
+            storm::dd::Bdd variableIdentity = result.manager->getIdentity(locationVariables.first, locationVariables.second);
             identity &= variableIdentity;
             range &= result.manager->getRange(locationVariables.first);
 
@@ -534,13 +533,13 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
 
         createLevelTranslations(result);
 
-        std::vector<std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>>> adapters = {result.rowExpressionAdapter};
+        std::vector<std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>>> adapters = {result.rowExpressionAdapter};
         for (auto const& levelTranslation : result.levelTranslations) {
             if (levelTranslation.second.adapter != result.rowExpressionAdapter) {
                 adapters.push_back(levelTranslation.second.adapter);
             }
         }
-        ParameterCreator<Type, ValueType> parameterCreator;
+        ParameterCreator<ValueType> parameterCreator;
         parameterCreator.create(model, adapters);
         if (std::is_same<ValueType, storm::RationalFunction>::value) {
             result.parameters = parameterCreator.getParameters();
@@ -549,7 +548,7 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
         return result;
     }
 
-    void createLevelTranslations(CompositionVariables<Type, ValueType>& result) {
+    void createLevelTranslations(CompositionVariables<ValueType>& result) {
         // Variables written at a level below the one of the assignment are read in their successor version. Transient
         // variables that are not written at a lower level are replaced by their initial value.
         for (auto const& level : assignmentLevels.levels) {
@@ -562,10 +561,10 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
                     (*mapping)[variable] = result.variableToColumnMetaVariableMap->at(variable);
                 }
             }
-            typename CompositionVariables<Type, ValueType>::LevelTranslation translation;
+            typename CompositionVariables<ValueType>::LevelTranslation translation;
             translation.adapter = mapping == result.variableToRowMetaVariableMap
                                       ? result.rowExpressionAdapter
-                                      : std::make_shared<storm::adapters::AddExpressionAdapter<Type, ValueType>>(result.manager, mapping);
+                                      : std::make_shared<storm::adapters::AddExpressionAdapter<ValueType>>(result.manager, mapping);
             for (auto const& [variable, initialValue] : assignmentLevels.transientInitialValues) {
                 if (!mapping->contains(variable)) {
                     translation.substitution.emplace(variable, initialValue);
@@ -576,7 +575,7 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
         }
     }
 
-    void createVariable(storm::jani::Variable const& variable, CompositionVariables<Type, ValueType>& result) {
+    void createVariable(storm::jani::Variable const& variable, CompositionVariables<ValueType>& result) {
         auto variablePair = createMetaVariables(variable, result);
 
         result.rowMetaVariables.insert(variablePair.first);
@@ -585,7 +584,7 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
         result.columnMetaVariables.insert(variablePair.second);
         result.variableToColumnMetaVariableMap->emplace(variable.getExpressionVariable(), variablePair.second);
 
-        storm::dd::Bdd<Type> variableIdentity = result.manager->getIdentity(variablePair.first, variablePair.second);
+        storm::dd::Bdd variableIdentity = result.manager->getIdentity(variablePair.first, variablePair.second);
         result.variableToIdentityMap.emplace(variable.getExpressionVariable(), variableIdentity.template toAdd<ValueType>());
 
         result.variableToRangeMap.emplace(variablePair.first, result.manager->getRange(variablePair.first));
@@ -601,7 +600,7 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
      * Its row meta variable is not used, but creating a pair keeps the DD variables of row and column meta variables
      * interleaved.
      */
-    void createPassedTransientVariable(storm::jani::Variable const& variable, CompositionVariables<Type, ValueType>& result) {
+    void createPassedTransientVariable(storm::jani::Variable const& variable, CompositionVariables<ValueType>& result) {
         auto variablePair = createMetaVariables(variable, result);
         auto const& initialValue = assignmentLevels.transientInitialValues.at(variable.getExpressionVariable());
         int_fast64_t initialEncoding = initialValue.hasBooleanType() ? (initialValue.evaluateAsBool() ? 1 : 0) : initialValue.evaluateAsInt();
@@ -615,7 +614,7 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
     }
 
     std::pair<storm::expressions::Variable, storm::expressions::Variable> createMetaVariables(storm::jani::Variable const& variable,
-                                                                                              CompositionVariables<Type, ValueType>& result) {
+                                                                                              CompositionVariables<ValueType>& result) {
         auto const& type = variable.getType();
         std::pair<storm::expressions::Variable, storm::expressions::Variable> variablePair;
         if (type.isBasicType() && type.asBasicType().isBooleanType()) {
@@ -641,12 +640,12 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
     SymbolicAssignmentLevels const& assignmentLevels;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 struct ComposerResult {
-    ComposerResult(storm::dd::Add<Type, ValueType> const& transitions,
-                   std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& transientLocationAssignments,
-                   std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& transientEdgeAssignments,
-                   storm::dd::Bdd<Type> const& illegalFragment, uint64_t numberOfNondeterminismVariables = 0)
+    ComposerResult(storm::dd::Add<ValueType> const& transitions,
+                   std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& transientLocationAssignments,
+                   std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& transientEdgeAssignments, storm::dd::Bdd const& illegalFragment,
+                   uint64_t numberOfNondeterminismVariables = 0)
         : transitions(transitions),
           transientLocationAssignments(transientLocationAssignments),
           transientEdgeAssignments(transientEdgeAssignments),
@@ -655,52 +654,52 @@ struct ComposerResult {
         // Intentionally left empty.
     }
 
-    storm::dd::Add<Type, ValueType> transitions;
-    std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientLocationAssignments;
-    std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
-    storm::dd::Bdd<Type> illegalFragment;
+    storm::dd::Add<ValueType> transitions;
+    std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientLocationAssignments;
+    std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
+    storm::dd::Bdd illegalFragment;
     uint64_t numberOfNondeterminismVariables;
 };
 
 // A class that is responsible for performing the actual composition. This
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class SystemComposer : public storm::jani::CompositionVisitor {
    public:
-    SystemComposer(storm::jani::Model const& model, CompositionVariables<Type, ValueType> const& variables,
+    SystemComposer(storm::jani::Model const& model, CompositionVariables<ValueType> const& variables,
                    std::vector<storm::expressions::Variable> const& transientVariables)
         : model(model), variables(variables), transientVariables(transientVariables) {
         // Intentionally left empty.
     }
 
-    virtual ComposerResult<Type, ValueType> compose() = 0;
+    virtual ComposerResult<ValueType> compose() = 0;
 
    protected:
     // The model that is referred to by the composition.
     storm::jani::Model const& model;
 
     // The variable to use when building an automaton.
-    CompositionVariables<Type, ValueType> const& variables;
+    CompositionVariables<ValueType> const& variables;
 
     // The transient variables to consider during system composition.
     std::vector<storm::expressions::Variable> transientVariables;
 };
 
 // This structure represents an edge destination.
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 struct EdgeDestinationDd {
-    EdgeDestinationDd(storm::dd::Add<Type, ValueType> const& transitions, std::set<storm::expressions::Variable> const& writtenGlobalVariables = {})
+    EdgeDestinationDd(storm::dd::Add<ValueType> const& transitions, std::set<storm::expressions::Variable> const& writtenGlobalVariables = {})
         : transitions(transitions), writtenGlobalVariables(writtenGlobalVariables) {
         // Intentionally left empty.
     }
 
-    storm::dd::Add<Type, ValueType> transitions;
+    storm::dd::Add<ValueType> transitions;
     std::set<storm::expressions::Variable> writtenGlobalVariables;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
-EdgeDestinationDd<Type, ValueType> buildEdgeDestinationDd(storm::jani::Automaton const& automaton, storm::jani::EdgeDestination const& destination,
-                                                          storm::dd::Bdd<Type> const& guard, CompositionVariables<Type, ValueType> const& variables) {
-    storm::dd::Add<Type, ValueType> transitions = variables.rowExpressionAdapter->translateExpression(destination.getProbability());
+template<typename ValueType>
+EdgeDestinationDd<ValueType> buildEdgeDestinationDd(storm::jani::Automaton const& automaton, storm::jani::EdgeDestination const& destination,
+                                                    storm::dd::Bdd const& guard, CompositionVariables<ValueType> const& variables) {
+    storm::dd::Add<ValueType> transitions = variables.rowExpressionAdapter->translateExpression(destination.getProbability());
 
     STORM_LOG_TRACE("Translating edge destination.");
 
@@ -719,13 +718,13 @@ EdgeDestinationDd<Type, ValueType> buildEdgeDestinationDd(storm::jani::Automaton
 
         // Translate the written variable.
         auto const& primedMetaVariable = primedMetaVariableIt->second;
-        storm::dd::Add<Type, ValueType> writtenVariable = variables.manager->template getIdentity<ValueType>(primedMetaVariable);
+        storm::dd::Add<ValueType> writtenVariable = variables.manager->template getIdentity<ValueType>(primedMetaVariable);
 
         // Translate the expression that is being assigned.
-        storm::dd::Add<Type, ValueType> assignedExpression = variables.translateAssignedExpression(assignment.getAssignedExpression(), assignment.getLevel());
+        storm::dd::Add<ValueType> assignedExpression = variables.translateAssignedExpression(assignment.getAssignedExpression(), assignment.getLevel());
 
         // Combine the assigned expression with the guard.
-        storm::dd::Add<Type, ValueType> result = assignedExpression * guard.template toAdd<ValueType>();
+        storm::dd::Add<ValueType> result = assignedExpression * guard.template toAdd<ValueType>();
 
         // Combine the variable and the assigned expression.
         result = result.equals(writtenVariable).template toAdd<ValueType>();
@@ -770,13 +769,13 @@ EdgeDestinationDd<Type, ValueType> buildEdgeDestinationDd(storm::jani::Automaton
     transitions *= variables.manager->getEncoding(variables.automatonToLocationDdVariableMap.at(automaton.getName()).second, destination.getLocationIndex())
                        .template toAdd<ValueType>();
 
-    return EdgeDestinationDd<Type, ValueType>(transitions, assignedGlobalVariables);
+    return EdgeDestinationDd<ValueType>(transitions, assignedGlobalVariables);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> encodeAction(boost::optional<uint64_t> const& actionIndex, boost::optional<bool> const& markovian,
-                                             CompositionVariables<Type, ValueType> const& variables) {
-    storm::dd::Add<Type, ValueType> encoding = variables.manager->template getAddOne<ValueType>();
+template<typename ValueType>
+storm::dd::Add<ValueType> encodeAction(boost::optional<uint64_t> const& actionIndex, boost::optional<bool> const& markovian,
+                                       CompositionVariables<ValueType> const& variables) {
+    storm::dd::Add<ValueType> encoding = variables.manager->template getAddOne<ValueType>();
 
     for (auto it = variables.actionVariablesMap.rbegin(), ite = variables.actionVariablesMap.rend(); it != ite; ++it) {
         if (actionIndex && it->first == actionIndex.get()) {
@@ -797,10 +796,10 @@ storm::dd::Add<Type, ValueType> encodeAction(boost::optional<uint64_t> const& ac
     return encoding;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> encodeIndex(uint64_t index, uint64_t localNondeterminismVariableOffset, uint64_t numberOfLocalNondeterminismVariables,
-                                            CompositionVariables<Type, ValueType> const& variables) {
-    storm::dd::Add<Type, ValueType> result = variables.manager->template getAddZero<ValueType>();
+template<typename ValueType>
+storm::dd::Add<ValueType> encodeIndex(uint64_t index, uint64_t localNondeterminismVariableOffset, uint64_t numberOfLocalNondeterminismVariables,
+                                      CompositionVariables<ValueType> const& variables) {
+    storm::dd::Add<ValueType> result = variables.manager->template getAddZero<ValueType>();
 
     std::map<storm::expressions::Variable, int_fast64_t> metaVariableNameToValueMap;
     for (uint_fast64_t i = 0; i < numberOfLocalNondeterminismVariables; ++i) {
@@ -815,13 +814,13 @@ storm::dd::Add<Type, ValueType> encodeIndex(uint64_t index, uint64_t localNondet
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
+template<typename ValueType>
+class CombinedEdgesSystemComposer : public SystemComposer<ValueType> {
    public:
     // This structure represents an edge.
     struct EdgeDd {
-        EdgeDd(bool isMarkovian, storm::dd::Bdd<Type> const& guard, storm::dd::Add<Type, ValueType> const& transitions,
-               std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& transientEdgeAssignments,
+        EdgeDd(bool isMarkovian, storm::dd::Bdd const& guard, storm::dd::Add<ValueType> const& transitions,
+               std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& transientEdgeAssignments,
                std::set<storm::expressions::Variable> const& writtenGlobalVariables)
             : isMarkovian(isMarkovian),
               guard(guard),
@@ -834,9 +833,9 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
         }
 
-        EdgeDd(bool isMarkovian, storm::dd::Bdd<Type> const& guard, storm::dd::Add<Type, ValueType> const& transitions,
-               std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& transientEdgeAssignments,
-               std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> const& variableToWritingFragment)
+        EdgeDd(bool isMarkovian, storm::dd::Bdd const& guard, storm::dd::Add<ValueType> const& transitions,
+               std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& transientEdgeAssignments,
+               std::map<storm::expressions::Variable, storm::dd::Bdd> const& variableToWritingFragment)
             : isMarkovian(isMarkovian),
               guard(guard),
               transitions(transitions),
@@ -849,26 +848,25 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         bool isMarkovian;
 
         // A DD that represents all states that have this edge enabled.
-        storm::dd::Bdd<Type> guard;
+        storm::dd::Bdd guard;
 
         // A DD that represents the transitions of this edge.
-        storm::dd::Add<Type, ValueType> transitions;
+        storm::dd::Add<ValueType> transitions;
 
         // A mapping from transient variables to the DDs representing their value assignments.
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
 
         // A mapping of variables to the variables to the fragment of transitions that is writing the corresponding variable.
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> variableToWritingFragment;
+        std::map<storm::expressions::Variable, storm::dd::Bdd> variableToWritingFragment;
     };
 
     // This structure represents an edge.
     struct ActionDd {
-        ActionDd(storm::dd::Bdd<Type> const& guard = storm::dd::Bdd<Type>(),
-                 storm::dd::Add<Type, ValueType> const& transitions = storm::dd::Add<Type, ValueType>(),
-                 std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& transientEdgeAssignments = {},
+        ActionDd(storm::dd::Bdd const& guard = storm::dd::Bdd(), storm::dd::Add<ValueType> const& transitions = storm::dd::Add<ValueType>(),
+                 std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& transientEdgeAssignments = {},
                  std::pair<uint64_t, uint64_t> localNondeterminismVariables = std::pair<uint64_t, uint64_t>(0, 0),
-                 std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> const& variableToWritingFragment = {},
-                 storm::dd::Bdd<Type> const& illegalFragment = storm::dd::Bdd<Type>())
+                 std::map<storm::expressions::Variable, storm::dd::Bdd> const& variableToWritingFragment = {},
+                 storm::dd::Bdd const& illegalFragment = storm::dd::Bdd())
             : guard(guard),
               transitions(transitions),
               transientEdgeAssignments(transientEdgeAssignments),
@@ -891,16 +889,16 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             return localNondeterminismVariables;
         }
 
-        ActionDd multiplyTransitions(storm::dd::Add<Type, ValueType> const& factor) const {
+        ActionDd multiplyTransitions(storm::dd::Add<ValueType> const& factor) const {
             return ActionDd(guard, transitions * factor, transientEdgeAssignments, localNondeterminismVariables, variableToWritingFragment, illegalFragment);
         }
 
         ActionDd add(ActionDd const& other) const {
-            storm::dd::Bdd<Type> newGuard = this->guard || other.guard;
-            storm::dd::Add<Type, ValueType> newTransitions = this->transitions + other.transitions;
+            storm::dd::Bdd newGuard = this->guard || other.guard;
+            storm::dd::Add<ValueType> newTransitions = this->transitions + other.transitions;
 
             // Join the transient edge assignments.
-            std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> newTransientEdgeAssignments(this->transientEdgeAssignments);
+            std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> newTransientEdgeAssignments(this->transientEdgeAssignments);
             for (auto const& entry : other.transientEdgeAssignments) {
                 auto it = newTransientEdgeAssignments.find(entry.first);
                 if (it == newTransientEdgeAssignments.end()) {
@@ -915,7 +913,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                                std::max(this->localNondeterminismVariables.second, other.localNondeterminismVariables.second));
 
             // Join variable-to-writing-fragment maps.
-            std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> newVariableToWritingFragment(this->variableToWritingFragment);
+            std::map<storm::expressions::Variable, storm::dd::Bdd> newVariableToWritingFragment(this->variableToWritingFragment);
             for (auto const& entry : other.variableToWritingFragment) {
                 auto it = newVariableToWritingFragment.find(entry.first);
                 if (it == newVariableToWritingFragment.end()) {
@@ -926,7 +924,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
 
             // Join illegal fragments.
-            storm::dd::Bdd<Type> newIllegalFragment = this->illegalFragment || other.illegalFragment;
+            storm::dd::Bdd newIllegalFragment = this->illegalFragment || other.illegalFragment;
 
             return ActionDd(newGuard, newTransitions, newTransientEdgeAssignments, newLocalNondeterminismVariables, newVariableToWritingFragment,
                             newIllegalFragment);
@@ -935,9 +933,9 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         /*!
          * Conjuncts the guard of the action with the provided condition, i.e., this action is only enabled if the provided condition is true.
          */
-        void conjunctGuardWith(storm::dd::Bdd<Type> const& condition) {
+        void conjunctGuardWith(storm::dd::Bdd const& condition) {
             guard &= condition;
-            storm::dd::Add<Type, ValueType> conditionAdd = condition.template toAdd<ValueType>();
+            storm::dd::Add<ValueType> conditionAdd = condition.template toAdd<ValueType>();
             transitions *= conditionAdd;
             for (auto& t : transientEdgeAssignments) {
                 t.second *= conditionAdd;
@@ -954,24 +952,24 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         }
 
         // A DD that represents all states that have this action enabled.
-        storm::dd::Bdd<Type> guard;
+        storm::dd::Bdd guard;
 
         // A DD that represents the transitions of this action.
-        storm::dd::Add<Type, ValueType> transitions;
+        storm::dd::Add<ValueType> transitions;
 
         // A mapping from transient variables to their assignments.
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
 
         // The local nondeterminism variables used by this action DD, given as the lowest
         std::pair<uint64_t, uint64_t> localNondeterminismVariables;
 
         // A mapping from global variables to a DD that characterizes choices (nondeterminism variables) in
         // states that write to this global variable.
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> variableToWritingFragment;
+        std::map<storm::expressions::Variable, storm::dd::Bdd> variableToWritingFragment;
 
         // A DD characterizing the fragment of the states satisfying the guard that are illegal because
         // there are synchronizing edges enabled that write to the same global variable.
-        storm::dd::Bdd<Type> illegalFragment;
+        storm::dd::Bdd illegalFragment;
 
         // A flag storing whether this action is input-enabled.
         bool inputEnabled;
@@ -1035,8 +1033,8 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
 
     // This structure represents a subcomponent of a composition.
     struct AutomatonDd {
-        AutomatonDd(storm::dd::Add<Type, ValueType> const& identity,
-                    std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& transientLocationAssignments = {})
+        AutomatonDd(storm::dd::Add<ValueType> const& identity,
+                    std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& transientLocationAssignments = {})
             : actions(),
               transientLocationAssignments(transientLocationAssignments),
               identity(identity),
@@ -1069,28 +1067,26 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         std::unordered_map<ActionIdentification, ActionDd, ActionIdentificationHash> actions;
 
         // A mapping from transient variables to their location-based transient assignment values.
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientLocationAssignments;
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientLocationAssignments;
 
         // The identity of the automaton's variables.
-        storm::dd::Add<Type, ValueType> identity;
+        storm::dd::Add<ValueType> identity;
 
         // The local nondeterminism variables used by this action DD, given as the lowest and highest variable index.
         std::pair<uint64_t, uint64_t> localNondeterminismVariables;
     };
 
     CombinedEdgesSystemComposer(storm::jani::Model const& model, storm::jani::CompositionInformation const& actionInformation,
-                                CompositionVariables<Type, ValueType> const& variables, std::vector<storm::expressions::Variable> const& transientVariables,
+                                CompositionVariables<ValueType> const& variables, std::vector<storm::expressions::Variable> const& transientVariables,
                                 bool applyMaximumProgress)
-        : SystemComposer<Type, ValueType>(model, variables, transientVariables),
-          actionInformation(actionInformation),
-          applyMaximumProgress(applyMaximumProgress) {
+        : SystemComposer<ValueType>(model, variables, transientVariables), actionInformation(actionInformation), applyMaximumProgress(applyMaximumProgress) {
         // Intentionally left empty.
     }
 
     storm::jani::CompositionInformation const& actionInformation;
     bool applyMaximumProgress;
 
-    ComposerResult<Type, ValueType> compose() override {
+    ComposerResult<ValueType> compose() override {
         STORM_LOG_THROW(this->model.hasStandardCompliantComposition(), storm::exceptions::WrongFormatException,
                         "Model builder only supports non-nested parallel compositions.");
         AutomatonDd globalAutomaton = boost::any_cast<AutomatonDd>(this->model.getSystemComposition().accept(*this, boost::any()));
@@ -1243,7 +1239,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         AutomatonDd result(this->variables.manager->template getAddOne<ValueType>());
 
         // Disjunction of all guards of non-markovian actions (only required for maximum progress assumption.
-        storm::dd::Bdd<Type> nonMarkovianActionGuards = this->variables.manager->getBddZero();
+        storm::dd::Bdd nonMarkovianActionGuards = this->variables.manager->getBddZero();
 
         // Build the results of the synchronization vectors.
         std::unordered_map<ActionIdentification, std::vector<ActionDd>, ActionIdentificationHash> actions;
@@ -1353,7 +1349,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                                                           storm::jani::SynchronizationVector const& synchronizationVector,
                                                           uint64_t synchronizationVectorIndex) {
         std::vector<std::pair<uint64_t, std::reference_wrapper<ActionDd const>>> actions;
-        storm::dd::Add<Type, ValueType> nonSynchronizingIdentity = this->variables.manager->template getAddOne<ValueType>();
+        storm::dd::Add<ValueType> nonSynchronizingIdentity = this->variables.manager->template getAddOne<ValueType>();
         for (uint64_t subautomatonIndex = 0; subautomatonIndex < subautomata.size(); ++subautomatonIndex) {
             auto const& subautomaton = subautomata[subautomatonIndex];
             if (synchronizationVector.getInput(subautomatonIndex) != storm::jani::SynchronizationVector::NO_ACTION_INPUT) {
@@ -1378,19 +1374,19 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
         }
 
-        boost::optional<storm::dd::Bdd<Type>> guardDisjunction;
+        boost::optional<storm::dd::Bdd> guardDisjunction;
         if (allActionsInputEnabled) {
             guardDisjunction = this->variables.manager->getBddZero();
         }
 
         // Otherwise, construct the synchronization.
-        storm::dd::Bdd<Type> illegalFragment = this->variables.manager->getBddZero();
+        storm::dd::Bdd illegalFragment = this->variables.manager->getBddZero();
 
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> globalVariableToWritingFragment;
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> globalVariableToWritingFragmentWithoutNondeterminism;
+        std::map<storm::expressions::Variable, storm::dd::Bdd> globalVariableToWritingFragment;
+        std::map<storm::expressions::Variable, storm::dd::Bdd> globalVariableToWritingFragmentWithoutNondeterminism;
 
-        storm::dd::Bdd<Type> inputEnabledGuard = this->variables.manager->getBddOne();
-        storm::dd::Add<Type, ValueType> transitions = this->variables.manager->template getAddOne<ValueType>();
+        storm::dd::Bdd inputEnabledGuard = this->variables.manager->getBddOne();
+        storm::dd::Add<ValueType> transitions = this->variables.manager->template getAddOne<ValueType>();
 
         uint64_t lowestNondeterminismVariable = actions.front().second.get().getLowestLocalNondeterminismVariable();
         uint64_t highestNondeterminismVariable = actions.front().second.get().getHighestLocalNondeterminismVariable();
@@ -1404,8 +1400,8 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
         }
 
-        boost::optional<storm::dd::Add<Type, ValueType>> exitRates;
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
+        boost::optional<storm::dd::Add<ValueType>> exitRates;
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
         if (this->model.getModelType() == storm::jani::ModelType::CTMC && hasTransientEdgeAssignments) {
             STORM_LOG_THROW(this->variables.passedTransientColumnMetaVariables.empty(), storm::exceptions::NotSupportedException,
                             "The symbolic JANI model builder does not support rewards on synchronizing edges of CTMCs that pass transient values "
@@ -1441,7 +1437,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
         }
 
-        storm::dd::Bdd<Type> newIllegalFragment = this->variables.manager->getBddZero();
+        storm::dd::Bdd newIllegalFragment = this->variables.manager->getBddZero();
         for (auto const& actionIndexPair : actions) {
             auto componentIndex = actionIndexPair.first;
             auto const& action = actionIndexPair.second.get();
@@ -1470,7 +1466,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                                                        this->variables.localNondeterminismVariables.begin() + action.getHighestLocalNondeterminismVariable());
 
             for (auto const& entry : action.variableToWritingFragment) {
-                storm::dd::Bdd<Type> guardedWritingFragment = inputEnabledGuard && entry.second;
+                storm::dd::Bdd guardedWritingFragment = inputEnabledGuard && entry.second;
 
                 // Check whether there already is an entry for this variable in the mapping of global variables
                 // to their writing fragments.
@@ -1518,7 +1514,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         // such a combined transition.
         illegalFragment &= inputEnabledGuard;
 
-        storm::dd::Add<Type, ValueType> transientEdgeAssignmentWeights;
+        storm::dd::Add<ValueType> transientEdgeAssignmentWeights;
         if (hasTransientEdgeAssignments) {
             transientEdgeAssignmentWeights = inputEnabledGuard.template toAdd<ValueType>();
             if (exitRates) {
@@ -1534,8 +1530,8 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                         std::make_pair(lowestNondeterminismVariable, highestNondeterminismVariable), globalVariableToWritingFragment, illegalFragment);
     }
 
-    ActionDd combineUnsynchronizedActions(ActionDd action1, ActionDd action2, storm::dd::Add<Type, ValueType> const& identity1,
-                                          storm::dd::Add<Type, ValueType> const& identity2) {
+    ActionDd combineUnsynchronizedActions(ActionDd action1, ActionDd action2, storm::dd::Add<ValueType> const& identity1,
+                                          storm::dd::Add<ValueType> const& identity2) {
         // First extend the action DDs by the other identities.
         STORM_LOG_TRACE("Multiplying identities to combine unsynchronized actions.");
         action1.transitions = action1.transitions * identity2;
@@ -1577,11 +1573,11 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
 
             // Bring all actions to the same number of variables that encode the nondeterminism.
             for (auto& action : actions) {
-                storm::dd::Bdd<Type> nondeterminismEncodingBdd = this->variables.manager->getBddOne();
+                storm::dd::Bdd nondeterminismEncodingBdd = this->variables.manager->getBddOne();
                 for (uint_fast64_t i = action.getHighestLocalNondeterminismVariable(); i < highestLocalNondeterminismVariable; ++i) {
                     nondeterminismEncodingBdd &= this->variables.manager->getEncoding(this->variables.localNondeterminismVariables[i], 0);
                 }
-                storm::dd::Add<Type, ValueType> nondeterminismEncoding = nondeterminismEncodingBdd.template toAdd<ValueType>();
+                storm::dd::Add<ValueType> nondeterminismEncoding = nondeterminismEncodingBdd.template toAdd<ValueType>();
 
                 action.transitions *= nondeterminismEncoding;
 
@@ -1594,24 +1590,24 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
 
             uint64_t numberOfLocalNondeterminismVariables = static_cast<uint64_t>(std::ceil(std::log2(actions.size())));
-            storm::dd::Bdd<Type> guard = this->variables.manager->getBddZero();
-            storm::dd::Add<Type, ValueType> transitions = this->variables.manager->template getAddZero<ValueType>();
-            std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
-            std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> variableToWritingFragment;
-            storm::dd::Bdd<Type> illegalFragment = this->variables.manager->getBddZero();
+            storm::dd::Bdd guard = this->variables.manager->getBddZero();
+            storm::dd::Add<ValueType> transitions = this->variables.manager->template getAddZero<ValueType>();
+            std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
+            std::map<storm::expressions::Variable, storm::dd::Bdd> variableToWritingFragment;
+            storm::dd::Bdd illegalFragment = this->variables.manager->getBddZero();
 
             for (uint64_t actionIndex = 0; actionIndex < actions.size(); ++actionIndex) {
                 ActionDd& action = actions[actionIndex];
 
                 guard |= action.guard;
 
-                storm::dd::Add<Type, ValueType> nondeterminismEncoding =
+                storm::dd::Add<ValueType> nondeterminismEncoding =
                     encodeIndex(actionIndex, highestLocalNondeterminismVariable, numberOfLocalNondeterminismVariables, this->variables);
                 transitions += nondeterminismEncoding * action.transitions;
 
                 joinTransientAssignmentMapsInPlace(transientEdgeAssignments, action.transientEdgeAssignments, nondeterminismEncoding);
 
-                storm::dd::Bdd<Type> nondeterminismEncodingBdd = nondeterminismEncoding.toBdd();
+                storm::dd::Bdd nondeterminismEncodingBdd = nondeterminismEncoding.toBdd();
                 for (auto& entry : action.variableToWritingFragment) {
                     entry.second &= nondeterminismEncodingBdd;
                 }
@@ -1650,13 +1646,13 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
 
         // We keep the guard and a "ranged" version seperate, because building the destinations tends to be
         // slower when the full range is applied.
-        storm::dd::Bdd<Type> guard = this->variables.rowExpressionAdapter->translateBooleanExpression(edge.getGuard());
-        storm::dd::Bdd<Type> rangedGuard = guard && this->variables.automatonToRangeMap.at(automaton.getName()).toBdd();
+        storm::dd::Bdd guard = this->variables.rowExpressionAdapter->translateBooleanExpression(edge.getGuard());
+        storm::dd::Bdd rangedGuard = guard && this->variables.automatonToRangeMap.at(automaton.getName()).toBdd();
         STORM_LOG_WARN_COND(!rangedGuard.isZero(), "The guard '" << edge.getGuard() << "' is unsatisfiable.");
 
         if (!rangedGuard.isZero()) {
             // Create the DDs representing the individual updates.
-            std::vector<EdgeDestinationDd<Type, ValueType>> destinationDds;
+            std::vector<EdgeDestinationDd<ValueType>> destinationDds;
             for (storm::jani::EdgeDestination const& destination : edge.getDestinations()) {
                 destinationDds.push_back(buildEdgeDestinationDd(automaton, destination, guard, this->variables));
 
@@ -1664,7 +1660,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
 
             // Now that we have built the destinations, we always take the full guard.
-            storm::dd::Bdd<Type> sourceLocationBdd = this->variables.manager->getEncoding(
+            storm::dd::Bdd sourceLocationBdd = this->variables.manager->getEncoding(
                 this->variables.automatonToLocationDdVariableMap.at(automaton.getName()).first, edge.getSourceLocationIndex());
             guard = sourceLocationBdd && rangedGuard;
 
@@ -1696,13 +1692,13 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
 
             // Now combine the destination DDs to the edge DD.
-            storm::dd::Add<Type, ValueType> transitions = this->variables.manager->template getAddZero<ValueType>();
+            storm::dd::Add<ValueType> transitions = this->variables.manager->template getAddZero<ValueType>();
             for (auto const& destinationDd : destinationDds) {
                 transitions += destinationDd.transitions;
             }
 
             // Add the source location and the guard.
-            storm::dd::Add<Type, ValueType> guardAdd = guard.template toAdd<ValueType>();
+            storm::dd::Add<ValueType> guardAdd = guard.template toAdd<ValueType>();
             transitions *= guardAdd;
 
             // If we multiply the ranges of global variables, make sure everything stays within its bounds.
@@ -1712,7 +1708,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
 
             // If the edge has a rate, we multiply it to the DD.
             bool isMarkovian = false;
-            boost::optional<storm::dd::Add<Type, ValueType>> exitRates;
+            boost::optional<storm::dd::Add<ValueType>> exitRates;
             if (edge.hasRate()) {
                 exitRates = this->variables.rowExpressionAdapter->translateExpression(edge.getRate());
                 transitions *= exitRates.get();
@@ -1720,7 +1716,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
 
             // Finally treat the transient assignments.
-            std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
+            std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
             if (!this->transientVariables.empty()) {
                 performTransientAssignments(edge.getAssignments().getTransientAssignments(),
                                             [this, &transientEdgeAssignments, &guardAdd, &exitRates](storm::jani::Assignment const& assignment) {
@@ -1736,15 +1732,15 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             return EdgeDd(isMarkovian, guard, transitions, transientEdgeAssignments, globalVariablesInSomeDestination);
         } else {
             return EdgeDd(edge.hasRate(), rangedGuard, rangedGuard.template toAdd<ValueType>(),
-                          std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>>(), std::set<storm::expressions::Variable>());
+                          std::map<storm::expressions::Variable, storm::dd::Add<ValueType>>(), std::set<storm::expressions::Variable>());
         }
     }
 
     EdgeDd combineMarkovianEdgesToSingleEdge(std::vector<EdgeDd> const& edgeDds) {
-        storm::dd::Bdd<Type> guard = this->variables.manager->getBddZero();
-        storm::dd::Add<Type, ValueType> transitions = this->variables.manager->template getAddZero<ValueType>();
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> variableToWritingFragment;
+        storm::dd::Bdd guard = this->variables.manager->getBddZero();
+        storm::dd::Add<ValueType> transitions = this->variables.manager->template getAddZero<ValueType>();
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
+        std::map<storm::expressions::Variable, storm::dd::Bdd> variableToWritingFragment;
 
         bool overlappingGuards = false;
         for (auto const& edge : edgeDds) {
@@ -1802,8 +1798,8 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         }
     }
 
-    void addToTransientAssignmentMap(std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>>& transientAssignments,
-                                     std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& assignmentsToAdd) {
+    void addToTransientAssignmentMap(std::map<storm::expressions::Variable, storm::dd::Add<ValueType>>& transientAssignments,
+                                     std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& assignmentsToAdd) {
         for (auto const& entry : assignmentsToAdd) {
             auto it = transientAssignments.find(entry.first);
             if (it != transientAssignments.end()) {
@@ -1814,8 +1810,8 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         }
     }
 
-    void addToTransientAssignmentMap(std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>>& transientAssignments,
-                                     storm::expressions::Variable const& variable, storm::dd::Add<Type, ValueType> const& assignmentToAdd) {
+    void addToTransientAssignmentMap(std::map<storm::expressions::Variable, storm::dd::Add<ValueType>>& transientAssignments,
+                                     storm::expressions::Variable const& variable, storm::dd::Add<ValueType> const& assignmentToAdd) {
         auto it = transientAssignments.find(variable);
         if (it != transientAssignments.end()) {
             it->second += assignmentToAdd;
@@ -1824,10 +1820,10 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         }
     }
 
-    std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> joinTransientAssignmentMaps(
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& transientAssignments1,
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& transientAssignments2) {
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> result = transientAssignments1;
+    std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> joinTransientAssignmentMaps(
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& transientAssignments1,
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& transientAssignments2) {
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> result = transientAssignments1;
 
         for (auto const& entry : transientAssignments2) {
             auto resultIt = result.find(entry.first);
@@ -1841,9 +1837,9 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         return result;
     }
 
-    void joinTransientAssignmentMapsInPlace(std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>>& target,
-                                            std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> const& newTransientAssignments,
-                                            boost::optional<storm::dd::Add<Type, ValueType>> const& factor = boost::none) {
+    void joinTransientAssignmentMapsInPlace(std::map<storm::expressions::Variable, storm::dd::Add<ValueType>>& target,
+                                            std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> const& newTransientAssignments,
+                                            boost::optional<storm::dd::Add<ValueType>> const& factor = boost::none) {
         for (auto const& entry : newTransientAssignments) {
             auto targetIt = target.find(entry.first);
             if (targetIt != target.end()) {
@@ -1855,12 +1851,12 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
     }
 
     ActionDd combineEdgesToActionDeterministic(std::vector<EdgeDd> const& edgeDds) {
-        storm::dd::Bdd<Type> allGuards = this->variables.manager->getBddZero();
-        storm::dd::Add<Type, ValueType> allTransitions = this->variables.manager->template getAddZero<ValueType>();
-        storm::dd::Bdd<Type> temporary;
+        storm::dd::Bdd allGuards = this->variables.manager->getBddZero();
+        storm::dd::Add<ValueType> allTransitions = this->variables.manager->template getAddZero<ValueType>();
+        storm::dd::Bdd temporary;
 
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> globalVariableToWritingFragment;
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
+        std::map<storm::expressions::Variable, storm::dd::Bdd> globalVariableToWritingFragment;
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
         bool overlappingGuards = false;
         for (auto const& edgeDd : edgeDds) {
             STORM_LOG_THROW(
@@ -1896,8 +1892,8 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                         this->variables.manager->getBddZero());
     }
 
-    void addToVariableWritingFragmentMap(std::map<storm::expressions::Variable, storm::dd::Bdd<Type>>& globalVariableToWritingFragment,
-                                         storm::expressions::Variable const& variable, storm::dd::Bdd<Type> const& partToAdd) const {
+    void addToVariableWritingFragmentMap(std::map<storm::expressions::Variable, storm::dd::Bdd>& globalVariableToWritingFragment,
+                                         storm::expressions::Variable const& variable, storm::dd::Bdd const& partToAdd) const {
         auto it = globalVariableToWritingFragment.find(variable);
         if (it != globalVariableToWritingFragment.end()) {
             it->second |= partToAdd;
@@ -1906,17 +1902,17 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         }
     }
 
-    void addToVariableWritingFragmentMap(std::map<storm::expressions::Variable, storm::dd::Bdd<Type>>& globalVariableToWritingFragment,
-                                         std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> const& partToAdd) const {
+    void addToVariableWritingFragmentMap(std::map<storm::expressions::Variable, storm::dd::Bdd>& globalVariableToWritingFragment,
+                                         std::map<storm::expressions::Variable, storm::dd::Bdd> const& partToAdd) const {
         for (auto const& entry : partToAdd) {
             addToVariableWritingFragmentMap(globalVariableToWritingFragment, entry.first, entry.second);
         }
     }
 
-    std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> joinVariableWritingFragmentMaps(
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> const& globalVariableToWritingFragment1,
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> const& globalVariableToWritingFragment2) {
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> result = globalVariableToWritingFragment1;
+    std::map<storm::expressions::Variable, storm::dd::Bdd> joinVariableWritingFragmentMaps(
+        std::map<storm::expressions::Variable, storm::dd::Bdd> const& globalVariableToWritingFragment1,
+        std::map<storm::expressions::Variable, storm::dd::Bdd> const& globalVariableToWritingFragment2) {
+        std::map<storm::expressions::Variable, storm::dd::Bdd> result = globalVariableToWritingFragment1;
 
         for (auto const& entry : globalVariableToWritingFragment2) {
             auto resultIt = result.find(entry.first);
@@ -1930,10 +1926,10 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         return result;
     }
 
-    ActionDd combineEdgesBySummation(storm::dd::Bdd<Type> const& guard, std::vector<EdgeDd> const& edges, uint64_t localNondeterminismVariableOffset) {
-        storm::dd::Add<Type, ValueType> transitions = this->variables.manager->template getAddZero<ValueType>();
-        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> globalVariableToWritingFragment;
-        std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
+    ActionDd combineEdgesBySummation(storm::dd::Bdd const& guard, std::vector<EdgeDd> const& edges, uint64_t localNondeterminismVariableOffset) {
+        storm::dd::Add<ValueType> transitions = this->variables.manager->template getAddZero<ValueType>();
+        std::map<storm::expressions::Variable, storm::dd::Bdd> globalVariableToWritingFragment;
+        std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
 
         for (auto const& edge : edges) {
             transitions += edge.transitions;
@@ -1952,8 +1948,8 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
 
     ActionDd combineEdgesToActionNondeterministic(std::vector<EdgeDd> const& edges, uint64_t localNondeterminismVariableOffset) {
         // Sum all guards, so we can read off the maximal number of nondeterministic choices in any given state.
-        storm::dd::Bdd<Type> allGuards = this->variables.manager->getBddZero();
-        storm::dd::Add<Type, uint_fast64_t> sumOfGuards = this->variables.manager->template getAddZero<uint_fast64_t>();
+        storm::dd::Bdd allGuards = this->variables.manager->getBddZero();
+        storm::dd::Add<uint_fast64_t> sumOfGuards = this->variables.manager->template getAddZero<uint_fast64_t>();
         for (auto const& edge : edges) {
             STORM_LOG_ASSERT(!edge.isMarkovian, "Unexpected Markovian edge.");
             sumOfGuards += edge.guard.template toAdd<uint_fast64_t>();
@@ -1969,16 +1965,16 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             // Calculate number of required variables to encode the nondeterminism.
             uint_fast64_t numberOfBinaryVariables = static_cast<uint_fast64_t>(std::ceil(std::log2(maxChoices)));
 
-            storm::dd::Add<Type, ValueType> allEdges = this->variables.manager->template getAddZero<ValueType>();
-            std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> globalVariableToWritingFragment;
-            std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientAssignments;
+            storm::dd::Add<ValueType> allEdges = this->variables.manager->template getAddZero<ValueType>();
+            std::map<storm::expressions::Variable, storm::dd::Bdd> globalVariableToWritingFragment;
+            std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientAssignments;
 
-            storm::dd::Bdd<Type> equalsNumberOfChoicesDd;
-            std::vector<storm::dd::Add<Type, ValueType>> choiceDds(maxChoices, this->variables.manager->template getAddZero<ValueType>());
-            std::vector<storm::dd::Bdd<Type>> remainingDds(maxChoices, this->variables.manager->getBddZero());
-            std::vector<std::pair<storm::dd::Bdd<Type>, storm::dd::Add<Type, ValueType>>> indicesEncodedWithLocalNondeterminismVariables;
+            storm::dd::Bdd equalsNumberOfChoicesDd;
+            std::vector<storm::dd::Add<ValueType>> choiceDds(maxChoices, this->variables.manager->template getAddZero<ValueType>());
+            std::vector<storm::dd::Bdd> remainingDds(maxChoices, this->variables.manager->getBddZero());
+            std::vector<std::pair<storm::dd::Bdd, storm::dd::Add<ValueType>>> indicesEncodedWithLocalNondeterminismVariables;
             for (uint64_t j = 0; j < maxChoices; ++j) {
-                storm::dd::Add<Type, ValueType> indexEncoding = encodeIndex(j, localNondeterminismVariableOffset, numberOfBinaryVariables, this->variables);
+                storm::dd::Add<ValueType> indexEncoding = encodeIndex(j, localNondeterminismVariableOffset, numberOfBinaryVariables, this->variables);
                 indicesEncodedWithLocalNondeterminismVariables.push_back(std::make_pair(indexEncoding.toBdd(), indexEncoding));
             }
 
@@ -2002,7 +1998,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
 
                     // Check if edge guard overlaps with equalsNumberOfChoicesDd. That is, there are states with exactly currentChoices
                     // choices such that one outgoing choice is given by the j-th edge.
-                    storm::dd::Bdd<Type> guardChoicesIntersection = currentEdge.guard && equalsNumberOfChoicesDd;
+                    storm::dd::Bdd guardChoicesIntersection = currentEdge.guard && equalsNumberOfChoicesDd;
 
                     // If there is no such state, continue with the next command.
                     if (guardChoicesIntersection.isZero()) {
@@ -2012,7 +2008,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                     // Split the currentChoices nondeterministic choices.
                     for (uint_fast64_t k = 0; k < currentChoices; ++k) {
                         // Calculate the overlapping part of command guard and the remaining DD.
-                        storm::dd::Bdd<Type> remainingGuardChoicesIntersection = guardChoicesIntersection && remainingDds[k];
+                        storm::dd::Bdd remainingGuardChoicesIntersection = guardChoicesIntersection && remainingDds[k];
 
                         // Check if we can add some overlapping parts to the current index.
                         if (!remainingGuardChoicesIntersection.isZero()) {
@@ -2068,7 +2064,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         AutomatonDd result(this->variables.automatonToIdentityMap.at(automatonName));
 
         // Disjunction of all guards of non-markovian actions (only required for maximum progress assumption).
-        storm::dd::Bdd<Type> nonMarkovianActionGuards = this->variables.manager->getBddZero();
+        storm::dd::Bdd nonMarkovianActionGuards = this->variables.manager->getBddZero();
 
         storm::jani::Automaton const& automaton = this->model.getAutomaton(automatonName);
         for (auto const& actionInstantiation : actionInstantiations) {
@@ -2108,7 +2104,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             auto const& location = automaton.getLocation(locationIndex);
             performTransientAssignments(
                 location.getAssignments().getTransientAssignments(), [this, &automatonName, locationIndex, &result](storm::jani::Assignment const& assignment) {
-                    storm::dd::Add<Type, ValueType> assignedValues =
+                    storm::dd::Add<ValueType> assignedValues =
                         this->variables.manager->getEncoding(this->variables.automatonToLocationDdVariableMap.at(automatonName).first, locationIndex)
                             .template toAdd<ValueType>() *
                         this->variables.rowExpressionAdapter->translateExpression(assignment.getAssignedExpression());
@@ -2127,7 +2123,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
 
     void addMissingGlobalVariableIdentities(ActionDd& action) {
         // Build a DD that we can multiply to the transitions and adds all missing global variable identities that way.
-        storm::dd::Add<Type, ValueType> missingIdentities = this->variables.manager->template getAddOne<ValueType>();
+        storm::dd::Add<ValueType> missingIdentities = this->variables.manager->template getAddOne<ValueType>();
 
         for (auto const& variable : this->variables.allGlobalVariables) {
             auto it = action.variableToWritingFragment.find(variable);
@@ -2146,11 +2142,11 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
      * Sums out the successor meta variables of the passed transient variables. This needs to be a sum (rather than an
      * existential abstraction), because different values of these variables may lead to the same successor.
      */
-    storm::dd::Add<Type, ValueType> sumOutPassedTransientVariables(storm::dd::Add<Type, ValueType> const& transitions) const {
+    storm::dd::Add<ValueType> sumOutPassedTransientVariables(storm::dd::Add<ValueType> const& transitions) const {
         if (this->variables.passedTransientColumnMetaVariables.empty()) {
             return transitions;
         }
-        storm::dd::Add<Type, ValueType> result = transitions.sumAbstract(this->variables.passedTransientColumnMetaVariables);
+        storm::dd::Add<ValueType> result = transitions.sumAbstract(this->variables.passedTransientColumnMetaVariables);
         for (auto const& metaVariable : result.getContainedMetaVariables()) {
             STORM_LOG_ASSERT(this->variables.rowMetaVariables.contains(metaVariable) || this->variables.columnMetaVariables.contains(metaVariable) ||
                                  this->variables.allNondeterminismVariables.contains(metaVariable),
@@ -2159,15 +2155,15 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         return result;
     }
 
-    ComposerResult<Type, ValueType> buildSystemFromAutomaton(AutomatonDd& automaton) {
+    ComposerResult<ValueType> buildSystemFromAutomaton(AutomatonDd& automaton) {
         STORM_LOG_TRACE("Building system from final automaton.");
 
         auto modelType = this->model.getModelType();
 
         // If the model is an MDP, we need to encode the nondeterminism using additional variables.
         if (modelType == storm::jani::ModelType::MDP || modelType == storm::jani::ModelType::MA || modelType == storm::jani::ModelType::LTS) {
-            storm::dd::Add<Type, ValueType> result = this->variables.manager->template getAddZero<ValueType>();
-            storm::dd::Bdd<Type> illegalFragment = this->variables.manager->getBddZero();
+            storm::dd::Add<ValueType> result = this->variables.manager->template getAddZero<ValueType>();
+            storm::dd::Bdd illegalFragment = this->variables.manager->getBddZero();
 
             // First, determine the highest number of nondeterminism variables that is used in any action and make
             // all actions use the same amout of nondeterminism variables.
@@ -2176,7 +2172,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                                                                                                                    << ".");
 
             // Add missing global variable identities, action and nondeterminism encodings.
-            std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
+            std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
             std::unordered_set<ActionIdentification, ActionIdentificationHash> containedActions;
             for (auto& action : automaton.actions) {
                 STORM_LOG_TRACE("Treating action with index " << action.first.actionIndex << (action.first.isMarkovian() ? " (Markovian)" : "") << ".");
@@ -2190,14 +2186,14 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                 containedActions.insert(identificationWithoutSynchVector);
                 illegalFragment |= action.second.illegalFragment;
                 addMissingGlobalVariableIdentities(action.second);
-                storm::dd::Add<Type, ValueType> actionEncoding =
+                storm::dd::Add<ValueType> actionEncoding =
                     encodeAction(actionIndex != storm::jani::Model::SILENT_ACTION_INDEX ? boost::make_optional(actionIndex) : boost::none,
                                  this->model.getModelType() == storm::jani::ModelType::MA ? boost::make_optional(markovian) : boost::none, this->variables);
 
-                storm::dd::Add<Type, ValueType> missingNondeterminismEncoding =
+                storm::dd::Add<ValueType> missingNondeterminismEncoding =
                     encodeIndex(0, action.second.getHighestLocalNondeterminismVariable(),
                                 numberOfUsedNondeterminismVariables - action.second.getHighestLocalNondeterminismVariable(), this->variables);
-                storm::dd::Add<Type, ValueType> extendedTransitions = actionEncoding * missingNondeterminismEncoding * action.second.transitions;
+                storm::dd::Add<ValueType> extendedTransitions = actionEncoding * missingNondeterminismEncoding * action.second.transitions;
                 for (auto const& transientAssignment : action.second.transientEdgeAssignments) {
                     addToTransientAssignmentMap(transientEdgeAssignments, transientAssignment.first,
                                                 actionEncoding * missingNondeterminismEncoding * transientAssignment.second);
@@ -2207,14 +2203,14 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
             result = sumOutPassedTransientVariables(result);
 
-            return ComposerResult<Type, ValueType>(result, automaton.transientLocationAssignments, transientEdgeAssignments, illegalFragment,
-                                                   numberOfUsedNondeterminismVariables);
+            return ComposerResult<ValueType>(result, automaton.transientLocationAssignments, transientEdgeAssignments, illegalFragment,
+                                             numberOfUsedNondeterminismVariables);
         } else if (modelType == storm::jani::ModelType::DTMC || modelType == storm::jani::ModelType::CTMC) {
             // Simply add all actions, but make sure to include the missing global variable identities.
 
-            storm::dd::Add<Type, ValueType> result = this->variables.manager->template getAddZero<ValueType>();
-            storm::dd::Bdd<Type> illegalFragment = this->variables.manager->getBddZero();
-            std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> transientEdgeAssignments;
+            storm::dd::Add<ValueType> result = this->variables.manager->template getAddZero<ValueType>();
+            storm::dd::Bdd illegalFragment = this->variables.manager->getBddZero();
+            std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
             std::unordered_set<uint64_t> actionIndices;
             for (auto& action : automaton.actions) {
                 STORM_LOG_THROW(actionIndices.find(action.first.actionIndex) == actionIndices.end(), storm::exceptions::WrongFormatException,
@@ -2227,45 +2223,45 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             }
             result = sumOutPassedTransientVariables(result);
 
-            return ComposerResult<Type, ValueType>(result, automaton.transientLocationAssignments, transientEdgeAssignments, illegalFragment, 0);
+            return ComposerResult<ValueType>(result, automaton.transientLocationAssignments, transientEdgeAssignments, illegalFragment, 0);
         } else {
             STORM_LOG_THROW(false, storm::exceptions::WrongFormatException, "Model type '" << this->model.getModelType() << "' not supported.");
         }
     }
 };
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 struct ModelComponents {
-    storm::dd::Bdd<Type> reachableStates;
-    storm::dd::Bdd<Type> initialStates;
-    storm::dd::Bdd<Type> deadlockStates;
-    storm::dd::Add<Type, ValueType> transitionMatrix;
-    std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Type, ValueType>> rewardModels;
+    storm::dd::Bdd reachableStates;
+    storm::dd::Bdd initialStates;
+    storm::dd::Bdd deadlockStates;
+    storm::dd::Add<ValueType> transitionMatrix;
+    std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> rewardModels;
     std::map<std::string, storm::expressions::Expression> labelToExpressionMap;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> createModel(storm::jani::ModelType const& modelType,
-                                                                             CompositionVariables<Type, ValueType> const& variables,
-                                                                             ModelComponents<Type, ValueType> const& modelComponents) {
-    std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> result;
+template<typename ValueType>
+std::shared_ptr<storm::models::symbolic::Model<ValueType>> createModel(storm::jani::ModelType const& modelType,
+                                                                       CompositionVariables<ValueType> const& variables,
+                                                                       ModelComponents<ValueType> const& modelComponents) {
+    std::shared_ptr<storm::models::symbolic::Model<ValueType>> result;
     if (modelType == storm::jani::ModelType::DTMC) {
-        result = std::make_shared<storm::models::symbolic::Dtmc<Type, ValueType>>(
+        result = std::make_shared<storm::models::symbolic::Dtmc<ValueType>>(
             variables.manager, modelComponents.reachableStates, modelComponents.initialStates, modelComponents.deadlockStates, modelComponents.transitionMatrix,
             variables.rowMetaVariables, variables.rowExpressionAdapter, variables.columnMetaVariables, variables.rowColumnMetaVariablePairs,
             modelComponents.labelToExpressionMap, modelComponents.rewardModels);
     } else if (modelType == storm::jani::ModelType::CTMC) {
-        result = std::make_shared<storm::models::symbolic::Ctmc<Type, ValueType>>(
+        result = std::make_shared<storm::models::symbolic::Ctmc<ValueType>>(
             variables.manager, modelComponents.reachableStates, modelComponents.initialStates, modelComponents.deadlockStates, modelComponents.transitionMatrix,
             variables.rowMetaVariables, variables.rowExpressionAdapter, variables.columnMetaVariables, variables.rowColumnMetaVariablePairs,
             modelComponents.labelToExpressionMap, modelComponents.rewardModels);
     } else if (modelType == storm::jani::ModelType::MDP || modelType == storm::jani::ModelType::LTS) {
-        result = std::make_shared<storm::models::symbolic::Mdp<Type, ValueType>>(
+        result = std::make_shared<storm::models::symbolic::Mdp<ValueType>>(
             variables.manager, modelComponents.reachableStates, modelComponents.initialStates, modelComponents.deadlockStates, modelComponents.transitionMatrix,
             variables.rowMetaVariables, variables.rowExpressionAdapter, variables.columnMetaVariables, variables.rowColumnMetaVariablePairs,
             variables.allNondeterminismVariables, modelComponents.labelToExpressionMap, modelComponents.rewardModels);
     } else if (modelType == storm::jani::ModelType::MA) {
-        result = std::make_shared<storm::models::symbolic::MarkovAutomaton<Type, ValueType>>(
+        result = std::make_shared<storm::models::symbolic::MarkovAutomaton<ValueType>>(
             variables.manager, !variables.probabilisticMarker, modelComponents.reachableStates, modelComponents.initialStates, modelComponents.deadlockStates,
             modelComponents.transitionMatrix, variables.rowMetaVariables, variables.rowExpressionAdapter, variables.columnMetaVariables,
             variables.rowColumnMetaVariablePairs, variables.allNondeterminismVariables, modelComponents.labelToExpressionMap, modelComponents.rewardModels);
@@ -2280,8 +2276,8 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> createModel(sto
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void postprocessVariables(storm::jani::ModelType const& modelType, ComposerResult<Type, ValueType>& system, CompositionVariables<Type, ValueType>& variables) {
+template<typename ValueType>
+void postprocessVariables(storm::jani::ModelType const& modelType, ComposerResult<ValueType>& system, CompositionVariables<ValueType>& variables) {
     // Add all action/row/column variables to the DD. If we omitted multiplying edges in the construction, this will
     // introduce the variables so they can later be abstracted without raising an error.
     system.transitions.addMetaVariables(variables.rowMetaVariables);
@@ -2301,14 +2297,13 @@ void postprocessVariables(storm::jani::ModelType const& modelType, ComposerResul
     variables.localNondeterminismVariables.resize(system.numberOfNondeterminismVariables);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> postprocessSystem(storm::jani::Model const& model, ComposerResult<Type, ValueType>& system,
-                                       CompositionVariables<Type, ValueType> const& variables,
-                                       typename DdJaniModelBuilder<Type, ValueType>::Options const& options,
-                                       std::map<std::string, storm::expressions::Expression> const& labelsToExpressionMap) {
+template<typename ValueType>
+storm::dd::Bdd postprocessSystem(storm::jani::Model const& model, ComposerResult<ValueType>& system, CompositionVariables<ValueType> const& variables,
+                                 typename DdJaniModelBuilder<ValueType>::Options const& options,
+                                 std::map<std::string, storm::expressions::Expression> const& labelsToExpressionMap) {
     // For DTMCs, we normalize each row to 1 (to account for non-determinism).
     if (model.getModelType() == storm::jani::ModelType::DTMC) {
-        storm::dd::Add<Type, ValueType> stateToNumberOfChoices = system.transitions.sumAbstract(variables.columnMetaVariables);
+        storm::dd::Add<ValueType> stateToNumberOfChoices = system.transitions.sumAbstract(variables.columnMetaVariables);
         system.transitions = system.transitions / stateToNumberOfChoices;
 
         // Scale all state-action rewards.
@@ -2318,7 +2313,7 @@ storm::dd::Bdd<Type> postprocessSystem(storm::jani::Model const& model, Composer
     }
 
     // If we were asked to treat some states as terminal states, we cut away their transitions now.
-    storm::dd::Bdd<Type> terminalStatesBdd = variables.manager->getBddZero();
+    storm::dd::Bdd terminalStatesBdd = variables.manager->getBddZero();
     if (!options.terminalStates.empty()) {
         storm::expressions::Expression terminalExpression = options.terminalStates.asExpression([&model, &labelsToExpressionMap](std::string const& labelName) {
             auto exprIt = labelsToExpressionMap.find(labelName);
@@ -2338,15 +2333,15 @@ storm::dd::Bdd<Type> postprocessSystem(storm::jani::Model const& model, Composer
     return terminalStatesBdd;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> computeInitialStates(storm::jani::Model const& model, CompositionVariables<Type, ValueType> const& variables) {
+template<typename ValueType>
+storm::dd::Bdd computeInitialStates(storm::jani::Model const& model, CompositionVariables<ValueType> const& variables) {
     std::vector<std::reference_wrapper<storm::jani::Automaton const>> allAutomata;
     for (auto const& automaton : model.getAutomata()) {
         allAutomata.push_back(automaton);
     }
-    storm::dd::Bdd<Type> initialStates = variables.rowExpressionAdapter->translateExpression(model.getInitialStatesExpression(allAutomata)).toBdd();
+    storm::dd::Bdd initialStates = variables.rowExpressionAdapter->translateExpression(model.getInitialStatesExpression(allAutomata)).toBdd();
     for (auto const& automaton : model.getAutomata()) {
-        storm::dd::Bdd<Type> initialLocationIndices = variables.manager->getBddZero();
+        storm::dd::Bdd initialLocationIndices = variables.manager->getBddZero();
         for (auto const& locationIndex : automaton.getInitialLocationIndices()) {
             initialLocationIndices |= variables.manager->getEncoding(variables.automatonToLocationDdVariableMap.at(automaton.getName()).first, locationIndex);
         }
@@ -2358,27 +2353,26 @@ storm::dd::Bdd<Type> computeInitialStates(storm::jani::Model const& model, Compo
     return initialStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> doFixDeadlocks(storm::jani::ModelType const& modelType, storm::dd::Add<Type, ValueType>& transitionMatrix,
-                                    storm::dd::Bdd<Type> const& transitionMatrixBdd, storm::dd::Bdd<Type> const& reachableStates,
-                                    CompositionVariables<Type, ValueType> const& variables, bool fixDeadlocks) {
+template<typename ValueType>
+storm::dd::Bdd doFixDeadlocks(storm::jani::ModelType const& modelType, storm::dd::Add<ValueType>& transitionMatrix, storm::dd::Bdd const& transitionMatrixBdd,
+                              storm::dd::Bdd const& reachableStates, CompositionVariables<ValueType> const& variables, bool fixDeadlocks) {
     // Detect deadlocks and 1) fix them if requested 2) throw an error otherwise.
-    storm::dd::Bdd<Type> statesWithTransition = transitionMatrixBdd.existsAbstract(variables.columnMetaVariables);
-    storm::dd::Bdd<Type> deadlockStates = reachableStates && !statesWithTransition;
+    storm::dd::Bdd statesWithTransition = transitionMatrixBdd.existsAbstract(variables.columnMetaVariables);
+    storm::dd::Bdd deadlockStates = reachableStates && !statesWithTransition;
 
     if (!deadlockStates.isZero()) {
         // If we need to fix deadlocks, we do so now.
         if (fixDeadlocks) {
             STORM_LOG_INFO("Fixing deadlocks in " << deadlockStates.getNonZeroCount() << " states. The first three of these states are: ");
 
-            storm::dd::Add<Type, ValueType> deadlockStatesAdd = deadlockStates.template toAdd<ValueType>();
+            storm::dd::Add<ValueType> deadlockStatesAdd = deadlockStates.template toAdd<ValueType>();
             uint_fast64_t count = 0;
             for (auto it = deadlockStatesAdd.begin(), ite = deadlockStatesAdd.end(); it != ite && count < 3; ++it, ++count) {
                 STORM_LOG_INFO((*it).first.toPrettyString(variables.rowMetaVariables) << '\n');
             }
 
             // Create a global identity DD over all state variables (locations and non-transient variables).
-            storm::dd::Add<Type, ValueType> globalIdentity = variables.manager->getIdentity(variables.rowColumnMetaVariablePairs).template toAdd<ValueType>();
+            storm::dd::Add<ValueType> globalIdentity = variables.manager->getIdentity(variables.rowColumnMetaVariablePairs).template toAdd<ValueType>();
 
             if (modelType == storm::jani::ModelType::DTMC || modelType == storm::jani::ModelType::CTMC) {
                 // For DTMCs, we can simply add the identity of the global module for all deadlock states.
@@ -2386,7 +2380,7 @@ storm::dd::Bdd<Type> doFixDeadlocks(storm::jani::ModelType const& modelType, sto
             } else if (modelType == storm::jani::ModelType::MDP || modelType == storm::jani::ModelType::LTS || modelType == storm::jani::ModelType::MA) {
                 // For nondeterministic models, however, we need to select an action associated with the self-loop, if we do not
                 // want to attach a lot of self-loops to the deadlock states.
-                storm::dd::Add<Type, ValueType> action =
+                storm::dd::Add<ValueType> action =
                     encodeAction(boost::none, modelType == storm::jani::ModelType::MA ? boost::make_optional(true) : boost::none, variables);
 
                 for (auto const& variable : variables.localNondeterminismVariables) {
@@ -2404,9 +2398,8 @@ storm::dd::Bdd<Type> doFixDeadlocks(storm::jani::ModelType const& modelType, sto
     return deadlockStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::vector<storm::expressions::Variable> selectRewardVariables(storm::jani::Model const& model,
-                                                                typename DdJaniModelBuilder<Type, ValueType>::Options const& options,
+template<typename ValueType>
+std::vector<storm::expressions::Variable> selectRewardVariables(storm::jani::Model const& model, typename DdJaniModelBuilder<ValueType>::Options const& options,
                                                                 SymbolicAssignmentLevels const& assignmentLevels) {
     std::vector<storm::expressions::Variable> rewardVariables;
     if (options.isBuildAllRewardModelsSet()) {
@@ -2440,15 +2433,15 @@ std::vector<storm::expressions::Variable> selectRewardVariables(storm::jani::Mod
     return rewardVariables;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Type, ValueType>> buildRewardModels(
-    storm::dd::Add<Type, ValueType> const& reachableStates, storm::dd::Add<Type, ValueType> const& transitionMatrix, storm::jani::ModelType const& modelType,
-    CompositionVariables<Type, ValueType> const& variables, ComposerResult<Type, ValueType> const& system,
+template<typename ValueType>
+std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> buildRewardModels(
+    storm::dd::Add<ValueType> const& reachableStates, storm::dd::Add<ValueType> const& transitionMatrix, storm::jani::ModelType const& modelType,
+    CompositionVariables<ValueType> const& variables, ComposerResult<ValueType> const& system,
     std::vector<storm::expressions::Variable> const& rewardVariables) {
-    std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Type, ValueType>> result;
+    std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> result;
 
     // For CTMCs, we need to scale the state-action rewards with the total exit rates.
-    boost::optional<storm::dd::Add<Type, ValueType>> exitRates;
+    boost::optional<storm::dd::Add<ValueType>> exitRates;
     if (modelType == storm::jani::ModelType::CTMC || modelType == storm::jani::ModelType::DTMC) {
         exitRates = transitionMatrix.sumAbstract(variables.columnMetaVariables);
     }
@@ -2456,12 +2449,12 @@ std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Typ
     // The transient edge assignments of an action are only restricted to the guards of the participating edges, not to the nondeterminism encodings that
     // other automata synchronizing on the action actually use. Restrict state-action rewards to the (state, choice) pairs that have a transition, as
     // otherwise they are nonzero for nonexisting choices.
-    storm::dd::Add<Type, ValueType> existingChoices = transitionMatrix.notZero().existsAbstract(variables.columnMetaVariables).template toAdd<ValueType>();
+    storm::dd::Add<ValueType> existingChoices = transitionMatrix.notZero().existsAbstract(variables.columnMetaVariables).template toAdd<ValueType>();
 
     for (auto const& variable : rewardVariables) {
-        boost::optional<storm::dd::Add<Type, ValueType>> stateRewards = boost::none;
-        boost::optional<storm::dd::Add<Type, ValueType>> stateActionRewards = boost::none;
-        boost::optional<storm::dd::Add<Type, ValueType>> transitionRewards = boost::none;
+        boost::optional<storm::dd::Add<ValueType>> stateRewards = boost::none;
+        boost::optional<storm::dd::Add<ValueType>> stateActionRewards = boost::none;
+        boost::optional<storm::dd::Add<ValueType>> transitionRewards = boost::none;
 
         auto it = system.transientLocationAssignments.find(variable);
         if (it != system.transientLocationAssignments.end()) {
@@ -2476,16 +2469,15 @@ std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Typ
             }
         }
 
-        result.emplace(variable.getName(), storm::models::symbolic::StandardRewardModel<Type, ValueType>(stateRewards, stateActionRewards, transitionRewards));
+        result.emplace(variable.getName(), storm::models::symbolic::StandardRewardModel<ValueType>(stateRewards, stateActionRewards, transitionRewards));
     }
 
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::map<std::string, storm::expressions::Expression> buildLabelExpressions(storm::jani::Model const& model,
-                                                                            CompositionVariables<Type, ValueType> const& variables,
-                                                                            typename DdJaniModelBuilder<Type, ValueType>::Options const& options) {
+template<typename ValueType>
+std::map<std::string, storm::expressions::Expression> buildLabelExpressions(storm::jani::Model const& model, CompositionVariables<ValueType> const& variables,
+                                                                            typename DdJaniModelBuilder<ValueType>::Options const& options) {
     std::map<std::string, storm::expressions::Expression> result;
 
     // Create a list of composed automata to restrict the labels to locations of these automata.
@@ -2505,26 +2497,26 @@ std::map<std::string, storm::expressions::Expression> buildLabelExpressions(stor
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(storm::jani::Model const& model,
-                                                                               typename DdJaniModelBuilder<Type, ValueType>::Options const& options,
-                                                                               std::shared_ptr<storm::dd::DdManager<Type>> const& manager,
-                                                                               SymbolicAssignmentLevels const& assignmentLevels) {
+template<typename ValueType>
+std::shared_ptr<storm::models::symbolic::Model<ValueType>> buildInternal(storm::jani::Model const& model,
+                                                                         typename DdJaniModelBuilder<ValueType>::Options const& options,
+                                                                         std::shared_ptr<storm::dd::DdManager> const& manager,
+                                                                         SymbolicAssignmentLevels const& assignmentLevels) {
     // Determine the actions that will appear in the parallel composition.
     storm::jani::CompositionInformationVisitor visitor(model, model.getSystemComposition());
     storm::jani::CompositionInformation actionInformation = visitor.getInformation();
 
     // Create all necessary variables.
-    CompositionVariableCreator<Type, ValueType> variableCreator(model, actionInformation, assignmentLevels);
-    CompositionVariables<Type, ValueType> variables = variableCreator.create(manager);
+    CompositionVariableCreator<ValueType> variableCreator(model, actionInformation, assignmentLevels);
+    CompositionVariables<ValueType> variables = variableCreator.create(manager);
 
     // Determine which transient assignments need to be considered in the building process.
-    std::vector<storm::expressions::Variable> rewardVariables = selectRewardVariables<Type, ValueType>(model, options, assignmentLevels);
+    std::vector<storm::expressions::Variable> rewardVariables = selectRewardVariables<ValueType>(model, options, assignmentLevels);
 
     // Create a builder to compose and build the model.
     bool applyMaximumProgress = options.applyMaximumProgressAssumption && model.getModelType() == storm::jani::ModelType::MA;
-    CombinedEdgesSystemComposer<Type, ValueType> composer(model, actionInformation, variables, rewardVariables, applyMaximumProgress);
-    ComposerResult<Type, ValueType> system = composer.compose();
+    CombinedEdgesSystemComposer<ValueType> composer(model, actionInformation, variables, rewardVariables, applyMaximumProgress);
+    ComposerResult<ValueType> system = composer.compose();
 
     // Postprocess the variables in place.
     postprocessVariables(model.getModelType(), system, variables);
@@ -2533,10 +2525,10 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(s
     auto labelsToExpressionMap = buildLabelExpressions(model, variables, options);
 
     // Postprocess the system in place and get the states that were terminal (i.e. whose transitions were cut off).
-    storm::dd::Bdd<Type> terminalStates = postprocessSystem(model, system, variables, options, labelsToExpressionMap);
+    storm::dd::Bdd terminalStates = postprocessSystem(model, system, variables, options, labelsToExpressionMap);
 
     // Start creating the model components.
-    ModelComponents<Type, ValueType> modelComponents;
+    ModelComponents<ValueType> modelComponents;
 
     // Set the label expressions
     modelComponents.labelToExpressionMap = std::move(labelsToExpressionMap);
@@ -2545,7 +2537,7 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(s
     modelComponents.initialStates = computeInitialStates(model, variables);
 
     // Perform reachability analysis to obtain reachable states.
-    storm::dd::Bdd<Type> transitionMatrixBdd = system.transitions.notZero();
+    storm::dd::Bdd transitionMatrixBdd = system.transitions.notZero();
     if (model.getModelType() == storm::jani::ModelType::MDP || model.getModelType() == storm::jani::ModelType::LTS ||
         model.getModelType() == storm::jani::ModelType::MA) {
         transitionMatrixBdd = transitionMatrixBdd.existsAbstract(variables.allNondeterminismVariables);
@@ -2555,12 +2547,12 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(s
                                           .first;
 
     // Check that the reachable fragment does not overlap with the illegal fragment.
-    storm::dd::Bdd<Type> reachableIllegalFragment = modelComponents.reachableStates && system.illegalFragment;
+    storm::dd::Bdd reachableIllegalFragment = modelComponents.reachableStates && system.illegalFragment;
     STORM_LOG_THROW(reachableIllegalFragment.isZero(), storm::exceptions::WrongFormatException,
                     "There are reachable states in the model that have synchronizing edges enabled that write the same global variable.");
 
     // Cut transitions to reachable states.
-    storm::dd::Add<Type, ValueType> reachableStatesAdd = modelComponents.reachableStates.template toAdd<ValueType>();
+    storm::dd::Add<ValueType> reachableStatesAdd = modelComponents.reachableStates.template toAdd<ValueType>();
     modelComponents.transitionMatrix = system.transitions * reachableStatesAdd;
 
     // Fix deadlocks if existing.
@@ -2578,10 +2570,9 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(s
     return createModel(model.getModelType(), variables, modelComponents);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdJaniModelBuilder<Type, ValueType>::build(storm::Environment const& env,
-                                                                                                            storm::jani::Model const& model,
-                                                                                                            Options const& options) {
+template<typename ValueType>
+std::shared_ptr<storm::models::symbolic::Model<ValueType>> DdJaniModelBuilder<ValueType>::build(storm::Environment const& env, storm::dd::DdType ddType,
+                                                                                                storm::jani::Model const& model, Options const& options) {
     // Prepare the model and do some sanity checks
     if (!std::is_same<ValueType, storm::RationalFunction>::value && model.hasUndefinedConstants()) {
         std::vector<std::reference_wrapper<storm::jani::Constant const>> undefinedConstants = model.getUndefinedConstants();
@@ -2623,23 +2614,22 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdJaniModelBuil
     prepareTransientAssignments(preparedModel, assignmentLevels);
 
     // Create the manager
-    auto manager = std::make_shared<storm::dd::DdManager<Type>>(env);
+    auto manager = storm::dd::DdManager::create(ddType, env);
 
     // Prepare a result
-    std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> result;
+    std::shared_ptr<storm::models::symbolic::Model<ValueType>> result;
 
     // invoke the builder
     manager->execute([&preparedModel, &options, &manager, &result, &assignmentLevels]() {
-        result = buildInternal<Type, ValueType>(preparedModel, options, manager, assignmentLevels);
+        result = buildInternal<ValueType>(preparedModel, options, manager, assignmentLevels);
     });
 
     return result;
 }
 
-template class DdJaniModelBuilder<storm::dd::DdType::CUDD, double>;
-template class DdJaniModelBuilder<storm::dd::DdType::Sylvan, double>;
+template class DdJaniModelBuilder<double>;
+template class DdJaniModelBuilder<storm::RationalNumber>;
+template class DdJaniModelBuilder<storm::RationalFunction>;
 
-template class DdJaniModelBuilder<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class DdJaniModelBuilder<storm::dd::DdType::Sylvan, storm::RationalFunction>;
 }  // namespace builder
 }  // namespace storm

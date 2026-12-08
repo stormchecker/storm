@@ -22,10 +22,10 @@
 namespace storm {
 namespace builder {
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class ParameterCreator {
    public:
-    void create(storm::prism::Program const& /*program*/, storm::adapters::AddExpressionAdapter<Type, ValueType>& /*rowExpressionAdapter*/) {
+    void create(storm::prism::Program const& /*program*/, storm::adapters::AddExpressionAdapter<ValueType>& /*rowExpressionAdapter*/) {
         // Intentionally left empty: no support for parameters for this data type.
     }
 
@@ -36,14 +36,14 @@ class ParameterCreator {
    private:
 };
 
-template<storm::dd::DdType Type>
-class ParameterCreator<Type, storm::RationalFunction> {
+template<>
+class ParameterCreator<storm::RationalFunction> {
    public:
     ParameterCreator() : cache(std::make_shared<storm::RawPolynomialCache>()) {
         // Intentionally left empty.
     }
 
-    void create(storm::prism::Program const& program, storm::adapters::AddExpressionAdapter<Type, storm::RationalFunction>& rowExpressionAdapter) {
+    void create(storm::prism::Program const& program, storm::adapters::AddExpressionAdapter<storm::RationalFunction>& rowExpressionAdapter) {
         for (auto const& constant : program.getConstants()) {
             if (!constant.isDefined()) {
                 storm::RationalFunctionVariable carlVariable = storm::createRFVariable(constant.getExpressionVariable().getName());
@@ -81,15 +81,15 @@ class ParameterCreator<Type, storm::RationalFunction> {
     std::set<storm::RationalFunctionVariable> parameters;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
-class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
+template<typename ValueType>
+class DdPrismModelBuilder<ValueType>::GenerationInformation {
    public:
-    GenerationInformation(storm::prism::Program const& program, std::shared_ptr<storm::dd::DdManager<Type>> const& manager)
+    GenerationInformation(storm::prism::Program const& program, std::shared_ptr<storm::dd::DdManager> const& manager)
         : program(program),
           manager(manager),
           rowMetaVariables(),
           variableToRowMetaVariableMap(std::make_shared<std::map<storm::expressions::Variable, storm::expressions::Variable>>()),
-          rowExpressionAdapter(std::make_shared<storm::adapters::AddExpressionAdapter<Type, ValueType>>(manager, variableToRowMetaVariableMap)),
+          rowExpressionAdapter(std::make_shared<storm::adapters::AddExpressionAdapter<ValueType>>(manager, variableToRowMetaVariableMap)),
           columnMetaVariables(),
           variableToColumnMetaVariableMap((std::make_shared<std::map<storm::expressions::Variable, storm::expressions::Variable>>())),
           rowColumnMetaVariablePairs(),
@@ -102,7 +102,7 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
         createMetaVariablesAndIdentities();
 
         // Initialize the parameters (if any).
-        ParameterCreator<Type, ValueType> parameterCreator;
+        ParameterCreator<ValueType> parameterCreator;
         parameterCreator.create(this->program, *this->rowExpressionAdapter);
         if (std::is_same<ValueType, storm::RationalFunction>::value) {
             this->parameters = parameterCreator.getParameters();
@@ -113,12 +113,12 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
     storm::prism::Program const& program;
 
     // The manager used to build the decision diagrams.
-    std::shared_ptr<storm::dd::DdManager<Type>> manager;
+    std::shared_ptr<storm::dd::DdManager> manager;
 
     // The meta variables for the row encoding.
     std::set<storm::expressions::Variable> rowMetaVariables;
     std::shared_ptr<std::map<storm::expressions::Variable, storm::expressions::Variable>> variableToRowMetaVariableMap;
-    std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter;
+    std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter;
 
     // The meta variables for the column encoding.
     std::set<storm::expressions::Variable> columnMetaVariables;
@@ -141,16 +141,16 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
     std::set<storm::expressions::Variable> allSynchronizationMetaVariables;
 
     // DDs representing the identity for each variable.
-    std::map<storm::expressions::Variable, storm::dd::Add<Type, ValueType>> variableToIdentityMap;
+    std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> variableToIdentityMap;
 
     // A set of all meta variables that correspond to global variables.
     std::set<storm::expressions::Variable> allGlobalVariables;
 
     // DDs representing the identity for each module.
-    std::map<std::string, storm::dd::Add<Type, ValueType>> moduleToIdentityMap;
+    std::map<std::string, storm::dd::Add<ValueType>> moduleToIdentityMap;
 
     // DDs representing the valid ranges of the variables of each module.
-    std::map<std::string, storm::dd::Add<Type, ValueType>> moduleToRangeMap;
+    std::map<std::string, storm::dd::Add<ValueType>> moduleToRangeMap;
 
     // The parameters appearing in the model.
     std::set<storm::RationalFunctionVariable> parameters;
@@ -195,7 +195,7 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
             columnMetaVariables.insert(variablePair.second);
             variableToColumnMetaVariableMap->emplace(integerVariable.getExpressionVariable(), variablePair.second);
 
-            storm::dd::Bdd<Type> variableIdentity = manager->getIdentity(variablePair.first, variablePair.second);
+            storm::dd::Bdd variableIdentity = manager->getIdentity(variablePair.first, variablePair.second);
             variableToIdentityMap.emplace(integerVariable.getExpressionVariable(), variableIdentity.template toAdd<ValueType>());
             rowColumnMetaVariablePairs.push_back(variablePair);
 
@@ -214,7 +214,7 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
             columnMetaVariables.insert(variablePair.second);
             variableToColumnMetaVariableMap->emplace(booleanVariable.getExpressionVariable(), variablePair.second);
 
-            storm::dd::Bdd<Type> variableIdentity = manager->getIdentity(variablePair.first, variablePair.second);
+            storm::dd::Bdd variableIdentity = manager->getIdentity(variablePair.first, variablePair.second);
             variableToIdentityMap.emplace(booleanVariable.getExpressionVariable(), variableIdentity.template toAdd<ValueType>());
 
             rowColumnMetaVariablePairs.push_back(variablePair);
@@ -223,8 +223,8 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
 
         // Create meta variables for each of the modules' variables.
         for (storm::prism::Module const& module : program.getModules()) {
-            storm::dd::Bdd<Type> moduleIdentity = manager->getBddOne();
-            storm::dd::Bdd<Type> moduleRange = manager->getBddOne();
+            storm::dd::Bdd moduleIdentity = manager->getBddOne();
+            storm::dd::Bdd moduleRange = manager->getBddOne();
 
             for (storm::prism::IntegerVariable const& integerVariable : module.getIntegerVariables()) {
                 int_fast64_t low = integerVariable.getLowerBoundExpression().evaluateAsInt();
@@ -241,7 +241,7 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
                 columnMetaVariables.insert(variablePair.second);
                 variableToColumnMetaVariableMap->emplace(integerVariable.getExpressionVariable(), variablePair.second);
 
-                storm::dd::Bdd<Type> variableIdentity = manager->getIdentity(variablePair.first, variablePair.second);
+                storm::dd::Bdd variableIdentity = manager->getIdentity(variablePair.first, variablePair.second);
                 variableToIdentityMap.emplace(integerVariable.getExpressionVariable(), variableIdentity.template toAdd<ValueType>());
                 moduleIdentity &= variableIdentity;
                 moduleRange &= manager->getRange(variablePair.first);
@@ -260,7 +260,7 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
                 columnMetaVariables.insert(variablePair.second);
                 variableToColumnMetaVariableMap->emplace(booleanVariable.getExpressionVariable(), variablePair.second);
 
-                storm::dd::Bdd<Type> variableIdentity = manager->getIdentity(variablePair.first, variablePair.second);
+                storm::dd::Bdd variableIdentity = manager->getIdentity(variablePair.first, variablePair.second);
                 variableToIdentityMap.emplace(booleanVariable.getExpressionVariable(), variableIdentity.template toAdd<ValueType>());
                 moduleIdentity &= variableIdentity;
                 moduleRange &= manager->getRange(variablePair.first);
@@ -273,16 +273,15 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
     }
 };
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class ModuleComposer : public storm::prism::CompositionVisitor {
    public:
-    ModuleComposer(typename DdPrismModelBuilder<Type, ValueType>::GenerationInformation& generationInfo) : generationInfo(generationInfo) {
+    ModuleComposer(typename DdPrismModelBuilder<ValueType>::GenerationInformation& generationInfo) : generationInfo(generationInfo) {
         // Intentionally left empty.
     }
 
-    typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram compose(storm::prism::Composition const& composition) {
-        return boost::any_cast<typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram>(
-            composition.accept(*this, newSynchronizingActionToOffsetMap()));
+    typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram compose(storm::prism::Composition const& composition) {
+        return boost::any_cast<typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram>(composition.accept(*this, newSynchronizingActionToOffsetMap()));
     }
 
     std::map<uint_fast64_t, uint_fast64_t> newSynchronizingActionToOffsetMap() const {
@@ -293,7 +292,7 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
         return result;
     }
 
-    std::map<uint_fast64_t, uint_fast64_t> updateSynchronizingActionToOffsetMap(typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram const& sub,
+    std::map<uint_fast64_t, uint_fast64_t> updateSynchronizingActionToOffsetMap(typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram const& sub,
                                                                                 std::map<uint_fast64_t, uint_fast64_t> const& oldMapping) const {
         std::map<uint_fast64_t, uint_fast64_t> result = oldMapping;
         for (auto const& action : sub.synchronizingActionToDecisionDiagramMap) {
@@ -306,7 +305,7 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
         STORM_LOG_TRACE("Translating module '" << composition.getModuleName() << "'.");
         std::map<uint_fast64_t, uint_fast64_t> const& synchronizingActionToOffsetMap = boost::any_cast<std::map<uint_fast64_t, uint_fast64_t> const&>(data);
 
-        typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram result = DdPrismModelBuilder<Type, ValueType>::createModuleDecisionDiagram(
+        typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram result = DdPrismModelBuilder<ValueType>::createModuleDecisionDiagram(
             generationInfo, generationInfo.program.getModule(composition.getModuleName()), synchronizingActionToOffsetMap);
 
         return result;
@@ -334,9 +333,8 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
         }
 
         // Then, we translate the subcomposition.
-        typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram sub =
-            boost::any_cast<typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram>(
-                composition.getSubcomposition().accept(*this, newSynchronizingActionToOffsetMap));
+        typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram sub = boost::any_cast<typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram>(
+            composition.getSubcomposition().accept(*this, newSynchronizingActionToOffsetMap));
 
         // Perform the renaming and return result.
         return rename(sub, renaming);
@@ -359,9 +357,8 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
         }
 
         // Then, we translate the subcomposition.
-        typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram sub =
-            boost::any_cast<typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram>(
-                composition.getSubcomposition().accept(*this, newSynchronizingActionToOffsetMap));
+        typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram sub = boost::any_cast<typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram>(
+            composition.getSubcomposition().accept(*this, newSynchronizingActionToOffsetMap));
 
         // Perform the hiding and return result.
         hide(sub, actionIndicesToHide);
@@ -370,8 +367,8 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
 
     virtual boost::any visit(storm::prism::SynchronizingParallelComposition const& composition, boost::any const& data) override {
         // First, we translate the subcompositions.
-        typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram left =
-            boost::any_cast<typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram>(composition.getLeftSubcomposition().accept(*this, data));
+        typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram left =
+            boost::any_cast<typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram>(composition.getLeftSubcomposition().accept(*this, data));
 
         // Prepare the new offset mapping.
         std::map<uint_fast64_t, uint_fast64_t> const& synchronizingActionToOffsetMap = boost::any_cast<std::map<uint_fast64_t, uint_fast64_t> const&>(data);
@@ -380,9 +377,8 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
             newSynchronizingActionToOffsetMap[action.first] = action.second.numberOfUsedNondeterminismVariables;
         }
 
-        typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram right =
-            boost::any_cast<typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram>(
-                composition.getRightSubcomposition().accept(*this, newSynchronizingActionToOffsetMap));
+        typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram right = boost::any_cast<typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram>(
+            composition.getRightSubcomposition().accept(*this, newSynchronizingActionToOffsetMap));
 
         // Then, determine the action indices on which we need to synchronize.
         std::set<uint_fast64_t> leftSynchronizationActionIndices = left.getSynchronizingActionIndices();
@@ -398,11 +394,11 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
 
     virtual boost::any visit(storm::prism::InterleavingParallelComposition const& composition, boost::any const& data) override {
         // First, we translate the subcompositions.
-        typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram left =
-            boost::any_cast<typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram>(composition.getLeftSubcomposition().accept(*this, data));
+        typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram left =
+            boost::any_cast<typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram>(composition.getLeftSubcomposition().accept(*this, data));
 
-        typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram right =
-            boost::any_cast<typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram>(composition.getRightSubcomposition().accept(*this, data));
+        typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram right =
+            boost::any_cast<typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram>(composition.getRightSubcomposition().accept(*this, data));
 
         // Finally, we compose the subcompositions to create the result.
         composeInParallel(left, right, std::set<uint_fast64_t>());
@@ -417,8 +413,8 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
         }
 
         // Then, we translate the subcompositions.
-        typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram left =
-            boost::any_cast<typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram>(composition.getLeftSubcomposition().accept(*this, data));
+        typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram left =
+            boost::any_cast<typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram>(composition.getLeftSubcomposition().accept(*this, data));
 
         // Prepare the new offset mapping.
         std::map<uint_fast64_t, uint_fast64_t> const& synchronizingActionToOffsetMap = boost::any_cast<std::map<uint_fast64_t, uint_fast64_t> const&>(data);
@@ -430,9 +426,8 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
             }
         }
 
-        typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram right =
-            boost::any_cast<typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram>(
-                composition.getRightSubcomposition().accept(*this, newSynchronizingActionToOffsetMap));
+        typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram right = boost::any_cast<typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram>(
+            composition.getRightSubcomposition().accept(*this, newSynchronizingActionToOffsetMap));
 
         std::set<uint_fast64_t> leftSynchronizationActionIndices = left.getSynchronizingActionIndices();
         bool isContainedInLeft = std::includes(leftSynchronizationActionIndices.begin(), leftSynchronizationActionIndices.end(),
@@ -456,13 +451,13 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
      * Hides the actions of the given module according to the given set. As a result, the module is modified in
      * place.
      */
-    void hide(typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram& sub, std::set<uint_fast64_t> const& actionIndicesToHide) const {
+    void hide(typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram& sub, std::set<uint_fast64_t> const& actionIndicesToHide) const {
         STORM_LOG_TRACE("Hiding actions.");
 
         for (auto const& actionIndex : actionIndicesToHide) {
             auto it = sub.synchronizingActionToDecisionDiagramMap.find(actionIndex);
             if (it != sub.synchronizingActionToDecisionDiagramMap.end()) {
-                sub.independentAction = DdPrismModelBuilder<Type, ValueType>::combineUnsynchronizedActions(generationInfo, sub.independentAction, it->second);
+                sub.independentAction = DdPrismModelBuilder<ValueType>::combineUnsynchronizedActions(generationInfo, sub.independentAction, it->second);
                 sub.numberOfUsedNondeterminismVariables =
                     std::max(sub.numberOfUsedNondeterminismVariables, sub.independentAction.numberOfUsedNondeterminismVariables);
                 sub.synchronizingActionToDecisionDiagramMap.erase(it);
@@ -473,10 +468,10 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
     /*!
      * Renames the actions of the given module according to the given renaming.
      */
-    typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram rename(typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram& sub,
-                                                                                std::map<uint_fast64_t, uint_fast64_t> const& renaming) const {
+    typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram rename(typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram& sub,
+                                                                          std::map<uint_fast64_t, uint_fast64_t> const& renaming) const {
         STORM_LOG_TRACE("Renaming actions.");
-        std::map<uint_fast64_t, typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram> actionIndexToDdMap;
+        std::map<uint_fast64_t, typename DdPrismModelBuilder<ValueType>::ActionDecisionDiagram> actionIndexToDdMap;
 
         // Go through all action DDs with a synchronizing label and rename them if they appear in the renaming.
         for (auto& action : sub.synchronizingActionToDecisionDiagramMap) {
@@ -487,7 +482,7 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
                 auto itNewActions = actionIndexToDdMap.find(renamingIt->second);
                 if (itNewActions != actionIndexToDdMap.end()) {
                     actionIndexToDdMap[renamingIt->second] =
-                        DdPrismModelBuilder<Type, ValueType>::combineUnsynchronizedActions(generationInfo, action.second, itNewActions->second);
+                        DdPrismModelBuilder<ValueType>::combineUnsynchronizedActions(generationInfo, action.second, itNewActions->second);
 
                 } else {
                     // In this case, we can simply copy the action over.
@@ -499,7 +494,7 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
                 auto itNewActions = actionIndexToDdMap.find(action.first);
                 if (itNewActions != actionIndexToDdMap.end()) {
                     actionIndexToDdMap[action.first] =
-                        DdPrismModelBuilder<Type, ValueType>::combineUnsynchronizedActions(generationInfo, action.second, itNewActions->second);
+                        DdPrismModelBuilder<ValueType>::combineUnsynchronizedActions(generationInfo, action.second, itNewActions->second);
                 } else {
                     // In this case, we can simply copy the action over.
                     actionIndexToDdMap[action.first] = action.second;
@@ -507,27 +502,27 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
             }
         }
 
-        return typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram(sub.independentAction, actionIndexToDdMap, sub.identity,
-                                                                                    sub.numberOfUsedNondeterminismVariables);
+        return typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram(sub.independentAction, actionIndexToDdMap, sub.identity,
+                                                                              sub.numberOfUsedNondeterminismVariables);
     }
 
     /*!
      * Composes the given modules while synchronizing over the provided action indices. As a result, the first
      * module is modified in place and will contain the composition after a call to this method.
      */
-    void composeInParallel(typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram& left,
-                           typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram& right,
+    void composeInParallel(typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram& left,
+                           typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram& right,
                            std::set<uint_fast64_t> const& synchronizationActionIndices) const {
         STORM_LOG_TRACE("Composing two modules.");
 
         // Combine the tau action.
         uint_fast64_t numberOfUsedNondeterminismVariables = right.independentAction.numberOfUsedNondeterminismVariables;
-        left.independentAction = DdPrismModelBuilder<Type, ValueType>::combineUnsynchronizedActions(generationInfo, left.independentAction,
-                                                                                                    right.independentAction, left.identity, right.identity);
+        left.independentAction = DdPrismModelBuilder<ValueType>::combineUnsynchronizedActions(generationInfo, left.independentAction, right.independentAction,
+                                                                                              left.identity, right.identity);
         numberOfUsedNondeterminismVariables = std::max(numberOfUsedNondeterminismVariables, left.independentAction.numberOfUsedNondeterminismVariables);
 
         // Create an empty action for the case where one of the modules does not have a certain action.
-        typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram emptyAction(*generationInfo.manager);
+        typename DdPrismModelBuilder<ValueType>::ActionDecisionDiagram emptyAction(*generationInfo.manager);
 
         // Treat all non-tau actions of the left module.
         for (auto& action : left.synchronizingActionToDecisionDiagramMap) {
@@ -539,21 +534,21 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
                     action.second = emptyAction;
                 } else {
                     // Otherwise, the actions of the modules are synchronized.
-                    action.second = DdPrismModelBuilder<Type, ValueType>::combineSynchronizingActions(
-                        action.second, right.synchronizingActionToDecisionDiagramMap[action.first]);
+                    action.second =
+                        DdPrismModelBuilder<ValueType>::combineSynchronizingActions(action.second, right.synchronizingActionToDecisionDiagramMap[action.first]);
                 }
             } else {
                 // If we don't synchronize over this action, we need to construct the interleaving.
 
                 // If both modules contain the action, we need to mutually multiply the other identity.
                 if (right.hasSynchronizingAction(action.first)) {
-                    action.second = DdPrismModelBuilder<Type, ValueType>::combineUnsynchronizedActions(
+                    action.second = DdPrismModelBuilder<ValueType>::combineUnsynchronizedActions(
                         generationInfo, action.second, right.synchronizingActionToDecisionDiagramMap[action.first], left.identity, right.identity);
                 } else {
                     // If only the first module has this action, we need to use a dummy action decision diagram
                     // for the second module.
-                    action.second = DdPrismModelBuilder<Type, ValueType>::combineUnsynchronizedActions(generationInfo, action.second, emptyAction,
-                                                                                                       left.identity, right.identity);
+                    action.second =
+                        DdPrismModelBuilder<ValueType>::combineUnsynchronizedActions(generationInfo, action.second, emptyAction, left.identity, right.identity);
                 }
             }
             numberOfUsedNondeterminismVariables = std::max(numberOfUsedNondeterminismVariables, action.second.numberOfUsedNondeterminismVariables);
@@ -571,7 +566,7 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
                 } else {
                     // If only the second module has this action, we need to use a dummy action decision diagram
                     // for the first module.
-                    left.synchronizingActionToDecisionDiagramMap[actionIndex] = DdPrismModelBuilder<Type, ValueType>::combineUnsynchronizedActions(
+                    left.synchronizingActionToDecisionDiagramMap[actionIndex] = DdPrismModelBuilder<ValueType>::combineUnsynchronizedActions(
                         generationInfo, emptyAction, right.synchronizingActionToDecisionDiagramMap[actionIndex], left.identity, right.identity);
                 }
             }
@@ -586,29 +581,29 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
         left.numberOfUsedNondeterminismVariables = std::max(left.numberOfUsedNondeterminismVariables, numberOfUsedNondeterminismVariables);
     }
 
-    typename DdPrismModelBuilder<Type, ValueType>::GenerationInformation& generationInfo;
+    typename DdPrismModelBuilder<ValueType>::GenerationInformation& generationInfo;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
-bool DdPrismModelBuilder<Type, ValueType>::canHandle(storm::prism::Program const& program) {
+template<typename ValueType>
+bool DdPrismModelBuilder<ValueType>::canHandle(storm::prism::Program const& program) {
     return !program.hasUnboundedVariables() && (program.getModelType() != storm::prism::Program::ModelType::PTA);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-DdPrismModelBuilder<Type, ValueType>::Options::Options()
+template<typename ValueType>
+DdPrismModelBuilder<ValueType>::Options::Options()
     : buildAllRewardModels(false), rewardModelsToBuild(), buildAllLabels(false), labelsToBuild(), terminalStates() {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-DdPrismModelBuilder<Type, ValueType>::Options::Options(storm::logic::Formula const& formula)
+template<typename ValueType>
+DdPrismModelBuilder<ValueType>::Options::Options(storm::logic::Formula const& formula)
     : buildAllRewardModels(false), rewardModelsToBuild(), buildAllLabels(false), labelsToBuild(std::set<std::string>()) {
     this->preserveFormula(formula);
     this->setTerminalStatesFromFormula(formula);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-DdPrismModelBuilder<Type, ValueType>::Options::Options(std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas)
+template<typename ValueType>
+DdPrismModelBuilder<ValueType>::Options::Options(std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas)
     : buildAllRewardModels(false), rewardModelsToBuild(), buildAllLabels(false), labelsToBuild() {
     for (auto const& formula : formulas) {
         this->preserveFormula(*formula);
@@ -618,8 +613,8 @@ DdPrismModelBuilder<Type, ValueType>::Options::Options(std::vector<std::shared_p
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void DdPrismModelBuilder<Type, ValueType>::Options::preserveFormula(storm::logic::Formula const& formula) {
+template<typename ValueType>
+void DdPrismModelBuilder<ValueType>::Options::preserveFormula(storm::logic::Formula const& formula) {
     // If we already had terminal states, we need to erase them.
     terminalStates.clear();
 
@@ -639,29 +634,28 @@ void DdPrismModelBuilder<Type, ValueType>::Options::preserveFormula(storm::logic
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void DdPrismModelBuilder<Type, ValueType>::Options::setTerminalStatesFromFormula(storm::logic::Formula const& formula) {
+template<typename ValueType>
+void DdPrismModelBuilder<ValueType>::Options::setTerminalStatesFromFormula(storm::logic::Formula const& formula) {
     terminalStates = getTerminalStatesFromFormula(formula);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-struct DdPrismModelBuilder<Type, ValueType>::SystemResult {
-    SystemResult(storm::dd::Add<Type, ValueType> const& allTransitionsDd, DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram const& globalModule,
-                 boost::optional<storm::dd::Add<Type, ValueType>> const& stateActionDd)
+template<typename ValueType>
+struct DdPrismModelBuilder<ValueType>::SystemResult {
+    SystemResult(storm::dd::Add<ValueType> const& allTransitionsDd, DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram const& globalModule,
+                 boost::optional<storm::dd::Add<ValueType>> const& stateActionDd)
         : allTransitionsDd(allTransitionsDd), globalModule(globalModule), stateActionDd(stateActionDd) {
         // Intentionally left empty.
     }
 
-    storm::dd::Add<Type, ValueType> allTransitionsDd;
-    typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram globalModule;
-    boost::optional<storm::dd::Add<Type, ValueType>> stateActionDd;
+    storm::dd::Add<ValueType> allTransitionsDd;
+    typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram globalModule;
+    boost::optional<storm::dd::Add<ValueType>> stateActionDd;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::UpdateDecisionDiagram DdPrismModelBuilder<Type, ValueType>::createUpdateDecisionDiagram(
-    GenerationInformation& generationInfo, storm::prism::Module const& module, storm::dd::Add<Type, ValueType> const& guard,
-    storm::prism::Update const& update) {
-    storm::dd::Add<Type, ValueType> updateDd = generationInfo.manager->template getAddOne<ValueType>();
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::UpdateDecisionDiagram DdPrismModelBuilder<ValueType>::createUpdateDecisionDiagram(
+    GenerationInformation& generationInfo, storm::prism::Module const& module, storm::dd::Add<ValueType> const& guard, storm::prism::Update const& update) {
+    storm::dd::Add<ValueType> updateDd = generationInfo.manager->template getAddOne<ValueType>();
 
     STORM_LOG_TRACE("Translating update " << update);
 
@@ -675,16 +669,16 @@ typename DdPrismModelBuilder<Type, ValueType>::UpdateDecisionDiagram DdPrismMode
 
         // Translate the written variable.
         auto const& primedMetaVariable = generationInfo.variableToColumnMetaVariableMap->at(assignment.getVariable());
-        storm::dd::Add<Type, ValueType> writtenVariable = generationInfo.manager->template getIdentity<ValueType>(primedMetaVariable);
+        storm::dd::Add<ValueType> writtenVariable = generationInfo.manager->template getIdentity<ValueType>(primedMetaVariable);
 
         // Translate the expression that is being assigned.
-        storm::dd::Add<Type, ValueType> updateExpression = generationInfo.rowExpressionAdapter->translateExpression(assignment.getExpression());
+        storm::dd::Add<ValueType> updateExpression = generationInfo.rowExpressionAdapter->translateExpression(assignment.getExpression());
 
         // Combine the update expression with the guard.
-        storm::dd::Add<Type, ValueType> result = updateExpression * guard;
+        storm::dd::Add<ValueType> result = updateExpression * guard;
 
         // Combine the variable and the assigned expression.
-        storm::dd::Add<Type, ValueType> tmp = result;
+        storm::dd::Add<ValueType> tmp = result;
         result = result.equals(writtenVariable).template toAdd<ValueType>();
         result *= guard;
 
@@ -718,12 +712,12 @@ typename DdPrismModelBuilder<Type, ValueType>::UpdateDecisionDiagram DdPrismMode
     return UpdateDecisionDiagram(updateDd, assignedGlobalVariables);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismModelBuilder<Type, ValueType>::createCommandDecisionDiagram(
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::ActionDecisionDiagram DdPrismModelBuilder<ValueType>::createCommandDecisionDiagram(
     GenerationInformation& generationInfo, storm::prism::Module const& module, storm::prism::Command const& command) {
     STORM_LOG_TRACE("Translating guard " << command.getGuardExpression());
-    storm::dd::Bdd<Type> guard = generationInfo.rowExpressionAdapter->translateBooleanExpression(command.getGuardExpression()) &&
-                                 generationInfo.moduleToRangeMap[module.getName()].notZero();
+    storm::dd::Bdd guard = generationInfo.rowExpressionAdapter->translateBooleanExpression(command.getGuardExpression()) &&
+                           generationInfo.moduleToRangeMap[module.getName()].notZero();
     STORM_LOG_WARN_COND(!guard.isZero(), "The guard '" << command.getGuardExpression() << "' is unsatisfiable.");
 
     if (!guard.isZero()) {
@@ -762,10 +756,10 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
         }
 
         // Now combine the update DDs to the command DD.
-        storm::dd::Add<Type, ValueType> commandDd = generationInfo.manager->template getAddZero<ValueType>();
+        storm::dd::Add<ValueType> commandDd = generationInfo.manager->template getAddZero<ValueType>();
         auto updateResultsIt = updateResults.begin();
         for (auto updateIt = command.getUpdates().begin(), updateIte = command.getUpdates().end(); updateIt != updateIte; ++updateIt, ++updateResultsIt) {
-            storm::dd::Add<Type, ValueType> probabilityDd = generationInfo.rowExpressionAdapter->translateExpression(updateIt->getLikelihoodExpression());
+            storm::dd::Add<ValueType> probabilityDd = generationInfo.rowExpressionAdapter->translateExpression(updateIt->getLikelihoodExpression());
             commandDd += updateResultsIt->updateDd * probabilityDd;
         }
 
@@ -775,8 +769,8 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismModelBuilder<Type, ValueType>::createActionDecisionDiagram(
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::ActionDecisionDiagram DdPrismModelBuilder<ValueType>::createActionDecisionDiagram(
     GenerationInformation& generationInfo, storm::prism::Module const& module, uint_fast64_t synchronizationActionIndex,
     uint_fast64_t nondeterminismVariableOffset) {
     std::vector<ActionDecisionDiagram> commandDds;
@@ -813,10 +807,10 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> DdPrismModelBuilder<Type, ValueType>::equalizeAssignedGlobalVariables(GenerationInformation const& generationInfo,
-                                                                                                             ActionDecisionDiagram& action1,
-                                                                                                             ActionDecisionDiagram& action2) {
+template<typename ValueType>
+std::set<storm::expressions::Variable> DdPrismModelBuilder<ValueType>::equalizeAssignedGlobalVariables(GenerationInformation const& generationInfo,
+                                                                                                       ActionDecisionDiagram& action1,
+                                                                                                       ActionDecisionDiagram& action2) {
     // Start by gathering all variables that were written in at least one action DD.
     std::set<storm::expressions::Variable> globalVariablesInActionDd;
     std::set_union(action1.assignedGlobalVariables.begin(), action1.assignedGlobalVariables.end(), action2.assignedGlobalVariables.begin(),
@@ -839,9 +833,9 @@ std::set<storm::expressions::Variable> DdPrismModelBuilder<Type, ValueType>::equ
     return globalVariablesInActionDd;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> DdPrismModelBuilder<Type, ValueType>::equalizeAssignedGlobalVariables(GenerationInformation const& generationInfo,
-                                                                                                             std::vector<ActionDecisionDiagram>& actionDds) {
+template<typename ValueType>
+std::set<storm::expressions::Variable> DdPrismModelBuilder<ValueType>::equalizeAssignedGlobalVariables(GenerationInformation const& generationInfo,
+                                                                                                       std::vector<ActionDecisionDiagram>& actionDds) {
     // Start by gathering all variables that were written in at least one action DD.
     std::set<storm::expressions::Variable> globalVariablesInActionDd;
     for (auto const& commandDd : actionDds) {
@@ -864,12 +858,12 @@ std::set<storm::expressions::Variable> DdPrismModelBuilder<Type, ValueType>::equ
     return globalVariablesInActionDd;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismModelBuilder<Type, ValueType>::combineCommandsToActionMarkovChain(
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::ActionDecisionDiagram DdPrismModelBuilder<ValueType>::combineCommandsToActionMarkovChain(
     GenerationInformation& generationInfo, std::vector<ActionDecisionDiagram>& commandDds) {
-    storm::dd::Bdd<Type> allGuards = generationInfo.manager->getBddZero();
-    storm::dd::Add<Type, ValueType> allCommands = generationInfo.manager->template getAddZero<ValueType>();
-    storm::dd::Bdd<Type> temporary;
+    storm::dd::Bdd allGuards = generationInfo.manager->getBddZero();
+    storm::dd::Add<ValueType> allCommands = generationInfo.manager->template getAddZero<ValueType>();
+    storm::dd::Bdd temporary;
 
     // Make all command DDs assign to the same global variables.
     std::set<storm::expressions::Variable> assignedGlobalVariables = equalizeAssignedGlobalVariables(generationInfo, commandDds);
@@ -890,11 +884,10 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
     return ActionDecisionDiagram(allGuards, allCommands, assignedGlobalVariables);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::encodeChoice(GenerationInformation& generationInfo,
-                                                                                   uint_fast64_t nondeterminismVariableOffset,
-                                                                                   uint_fast64_t numberOfBinaryVariables, int_fast64_t value) {
-    storm::dd::Add<Type, ValueType> result = generationInfo.manager->template getAddZero<ValueType>();
+template<typename ValueType>
+storm::dd::Add<ValueType> DdPrismModelBuilder<ValueType>::encodeChoice(GenerationInformation& generationInfo, uint_fast64_t nondeterminismVariableOffset,
+                                                                       uint_fast64_t numberOfBinaryVariables, int_fast64_t value) {
+    storm::dd::Add<ValueType> result = generationInfo.manager->template getAddZero<ValueType>();
 
     STORM_LOG_TRACE("Encoding " << value << " with " << numberOfBinaryVariables << " binary variable(s) starting from offset " << nondeterminismVariableOffset
                                 << ".");
@@ -912,17 +905,17 @@ storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::encodeChoi
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismModelBuilder<Type, ValueType>::combineCommandsToActionMDP(
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::ActionDecisionDiagram DdPrismModelBuilder<ValueType>::combineCommandsToActionMDP(
     GenerationInformation& generationInfo, std::vector<ActionDecisionDiagram>& commandDds, uint_fast64_t nondeterminismVariableOffset) {
-    storm::dd::Bdd<Type> allGuards = generationInfo.manager->getBddZero();
-    storm::dd::Add<Type, ValueType> allCommands = generationInfo.manager->template getAddZero<ValueType>();
+    storm::dd::Bdd allGuards = generationInfo.manager->getBddZero();
+    storm::dd::Add<ValueType> allCommands = generationInfo.manager->template getAddZero<ValueType>();
 
     // Make all command DDs assign to the same global variables.
     std::set<storm::expressions::Variable> assignedGlobalVariables = equalizeAssignedGlobalVariables(generationInfo, commandDds);
 
     // Sum all guards, so we can read off the maximal number of nondeterministic choices in any given state.
-    storm::dd::Add<Type, uint_fast64_t> sumOfGuards = generationInfo.manager->template getAddZero<uint_fast64_t>();
+    storm::dd::Add<uint_fast64_t> sumOfGuards = generationInfo.manager->template getAddZero<uint_fast64_t>();
     for (auto const& commandDd : commandDds) {
         sumOfGuards += commandDd.guardDd.template toAdd<uint_fast64_t>();
         allGuards |= commandDd.guardDd;
@@ -944,9 +937,9 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
         // Calculate number of required variables to encode the nondeterminism.
         uint_fast64_t numberOfBinaryVariables = static_cast<uint_fast64_t>(std::ceil(std::log2(maxChoices)));
 
-        storm::dd::Bdd<Type> equalsNumberOfChoicesDd;
-        std::vector<storm::dd::Add<Type, ValueType>> choiceDds(maxChoices, generationInfo.manager->template getAddZero<ValueType>());
-        std::vector<storm::dd::Bdd<Type>> remainingDds(maxChoices, generationInfo.manager->getBddZero());
+        storm::dd::Bdd equalsNumberOfChoicesDd;
+        std::vector<storm::dd::Add<ValueType>> choiceDds(maxChoices, generationInfo.manager->template getAddZero<ValueType>());
+        std::vector<storm::dd::Bdd> remainingDds(maxChoices, generationInfo.manager->getBddZero());
 
         for (uint_fast64_t currentChoices = 1; currentChoices <= maxChoices; ++currentChoices) {
             // Determine the set of states with exactly currentChoices choices.
@@ -966,7 +959,7 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
             for (std::size_t j = 0; j < commandDds.size(); ++j) {
                 // Check if command guard overlaps with equalsNumberOfChoicesDd. That is, there are states with exactly currentChoices
                 // choices such that one outgoing choice is given by the j-th command.
-                storm::dd::Bdd<Type> guardChoicesIntersection = commandDds[j].guardDd && equalsNumberOfChoicesDd;
+                storm::dd::Bdd guardChoicesIntersection = commandDds[j].guardDd && equalsNumberOfChoicesDd;
 
                 // If there is no such state, continue with the next command.
                 if (guardChoicesIntersection.isZero()) {
@@ -976,7 +969,7 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
                 // Split the nondeterministic choices.
                 for (uint_fast64_t k = 0; k < currentChoices; ++k) {
                     // Calculate the overlapping part of command guard and the remaining DD.
-                    storm::dd::Bdd<Type> remainingGuardChoicesIntersection = guardChoicesIntersection && remainingDds[k];
+                    storm::dd::Bdd remainingGuardChoicesIntersection = guardChoicesIntersection && remainingDds[k];
 
                     // Check if we can add some overlapping parts to the current index.
                     if (!remainingGuardChoicesIntersection.isZero()) {
@@ -1010,8 +1003,8 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismModelBuilder<Type, ValueType>::combineSynchronizingActions(
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::ActionDecisionDiagram DdPrismModelBuilder<ValueType>::combineSynchronizingActions(
     ActionDecisionDiagram const& action1, ActionDecisionDiagram const& action2) {
     std::set<storm::expressions::Variable> assignedGlobalVariables;
     std::set_union(action1.assignedGlobalVariables.begin(), action1.assignedGlobalVariables.end(), action2.assignedGlobalVariables.begin(),
@@ -1020,10 +1013,10 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
                                  std::max(action1.numberOfUsedNondeterminismVariables, action2.numberOfUsedNondeterminismVariables));
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismModelBuilder<Type, ValueType>::combineUnsynchronizedActions(
-    GenerationInformation const& generationInfo, ActionDecisionDiagram& action1, ActionDecisionDiagram& action2,
-    storm::dd::Add<Type, ValueType> const& identityDd1, storm::dd::Add<Type, ValueType> const& identityDd2) {
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::ActionDecisionDiagram DdPrismModelBuilder<ValueType>::combineUnsynchronizedActions(
+    GenerationInformation const& generationInfo, ActionDecisionDiagram& action1, ActionDecisionDiagram& action2, storm::dd::Add<ValueType> const& identityDd1,
+    storm::dd::Add<ValueType> const& identityDd2) {
     // First extend the action DDs by the other identities.
     STORM_LOG_TRACE("Multiplying identities to combine unsynchronized actions.");
     action1.transitionsDd = action1.transitionsDd * identityDd2;
@@ -1033,8 +1026,8 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
     return combineUnsynchronizedActions(generationInfo, action1, action2);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismModelBuilder<Type, ValueType>::combineUnsynchronizedActions(
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::ActionDecisionDiagram DdPrismModelBuilder<ValueType>::combineUnsynchronizedActions(
     GenerationInformation const& generationInfo, ActionDecisionDiagram& action1, ActionDecisionDiagram& action2) {
     STORM_LOG_TRACE("Combining unsynchronized actions.");
 
@@ -1054,14 +1047,14 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
         // Bring both choices to the same number of variables that encode the nondeterminism.
         uint_fast64_t numberOfUsedNondeterminismVariables = std::max(action1.numberOfUsedNondeterminismVariables, action2.numberOfUsedNondeterminismVariables);
         if (action1.numberOfUsedNondeterminismVariables > action2.numberOfUsedNondeterminismVariables) {
-            storm::dd::Add<Type, ValueType> nondeterminismEncoding = generationInfo.manager->template getAddOne<ValueType>();
+            storm::dd::Add<ValueType> nondeterminismEncoding = generationInfo.manager->template getAddOne<ValueType>();
 
             for (uint_fast64_t i = action2.numberOfUsedNondeterminismVariables; i < action1.numberOfUsedNondeterminismVariables; ++i) {
                 nondeterminismEncoding *= generationInfo.manager->getEncoding(generationInfo.nondeterminismMetaVariables[i], 0).template toAdd<ValueType>();
             }
             action2.transitionsDd *= nondeterminismEncoding;
         } else if (action2.numberOfUsedNondeterminismVariables > action1.numberOfUsedNondeterminismVariables) {
-            storm::dd::Add<Type, ValueType> nondeterminismEncoding = generationInfo.manager->template getAddOne<ValueType>();
+            storm::dd::Add<ValueType> nondeterminismEncoding = generationInfo.manager->template getAddOne<ValueType>();
 
             for (uint_fast64_t i = action1.numberOfUsedNondeterminismVariables; i < action2.numberOfUsedNondeterminismVariables; ++i) {
                 nondeterminismEncoding *= generationInfo.manager->getEncoding(generationInfo.nondeterminismMetaVariables[i], 0).template toAdd<ValueType>();
@@ -1070,7 +1063,7 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
         }
 
         // Add a new variable that resolves the nondeterminism between the two choices.
-        storm::dd::Add<Type, ValueType> combinedTransitions =
+        storm::dd::Add<ValueType> combinedTransitions =
             generationInfo.manager->getEncoding(generationInfo.nondeterminismMetaVariables[numberOfUsedNondeterminismVariables], 1)
                 .ite(action2.transitionsDd, action1.transitionsDd);
 
@@ -1080,8 +1073,8 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram DdPrismModelBuilder<Type, ValueType>::createModuleDecisionDiagram(
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::ModuleDecisionDiagram DdPrismModelBuilder<ValueType>::createModuleDecisionDiagram(
     GenerationInformation& generationInfo, storm::prism::Module const& module, std::map<uint_fast64_t, uint_fast64_t> const& synchronizingActionToOffsetMap) {
     // Start by creating the action DD for the independent action.
     ActionDecisionDiagram independentActionDd = createActionDecisionDiagram(generationInfo, module, 0, 0);
@@ -1100,10 +1093,9 @@ typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram DdPrismMode
                                  numberOfUsedNondeterminismVariables);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::getSynchronizationDecisionDiagram(GenerationInformation& generationInfo,
-                                                                                                        uint_fast64_t actionIndex) {
-    storm::dd::Add<Type, ValueType> synchronization = generationInfo.manager->template getAddOne<ValueType>();
+template<typename ValueType>
+storm::dd::Add<ValueType> DdPrismModelBuilder<ValueType>::getSynchronizationDecisionDiagram(GenerationInformation& generationInfo, uint_fast64_t actionIndex) {
+    storm::dd::Add<ValueType> synchronization = generationInfo.manager->template getAddOne<ValueType>();
     if (actionIndex != 0) {
         for (uint_fast64_t i = 0; i < generationInfo.synchronizationMetaVariables.size(); ++i) {
             if ((actionIndex - 1) == i) {
@@ -1120,10 +1112,9 @@ storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::getSynchro
     return synchronization;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::createSystemFromModule(GenerationInformation& generationInfo,
-                                                                                             ModuleDecisionDiagram& module) {
-    storm::dd::Add<Type, ValueType> result;
+template<typename ValueType>
+storm::dd::Add<ValueType> DdPrismModelBuilder<ValueType>::createSystemFromModule(GenerationInformation& generationInfo, ModuleDecisionDiagram& module) {
+    storm::dd::Add<ValueType> result;
 
     // Make sure all actions contain all necessary meta variables.
     module.independentAction.ensureContainsVariables(generationInfo.rowMetaVariables, generationInfo.columnMetaVariables);
@@ -1144,14 +1135,14 @@ storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::createSyst
         std::set_difference(generationInfo.allGlobalVariables.begin(), generationInfo.allGlobalVariables.end(),
                             module.independentAction.assignedGlobalVariables.begin(), module.independentAction.assignedGlobalVariables.end(),
                             std::inserter(missingIdentities, missingIdentities.begin()));
-        storm::dd::Add<Type, ValueType> identityEncoding = generationInfo.manager->template getAddOne<ValueType>();
+        storm::dd::Add<ValueType> identityEncoding = generationInfo.manager->template getAddOne<ValueType>();
         for (auto const& variable : missingIdentities) {
             STORM_LOG_TRACE("Multiplying identity of global variable " << variable.getName() << " to independent action.");
             identityEncoding *= generationInfo.variableToIdentityMap.at(variable);
         }
 
         // Add variables to independent action DD.
-        storm::dd::Add<Type, ValueType> nondeterminismEncoding = generationInfo.manager->template getAddOne<ValueType>();
+        storm::dd::Add<ValueType> nondeterminismEncoding = generationInfo.manager->template getAddOne<ValueType>();
         for (uint_fast64_t i = module.independentAction.numberOfUsedNondeterminismVariables; i < numberOfUsedNondeterminismVariables; ++i) {
             nondeterminismEncoding *= generationInfo.manager->getEncoding(generationInfo.nondeterminismMetaVariables[i], 0).template toAdd<ValueType>();
         }
@@ -1159,7 +1150,7 @@ storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::createSyst
         result = identityEncoding * module.independentAction.transitionsDd * nondeterminismEncoding;
 
         // Add variables to synchronized action DDs.
-        std::map<uint_fast64_t, storm::dd::Add<Type, ValueType>> synchronizingActionToDdMap;
+        std::map<uint_fast64_t, storm::dd::Add<ValueType>> synchronizingActionToDdMap;
         for (auto const& synchronizingAction : module.synchronizingActionToDecisionDiagramMap) {
             // Compute missing global variable identities in synchronizing actions.
             missingIdentities = std::set<storm::expressions::Variable>();
@@ -1200,7 +1191,7 @@ storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::createSyst
         std::set_difference(generationInfo.allGlobalVariables.begin(), generationInfo.allGlobalVariables.end(),
                             module.independentAction.assignedGlobalVariables.begin(), module.independentAction.assignedGlobalVariables.end(),
                             std::inserter(missingIdentities, missingIdentities.begin()));
-        storm::dd::Add<Type, ValueType> identityEncoding = generationInfo.manager->template getAddOne<ValueType>();
+        storm::dd::Add<ValueType> identityEncoding = generationInfo.manager->template getAddOne<ValueType>();
         for (auto const& variable : missingIdentities) {
             STORM_LOG_TRACE("Multiplying identity of global variable " << variable.getName() << " to independent action.");
             identityEncoding *= generationInfo.variableToIdentityMap.at(variable);
@@ -1228,18 +1219,17 @@ storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::createSyst
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-typename DdPrismModelBuilder<Type, ValueType>::SystemResult DdPrismModelBuilder<Type, ValueType>::createSystemDecisionDiagram(
-    GenerationInformation& generationInfo) {
-    ModuleComposer<Type, ValueType> composer(generationInfo);
+template<typename ValueType>
+typename DdPrismModelBuilder<ValueType>::SystemResult DdPrismModelBuilder<ValueType>::createSystemDecisionDiagram(GenerationInformation& generationInfo) {
+    ModuleComposer<ValueType> composer(generationInfo);
     ModuleDecisionDiagram system =
         composer.compose(generationInfo.program.specifiesSystemComposition() ? generationInfo.program.getSystemCompositionConstruct().getSystemComposition()
                                                                              : *generationInfo.program.getDefaultSystemComposition());
 
-    storm::dd::Add<Type, ValueType> result = createSystemFromModule(generationInfo, system);
+    storm::dd::Add<ValueType> result = createSystemFromModule(generationInfo, system);
 
     // Create an auxiliary DD that is used later during the construction of reward models.
-    boost::optional<storm::dd::Add<Type, ValueType>> stateActionDd;
+    boost::optional<storm::dd::Add<ValueType>> stateActionDd;
 
     // For DTMCs, we normalize each row to 1 (to account for non-determinism).
     if (generationInfo.program.getModelType() == storm::prism::Program::ModelType::DTMC) {
@@ -1257,13 +1247,12 @@ typename DdPrismModelBuilder<Type, ValueType>::SystemResult DdPrismModelBuilder<
     return SystemResult(result, system, stateActionDd);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Type, ValueType>>
-DdPrismModelBuilder<Type, ValueType>::createRewardModelDecisionDiagrams(
+template<typename ValueType>
+std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> DdPrismModelBuilder<ValueType>::createRewardModelDecisionDiagrams(
     std::vector<std::reference_wrapper<storm::prism::RewardModel const>> const& selectedRewardModels, SystemResult& system,
-    GenerationInformation& generationInfo, ModuleDecisionDiagram const& globalModule, storm::dd::Add<Type, ValueType> const& reachableStatesAdd,
-    storm::dd::Add<Type, ValueType> const& transitionMatrix) {
-    std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Type, ValueType>> rewardModels;
+    GenerationInformation& generationInfo, ModuleDecisionDiagram const& globalModule, storm::dd::Add<ValueType> const& reachableStatesAdd,
+    storm::dd::Add<ValueType> const& transitionMatrix) {
+    std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> rewardModels;
     for (auto const& rewardModel : selectedRewardModels) {
         rewardModels.emplace(rewardModel.get().getName(), createRewardModelDecisionDiagrams(generationInfo, rewardModel.get(), globalModule, reachableStatesAdd,
                                                                                             transitionMatrix, system.stateActionDd));
@@ -1271,30 +1260,29 @@ DdPrismModelBuilder<Type, ValueType>::createRewardModelDecisionDiagrams(
     return rewardModels;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void checkRewards(storm::dd::Add<Type, ValueType> const& rewards, std::string const& rewardType) {
+template<typename ValueType>
+void checkRewards(storm::dd::Add<ValueType> const& rewards, std::string const& rewardType) {
     STORM_LOG_WARN_COND(rewards.getMin() >= 0, "The reward model assigns negative " << rewardType << " to some states.");
     STORM_LOG_WARN_COND(!rewards.isZero(), "The reward model declares " << rewardType << " but does not assign any non-zero values.");
 }
 
-template<storm::dd::DdType Type>
-void checkRewards(storm::dd::Add<Type, storm::RationalFunction> const& rewards, std::string const& rewardType) {
+void checkRewards(storm::dd::Add<storm::RationalFunction> const& rewards, std::string const& rewardType) {
     STORM_LOG_WARN_COND(!rewards.isZero(), "The reward model declares " << rewardType << " but does not assign any non-zero values.");
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::createRewardModelDecisionDiagrams(
+template<typename ValueType>
+storm::models::symbolic::StandardRewardModel<ValueType> DdPrismModelBuilder<ValueType>::createRewardModelDecisionDiagrams(
     GenerationInformation& generationInfo, storm::prism::RewardModel const& rewardModel, ModuleDecisionDiagram const& globalModule,
-    storm::dd::Add<Type, ValueType> const& reachableStatesAdd, storm::dd::Add<Type, ValueType> const& transitionMatrix,
-    boost::optional<storm::dd::Add<Type, ValueType>>& stateActionDd) {
+    storm::dd::Add<ValueType> const& reachableStatesAdd, storm::dd::Add<ValueType> const& transitionMatrix,
+    boost::optional<storm::dd::Add<ValueType>>& stateActionDd) {
     // Start by creating the state reward vector.
-    boost::optional<storm::dd::Add<Type, ValueType>> stateRewards;
+    boost::optional<storm::dd::Add<ValueType>> stateRewards;
     if (rewardModel.hasStateRewards()) {
         stateRewards = generationInfo.manager->template getAddZero<ValueType>();
 
         for (auto const& stateReward : rewardModel.getStateRewards()) {
-            storm::dd::Add<Type, ValueType> states = generationInfo.rowExpressionAdapter->translateExpression(stateReward.getStatePredicateExpression());
-            storm::dd::Add<Type, ValueType> rewards = generationInfo.rowExpressionAdapter->translateExpression(stateReward.getRewardValueExpression());
+            storm::dd::Add<ValueType> states = generationInfo.rowExpressionAdapter->translateExpression(stateReward.getStatePredicateExpression());
+            storm::dd::Add<ValueType> rewards = generationInfo.rowExpressionAdapter->translateExpression(stateReward.getRewardValueExpression());
 
             // Restrict the rewards to those states that satisfy the condition.
             rewards = reachableStatesAdd * states * rewards;
@@ -1307,14 +1295,14 @@ storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilde
     }
 
     // Next, build the state-action reward vector.
-    boost::optional<storm::dd::Add<Type, ValueType>> stateActionRewards;
+    boost::optional<storm::dd::Add<ValueType>> stateActionRewards;
     if (rewardModel.hasStateActionRewards()) {
         stateActionRewards = generationInfo.manager->template getAddZero<ValueType>();
 
         for (auto const& stateActionReward : rewardModel.getStateActionRewards()) {
-            storm::dd::Add<Type, ValueType> states = generationInfo.rowExpressionAdapter->translateExpression(stateActionReward.getStatePredicateExpression());
-            storm::dd::Add<Type, ValueType> rewards = generationInfo.rowExpressionAdapter->translateExpression(stateActionReward.getRewardValueExpression());
-            storm::dd::Add<Type, ValueType> synchronization = generationInfo.manager->template getAddOne<ValueType>();
+            storm::dd::Add<ValueType> states = generationInfo.rowExpressionAdapter->translateExpression(stateActionReward.getStatePredicateExpression());
+            storm::dd::Add<ValueType> rewards = generationInfo.rowExpressionAdapter->translateExpression(stateActionReward.getRewardValueExpression());
+            storm::dd::Add<ValueType> synchronization = generationInfo.manager->template getAddOne<ValueType>();
 
             if (generationInfo.program.getModelType() == storm::prism::Program::ModelType::MDP) {
                 synchronization = getSynchronizationDecisionDiagram(generationInfo, stateActionReward.getActionIndex());
@@ -1323,7 +1311,7 @@ storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilde
                                                         ? globalModule.synchronizingActionToDecisionDiagramMap.at(stateActionReward.getActionIndex())
                                                         : globalModule.independentAction;
             states *= actionDd.guardDd.template toAdd<ValueType>() * reachableStatesAdd;
-            storm::dd::Add<Type, ValueType> stateActionRewardDd = synchronization * states * rewards;
+            storm::dd::Add<ValueType> stateActionRewardDd = synchronization * states * rewards;
 
             // If we are building the state-action rewards for an MDP, we need to make sure that the reward is
             // only given on legal nondeterminism encodings, which is why we multiply with the state-action DD.
@@ -1357,20 +1345,20 @@ storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilde
     }
 
     // Then build the transition reward matrix.
-    boost::optional<storm::dd::Add<Type, ValueType>> transitionRewards;
+    boost::optional<storm::dd::Add<ValueType>> transitionRewards;
     if (rewardModel.hasTransitionRewards()) {
         transitionRewards = generationInfo.manager->template getAddZero<ValueType>();
 
         for (auto const& transitionReward : rewardModel.getTransitionRewards()) {
-            storm::dd::Add<Type, ValueType> sourceStates =
+            storm::dd::Add<ValueType> sourceStates =
                 generationInfo.rowExpressionAdapter->translateExpression(transitionReward.getSourceStatePredicateExpression());
-            storm::dd::Add<Type, ValueType> targetStates =
+            storm::dd::Add<ValueType> targetStates =
                 generationInfo.rowExpressionAdapter->translateExpression(transitionReward.getTargetStatePredicateExpression());
-            storm::dd::Add<Type, ValueType> rewards = generationInfo.rowExpressionAdapter->translateExpression(transitionReward.getRewardValueExpression());
+            storm::dd::Add<ValueType> rewards = generationInfo.rowExpressionAdapter->translateExpression(transitionReward.getRewardValueExpression());
 
-            storm::dd::Add<Type, ValueType> synchronization = generationInfo.manager->template getAddOne<ValueType>();
+            storm::dd::Add<ValueType> synchronization = generationInfo.manager->template getAddOne<ValueType>();
 
-            storm::dd::Add<Type, ValueType> transitions;
+            storm::dd::Add<ValueType> transitions;
             if (transitionReward.isLabeled()) {
                 if (generationInfo.program.getModelType() == storm::prism::Program::ModelType::MDP) {
                     synchronization = getSynchronizationDecisionDiagram(generationInfo, transitionReward.getActionIndex());
@@ -1383,7 +1371,7 @@ storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilde
                 transitions = globalModule.independentAction.transitionsDd;
             }
 
-            storm::dd::Add<Type, ValueType> transitionRewardDd = synchronization * sourceStates * targetStates * rewards;
+            storm::dd::Add<ValueType> transitionRewardDd = synchronization * sourceStates * targetStates * rewards;
             if (generationInfo.program.getModelType() == storm::prism::Program::ModelType::DTMC) {
                 // For DTMCs we need to keep the weighting for the scaling that follows.
                 transitionRewardDd = transitions * transitionRewardDd;
@@ -1405,23 +1393,24 @@ storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilde
         }
     }
 
-    return storm::models::symbolic::StandardRewardModel<Type, ValueType>(stateRewards, stateActionRewards, transitionRewards);
+    return storm::models::symbolic::StandardRewardModel<ValueType>(stateRewards, stateActionRewards, transitionRewards);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBuilder<Type, ValueType>::buildInternal(
-    storm::prism::Program const& program, Options const& options, std::shared_ptr<storm::dd::DdManager<Type>> const& manager) {
+template<typename ValueType>
+std::shared_ptr<storm::models::symbolic::Model<ValueType>> DdPrismModelBuilder<ValueType>::buildInternal(storm::prism::Program const& program,
+                                                                                                         Options const& options,
+                                                                                                         std::shared_ptr<storm::dd::DdManager> const& manager) {
     // Start by initializing the structure used for storing all information needed during the model generation.
     // In particular, this creates the meta variables used to encode the model.
     GenerationInformation generationInfo(program, manager);
 
     SystemResult system = createSystemDecisionDiagram(generationInfo);
-    storm::dd::Add<Type, ValueType> transitionMatrix = system.allTransitionsDd;
+    storm::dd::Add<ValueType> transitionMatrix = system.allTransitionsDd;
 
     ModuleDecisionDiagram const& globalModule = system.globalModule;
 
     // If we were asked to treat some states as terminal states, we cut away their transitions now.
-    storm::dd::Bdd<Type> terminalStatesBdd = generationInfo.manager->getBddZero();
+    storm::dd::Bdd terminalStatesBdd = generationInfo.manager->getBddZero();
     if (!options.terminalStates.empty()) {
         storm::expressions::Expression terminalExpression = options.terminalStates.asExpression([&program](std::string const& labelName) {
             if (program.hasLabel(labelName)) {
@@ -1439,25 +1428,25 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
     }
 
     // Cut the transitions and rewards to the reachable fragment of the state space.
-    storm::dd::Bdd<Type> initialStates = createInitialStatesDecisionDiagram(generationInfo);
+    storm::dd::Bdd initialStates = createInitialStatesDecisionDiagram(generationInfo);
 
-    storm::dd::Bdd<Type> transitionMatrixBdd = transitionMatrix.notZero();
+    storm::dd::Bdd transitionMatrixBdd = transitionMatrix.notZero();
     if (program.getModelType() == storm::prism::Program::ModelType::MDP) {
         transitionMatrixBdd = transitionMatrixBdd.existsAbstract(generationInfo.allNondeterminismVariables);
     }
 
-    storm::dd::Bdd<Type> reachableStates = storm::utility::dd::computeReachableStates<Type>(initialStates, transitionMatrixBdd, generationInfo.rowMetaVariables,
-                                                                                            generationInfo.columnMetaVariables)
-                                               .first;
-    storm::dd::Add<Type, ValueType> reachableStatesAdd = reachableStates.template toAdd<ValueType>();
+    storm::dd::Bdd reachableStates =
+        storm::utility::dd::computeReachableStates(initialStates, transitionMatrixBdd, generationInfo.rowMetaVariables, generationInfo.columnMetaVariables)
+            .first;
+    storm::dd::Add<ValueType> reachableStatesAdd = reachableStates.template toAdd<ValueType>();
     transitionMatrix *= reachableStatesAdd;
     if (system.stateActionDd) {
         system.stateActionDd.get() *= reachableStatesAdd;
     }
 
     // Detect deadlocks and 1) fix them if requested 2) throw an error otherwise.
-    storm::dd::Bdd<Type> statesWithTransition = transitionMatrixBdd.existsAbstract(generationInfo.columnMetaVariables);
-    storm::dd::Bdd<Type> deadlockStates = reachableStates && !statesWithTransition;
+    storm::dd::Bdd statesWithTransition = transitionMatrixBdd.existsAbstract(generationInfo.columnMetaVariables);
+    storm::dd::Bdd deadlockStates = reachableStates && !statesWithTransition;
 
     // If there are deadlocks, either fix them or raise an error.
     if (!deadlockStates.isZero()) {
@@ -1465,14 +1454,14 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
         if (options.fixDeadlocks) {
             STORM_LOG_INFO("Fixing deadlocks in " << deadlockStates.getNonZeroCount() << " states. The first three of these states are: ");
 
-            storm::dd::Add<Type, ValueType> deadlockStatesAdd = deadlockStates.template toAdd<ValueType>();
+            storm::dd::Add<ValueType> deadlockStatesAdd = deadlockStates.template toAdd<ValueType>();
             uint_fast64_t count = 0;
             for (auto it = deadlockStatesAdd.begin(), ite = deadlockStatesAdd.end(); it != ite && count < 3; ++it, ++count) {
                 STORM_LOG_INFO((*it).first.toPrettyString(generationInfo.rowMetaVariables) << '\n');
             }
 
             if (program.getModelType() == storm::prism::Program::ModelType::DTMC || program.getModelType() == storm::prism::Program::ModelType::CTMC) {
-                storm::dd::Add<Type, ValueType> identity = globalModule.identity;
+                storm::dd::Add<ValueType> identity = globalModule.identity;
 
                 // Make sure that global variables do not change along the introduced self-loops.
                 for (auto const& var : generationInfo.allGlobalVariables) {
@@ -1484,7 +1473,7 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
             } else if (program.getModelType() == storm::prism::Program::ModelType::MDP) {
                 // For MDPs, however, we need to select an action associated with the self-loop, if we do not
                 // want to attach a lot of self-loops to the deadlock states.
-                storm::dd::Add<Type, ValueType> action = generationInfo.manager->template getAddOne<ValueType>();
+                storm::dd::Add<ValueType> action = generationInfo.manager->template getAddOne<ValueType>();
                 for (auto const& metaVariable : generationInfo.allNondeterminismVariables) {
                     action *= generationInfo.manager->template getIdentity<ValueType>(metaVariable);
                 }
@@ -1525,7 +1514,7 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
         selectedRewardModels.push_back(program.getRewardModel(0));
     }
 
-    std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Type, ValueType>> rewardModels =
+    std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> rewardModels =
         createRewardModelDecisionDiagrams(selectedRewardModels, system, generationInfo, globalModule, reachableStatesAdd, transitionMatrix);
 
     // Build the labels that can be accessed as a shortcut.
@@ -1534,19 +1523,19 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
         labelToExpressionMapping.emplace(label.getName(), label.getStatePredicateExpression());
     }
 
-    std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> result;
+    std::shared_ptr<storm::models::symbolic::Model<ValueType>> result;
     if (program.getModelType() == storm::prism::Program::ModelType::DTMC) {
-        result = std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>>(new storm::models::symbolic::Dtmc<Type, ValueType>(
+        result = std::shared_ptr<storm::models::symbolic::Model<ValueType>>(new storm::models::symbolic::Dtmc<ValueType>(
             generationInfo.manager, reachableStates, initialStates, deadlockStates, transitionMatrix, generationInfo.rowMetaVariables,
             generationInfo.rowExpressionAdapter, generationInfo.columnMetaVariables, generationInfo.rowColumnMetaVariablePairs, labelToExpressionMapping,
             rewardModels));
     } else if (program.getModelType() == storm::prism::Program::ModelType::CTMC) {
-        result = std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>>(new storm::models::symbolic::Ctmc<Type, ValueType>(
+        result = std::shared_ptr<storm::models::symbolic::Model<ValueType>>(new storm::models::symbolic::Ctmc<ValueType>(
             generationInfo.manager, reachableStates, initialStates, deadlockStates, transitionMatrix, system.stateActionDd, generationInfo.rowMetaVariables,
             generationInfo.rowExpressionAdapter, generationInfo.columnMetaVariables, generationInfo.rowColumnMetaVariablePairs, labelToExpressionMapping,
             rewardModels));
     } else if (program.getModelType() == storm::prism::Program::ModelType::MDP) {
-        result = std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>>(new storm::models::symbolic::Mdp<Type, ValueType>(
+        result = std::shared_ptr<storm::models::symbolic::Model<ValueType>>(new storm::models::symbolic::Mdp<ValueType>(
             generationInfo.manager, reachableStates, initialStates, deadlockStates, transitionMatrix, generationInfo.rowMetaVariables,
             generationInfo.rowExpressionAdapter, generationInfo.columnMetaVariables, generationInfo.rowColumnMetaVariablePairs,
             generationInfo.allNondeterminismVariables, labelToExpressionMapping, rewardModels));
@@ -1561,10 +1550,9 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBuilder<Type, ValueType>::build(storm::Environment const& env,
-                                                                                                             storm::prism::Program const& program,
-                                                                                                             Options const& options) {
+template<typename ValueType>
+std::shared_ptr<storm::models::symbolic::Model<ValueType>> DdPrismModelBuilder<ValueType>::build(storm::Environment const& env, storm::dd::DdType ddType,
+                                                                                                 storm::prism::Program const& program, Options const& options) {
     if (!std::is_same<ValueType, storm::RationalFunction>::value && program.hasUndefinedConstants()) {
         std::vector<std::reference_wrapper<storm::prism::Constant const>> undefinedConstants = program.getUndefinedConstants();
         std::stringstream stream;
@@ -1587,15 +1575,15 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
 
     STORM_LOG_TRACE("Building representation of program:\n" << program << '\n');
 
-    auto manager = std::make_shared<storm::dd::DdManager<Type>>(env);
-    std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> result;
+    auto manager = storm::dd::DdManager::create(ddType, env);
+    std::shared_ptr<storm::models::symbolic::Model<ValueType>> result;
     manager->execute([&program, &options, &manager, &result, this]() { result = this->buildInternal(program, options, manager); });
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> DdPrismModelBuilder<Type, ValueType>::createInitialStatesDecisionDiagram(GenerationInformation& generationInfo) {
-    storm::dd::Bdd<Type> initialStates = generationInfo.rowExpressionAdapter->translateExpression(generationInfo.program.getInitialStatesExpression()).toBdd();
+template<typename ValueType>
+storm::dd::Bdd DdPrismModelBuilder<ValueType>::createInitialStatesDecisionDiagram(GenerationInformation& generationInfo) {
+    storm::dd::Bdd initialStates = generationInfo.rowExpressionAdapter->translateExpression(generationInfo.program.getInitialStatesExpression()).toBdd();
 
     for (auto const& metaVariable : generationInfo.rowMetaVariables) {
         initialStates &= generationInfo.manager->getRange(metaVariable);
@@ -1605,11 +1593,9 @@ storm::dd::Bdd<Type> DdPrismModelBuilder<Type, ValueType>::createInitialStatesDe
 }
 
 // Explicitly instantiate the symbolic model builder.
-template class DdPrismModelBuilder<storm::dd::DdType::CUDD>;
-template class DdPrismModelBuilder<storm::dd::DdType::Sylvan>;
-
-template class DdPrismModelBuilder<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class DdPrismModelBuilder<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class DdPrismModelBuilder<double>;
+template class DdPrismModelBuilder<storm::RationalNumber>;
+template class DdPrismModelBuilder<storm::RationalFunction>;
 
 }  // namespace builder
 }  // namespace storm

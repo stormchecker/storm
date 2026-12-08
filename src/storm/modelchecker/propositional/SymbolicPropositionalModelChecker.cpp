@@ -31,9 +31,9 @@ std::unique_ptr<CheckResult> SymbolicPropositionalModelChecker<ModelType>::check
     Environment const& env, CheckTask<storm::logic::BooleanLiteralFormula, ValueType> const& checkTask) {
     storm::logic::BooleanLiteralFormula const& stateFormula = checkTask.getFormula();
     if (stateFormula.isTrueFormula()) {
-        return std::unique_ptr<CheckResult>(new SymbolicQualitativeCheckResult<DdType>(model.getReachableStates(), model.getReachableStates()));
+        return std::unique_ptr<CheckResult>(new SymbolicQualitativeCheckResult(model.getReachableStates(), model.getReachableStates()));
     } else {
-        return std::unique_ptr<CheckResult>(new SymbolicQualitativeCheckResult<DdType>(model.getReachableStates(), model.getManager().getBddZero()));
+        return std::unique_ptr<CheckResult>(new SymbolicQualitativeCheckResult(model.getReachableStates(), model.getManager().getBddZero()));
     }
 }
 
@@ -43,14 +43,14 @@ std::unique_ptr<CheckResult> SymbolicPropositionalModelChecker<ModelType>::check
     storm::logic::AtomicLabelFormula const& stateFormula = checkTask.getFormula();
     STORM_LOG_THROW(model.hasLabel(stateFormula.getLabel()), storm::exceptions::InvalidPropertyException,
                     "The property refers to unknown label '" << stateFormula.getLabel() << "'.");
-    return std::unique_ptr<CheckResult>(new SymbolicQualitativeCheckResult<DdType>(model.getReachableStates(), model.getStates(stateFormula.getLabel())));
+    return std::unique_ptr<CheckResult>(new SymbolicQualitativeCheckResult(model.getReachableStates(), model.getStates(stateFormula.getLabel())));
 }
 
 template<typename ModelType>
 std::unique_ptr<CheckResult> SymbolicPropositionalModelChecker<ModelType>::checkAtomicExpressionFormula(
     Environment const& env, CheckTask<storm::logic::AtomicExpressionFormula, ValueType> const& checkTask) {
     storm::logic::AtomicExpressionFormula const& stateFormula = checkTask.getFormula();
-    return std::unique_ptr<CheckResult>(new SymbolicQualitativeCheckResult<DdType>(model.getReachableStates(), model.getStates(stateFormula.getExpression())));
+    return std::unique_ptr<CheckResult>(new SymbolicQualitativeCheckResult(model.getReachableStates(), model.getStates(stateFormula.getExpression())));
 }
 
 template<typename ModelType>
@@ -59,30 +59,24 @@ ModelType const& SymbolicPropositionalModelChecker<ModelType>::getModel() const 
 }
 
 // Explicitly instantiate the template class.
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Model<storm::dd::DdType::CUDD, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::CUDD, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::CUDD, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::MarkovAutomaton<storm::dd::DdType::CUDD, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::CUDD, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::MarkovAutomaton<storm::dd::DdType::Sylvan, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, double>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::MarkovAutomaton<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::MarkovAutomaton<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
-template class SymbolicPropositionalModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Model<double>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Dtmc<double>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Ctmc<double>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Mdp<double>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::MarkovAutomaton<double>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<double>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Model<storm::RationalNumber>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Dtmc<storm::RationalNumber>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Ctmc<storm::RationalNumber>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Mdp<storm::RationalNumber>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::MarkovAutomaton<storm::RationalNumber>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::RationalNumber>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Model<storm::RationalFunction>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Dtmc<storm::RationalFunction>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Ctmc<storm::RationalFunction>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::Mdp<storm::RationalFunction>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::MarkovAutomaton<storm::RationalFunction>>;
+template class SymbolicPropositionalModelChecker<storm::models::symbolic::StochasticTwoPlayerGame<storm::RationalFunction>>;
 
 }  // namespace modelchecker
 }  // namespace storm

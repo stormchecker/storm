@@ -3,22 +3,20 @@
 #include "storm-gamebased-ar/abstraction/StateSet.h"
 
 #include "storm/dd/Bdd.h"
-#include "storm/dd/DdType.h"
 
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type>
 class SymbolicStateSet : public StateSet {
    public:
-    SymbolicStateSet(storm::dd::Bdd<Type> const& states);
+    SymbolicStateSet(storm::dd::Bdd const& states);
 
     virtual bool isSymbolic() const override;
 
-    storm::dd::Bdd<Type> const& getStates() const;
+    storm::dd::Bdd const& getStates() const;
 
    private:
-    storm::dd::Bdd<Type> states;
+    storm::dd::Bdd states;
 };
 
 }  // namespace abstraction

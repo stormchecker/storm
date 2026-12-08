@@ -8,43 +8,43 @@
 
 #include "storm-config.h"
 #include "storm/adapters/cudd.h"
-#include "storm/dd/AddIterator.h"
+#include "storm/dd/impl/AddIteratorImpl.h"
 #include "storm/expressions/SimpleValuation.h"
 
 namespace storm {
 namespace dd {
 // Forward-declare the DdManager class.
 template<DdType Type>
-class DdManager;
+class DdManagerImpl;
 
 template<DdType Type, typename ValueType>
 class InternalAdd;
 
 template<typename ValueType>
-class AddIterator<DdType::CUDD, ValueType> {
+class AddIteratorImpl<DdType::CUDD, ValueType> {
    public:
     friend class InternalAdd<DdType::CUDD, ValueType>;
 
     // Default-instantiate the constructor.
-    AddIterator();
+    AddIteratorImpl();
 
     // Forbid copy-construction and copy assignment, because ownership of the internal pointer is unclear then.
-    AddIterator(AddIterator<DdType::CUDD, ValueType> const& other) = delete;
-    AddIterator& operator=(AddIterator<DdType::CUDD, ValueType> const& other) = delete;
+    AddIteratorImpl(AddIteratorImpl<DdType::CUDD, ValueType> const& other) = delete;
+    AddIteratorImpl& operator=(AddIteratorImpl<DdType::CUDD, ValueType> const& other) = delete;
 
     // Provide move-construction and move-assignment, though.
-    AddIterator(AddIterator<DdType::CUDD, ValueType>&& other);
-    AddIterator& operator=(AddIterator<DdType::CUDD, ValueType>&& other);
+    AddIteratorImpl(AddIteratorImpl<DdType::CUDD, ValueType>&& other);
+    AddIteratorImpl& operator=(AddIteratorImpl<DdType::CUDD, ValueType>&& other);
 
     /*!
      * Destroys the forward iterator and frees the generator as well as the cube if they are not the nullptr.
      */
-    ~AddIterator();
+    ~AddIteratorImpl();
 
     /*!
      * Moves the iterator one position forward.
      */
-    AddIterator<DdType::CUDD, ValueType>& operator++();
+    AddIteratorImpl<DdType::CUDD, ValueType>& operator++();
 
     /*!
      * Returns a pair consisting of a valuation of meta variables and the value to which this valuation is
@@ -61,7 +61,7 @@ class AddIterator<DdType::CUDD, ValueType> {
      * @param other The iterator with which to compare.
      * @return True if the two iterators are considered equal.
      */
-    bool operator==(AddIterator<DdType::CUDD, ValueType> const& other) const;
+    bool operator==(AddIteratorImpl<DdType::CUDD, ValueType> const& other) const;
 
     /*!
      * Compares the iterator with the given one. Two iterators are considered unequal iff they are not
@@ -70,7 +70,7 @@ class AddIterator<DdType::CUDD, ValueType> {
      * @param other The iterator with which to compare.
      * @return True if the two iterators are considered unequal.
      */
-    bool operator!=(AddIterator<DdType::CUDD, ValueType> const& other) const;
+    bool operator!=(AddIteratorImpl<DdType::CUDD, ValueType> const& other) const;
 
    private:
 #ifdef STORM_HAVE_CUDD
@@ -87,8 +87,8 @@ class AddIterator<DdType::CUDD, ValueType> {
      * @param enumerateDontCareMetaVariables If set to true, all meta variable assignments are enumerated, even
      * if a meta variable does not at all influence the the function value.
      */
-    AddIterator(DdManager<DdType::CUDD> const& ddManager, DdGen* generator, int* cube, ValueType const& value, bool isAtEnd,
-                std::set<storm::expressions::Variable> const* metaVariables = nullptr, bool enumerateDontCareMetaVariables = true);
+    AddIteratorImpl(DdManagerImpl<DdType::CUDD> const& ddManager, DdGen* generator, int* cube, ValueType const& value, bool isAtEnd,
+                    std::set<storm::expressions::Variable> const* metaVariables = nullptr, bool enumerateDontCareMetaVariables = true);
 
     /*!
      * Recreates the internal information when a new cube needs to be treated.
@@ -101,7 +101,7 @@ class AddIterator<DdType::CUDD, ValueType> {
     void treatNextInCube();
 
     // The manager responsible for the meta variables (and therefore the underlying DD).
-    DdManager<DdType::CUDD> const* ddManager;
+    DdManagerImpl<DdType::CUDD> const* ddManager;
 
     // The CUDD generator used to enumerate the cubes of the DD.
     DdGen* generator;

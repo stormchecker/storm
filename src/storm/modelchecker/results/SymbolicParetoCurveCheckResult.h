@@ -3,19 +3,18 @@
 #include <vector>
 
 #include "storm/dd/Bdd.h"
-#include "storm/dd/DdType.h"
 #include "storm/modelchecker/results/ParetoCurveCheckResult.h"
 
 namespace storm {
 namespace modelchecker {
-template<storm::dd::DdType Type, typename ValueType = double>
+template<typename ValueType = double>
 class SymbolicParetoCurveCheckResult : public ParetoCurveCheckResult<ValueType> {
    public:
     SymbolicParetoCurveCheckResult();
-    SymbolicParetoCurveCheckResult(storm::dd::Bdd<Type> const& state, std::vector<typename ParetoCurveCheckResult<ValueType>::ExtendedPointType> const& points,
+    SymbolicParetoCurveCheckResult(storm::dd::Bdd const& state, std::vector<typename ParetoCurveCheckResult<ValueType>::ExtendedPointType> const& points,
                                    typename ParetoCurveCheckResult<ValueType>::polytope_type const& underApproximation,
                                    typename ParetoCurveCheckResult<ValueType>::polytope_type const& overApproximation);
-    SymbolicParetoCurveCheckResult(storm::dd::Bdd<Type> const& state, std::vector<typename ParetoCurveCheckResult<ValueType>::ExtendedPointType>&& points,
+    SymbolicParetoCurveCheckResult(storm::dd::Bdd const& state, std::vector<typename ParetoCurveCheckResult<ValueType>::ExtendedPointType>&& points,
                                    typename ParetoCurveCheckResult<ValueType>::polytope_type&& underApproximation,
                                    typename ParetoCurveCheckResult<ValueType>::polytope_type&& overApproximation);
 
@@ -32,11 +31,11 @@ class SymbolicParetoCurveCheckResult : public ParetoCurveCheckResult<ValueType> 
 
     virtual void filter(QualitativeCheckResult const& filter) override;
 
-    storm::dd::Bdd<Type> const& getState() const;
+    storm::dd::Bdd const& getState() const;
 
    private:
     // The state of the checked model to which the result applies
-    storm::dd::Bdd<Type> state;
+    storm::dd::Bdd state;
 };
 }  // namespace modelchecker
 }  // namespace storm

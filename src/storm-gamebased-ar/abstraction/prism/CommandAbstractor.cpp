@@ -16,10 +16,10 @@
 namespace storm::gbar {
 namespace abstraction {
 namespace prism {
-template<storm::dd::DdType DdType, typename ValueType>
-CommandAbstractor<DdType, ValueType>::CommandAbstractor(storm::prism::Command const& command, AbstractionInformation<DdType>& abstractionInformation,
-                                                        std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory,
-                                                        bool useDecomposition, bool addPredicatesForValidBlocks, bool debug)
+template<typename ValueType>
+CommandAbstractor<ValueType>::CommandAbstractor(storm::prism::Command const& command, AbstractionInformation& abstractionInformation,
+                                                std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory, bool useDecomposition,
+                                                bool addPredicatesForValidBlocks, bool debug)
     : smtSolver(smtSolverFactory->create(abstractionInformation.getExpressionManager())),
       abstractionInformation(abstractionInformation),
       command(command),
@@ -60,8 +60,8 @@ CommandAbstractor<DdType, ValueType>::CommandAbstractor(storm::prism::Command co
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void CommandAbstractor<DdType, ValueType>::refine(std::vector<uint_fast64_t> const& predicates) {
+template<typename ValueType>
+void CommandAbstractor<ValueType>::refine(std::vector<uint_fast64_t> const& predicates) {
     // Add all predicates to the variable partition.
     for (auto predicateIndex : predicates) {
         localExpressionInformation.addExpression(predicateIndex);
@@ -82,29 +82,28 @@ void CommandAbstractor<DdType, ValueType>::refine(std::vector<uint_fast64_t> con
     bottomStateAbstractor.refine(predicates);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::expressions::Expression const& CommandAbstractor<DdType, ValueType>::getGuard() const {
+template<typename ValueType>
+storm::expressions::Expression const& CommandAbstractor<ValueType>::getGuard() const {
     return command.get().getGuardExpression();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-uint64_t CommandAbstractor<DdType, ValueType>::getNumberOfUpdates(uint64_t player1Choice) const {
+template<typename ValueType>
+uint64_t CommandAbstractor<ValueType>::getNumberOfUpdates(uint64_t player1Choice) const {
     return command.get().getNumberOfUpdates();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::map<storm::expressions::Variable, storm::expressions::Expression> CommandAbstractor<DdType, ValueType>::getVariableUpdates(
-    uint64_t auxiliaryChoice) const {
+template<typename ValueType>
+std::map<storm::expressions::Variable, storm::expressions::Expression> CommandAbstractor<ValueType>::getVariableUpdates(uint64_t auxiliaryChoice) const {
     return command.get().getUpdate(auxiliaryChoice).getAsVariableToExpressionMap();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::set<storm::expressions::Variable> const& CommandAbstractor<DdType, ValueType>::getAssignedVariables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& CommandAbstractor<ValueType>::getAssignedVariables() const {
     return assignedVariables;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void CommandAbstractor<DdType, ValueType>::recomputeCachedBdd() {
+template<typename ValueType>
+void CommandAbstractor<ValueType>::recomputeCachedBdd() {
     if (useDecomposition) {
         recomputeCachedBddWithDecomposition();
     } else {
@@ -112,8 +111,8 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBdd() {
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition() {
+template<typename ValueType>
+void CommandAbstractor<ValueType>::recomputeCachedBddWithDecomposition() {
     STORM_LOG_TRACE("Recomputing BDD for command " << command.get() << " [with index " << command.get().getGlobalIndex() << "] using the decomposition.");
     auto start = std::chrono::high_resolution_clock::now();
 
@@ -307,7 +306,7 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition()
     // Then enumerate the solutions for each of the blocks of the decomposition.
     uint64_t usedNondeterminismVariables = 0;
     uint64_t blockCounter = 0;
-    std::vector<storm::dd::Bdd<DdType>> blockBdds;
+    std::vector<storm::dd::Bdd> blockBdds;
     for (auto const& block : relevantBlockPartition) {
         std::set<uint64_t> relevantPredicates;
         for (auto const& innerBlock : block) {
@@ -347,7 +346,7 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition()
             }
         }
 
-        std::unordered_map<storm::dd::Bdd<DdType>, std::vector<storm::dd::Bdd<DdType>>> sourceToDistributionsMap;
+        std::unordered_map<storm::dd::Bdd, std::vector<storm::dd::Bdd>> sourceToDistributionsMap;
         numberOfSolutions = 0;
         smtSolver->allSat(transitionDecisionVariables, [&sourceToDistributionsMap, this, &numberOfSolutions, &sourceVariablesAndPredicates,
                                                         &destinationVariablesAndPredicates](storm::solver::SmtSolver::ModelReference const& model) {
@@ -373,7 +372,7 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition()
                                                     : (blockCounter == 0 ? 1 : 0);
 
         // Finally, build overall result.
-        storm::dd::Bdd<DdType> resultBdd = this->getAbstractionInformation().getDdManager().getBddZero();
+        storm::dd::Bdd resultBdd = this->getAbstractionInformation().getDdManager().getBddZero();
 
         for (auto const& sourceDistributionsPair : sourceToDistributionsMap) {
             STORM_LOG_ASSERT(!sourceDistributionsPair.first.isZero(), "The source BDD must not be empty.");
@@ -381,7 +380,7 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition()
 
             // We start with the distribution index of 1, because 0 is reserved for a potential bottom choice.
             uint_fast64_t distributionIndex = blockCounter == 0 ? 1 : 0;
-            storm::dd::Bdd<DdType> allDistributions = this->getAbstractionInformation().getDdManager().getBddZero();
+            storm::dd::Bdd allDistributions = this->getAbstractionInformation().getDdManager().getBddZero();
             for (auto const& distribution : sourceDistributionsPair.second) {
                 allDistributions |= distribution && this->getAbstractionInformation().encodePlayer2Choice(
                                                         distributionIndex, usedNondeterminismVariables, usedNondeterminismVariables + numberOfVariablesNeeded);
@@ -402,7 +401,7 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition()
     }
 
     // multiply the results
-    storm::dd::Bdd<DdType> resultBdd = getAbstractionInformation().getDdManager().getBddOne();
+    storm::dd::Bdd resultBdd = getAbstractionInformation().getDdManager().getBddOne();
     for (auto const& blockBdd : blockBdds) {
         resultBdd &= blockBdd;
     }
@@ -433,7 +432,7 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition()
         this->getAbstractionInformation().encodePlayer1Choice(command.get().getGlobalIndex(), this->getAbstractionInformation().getPlayer1VariableCount());
 
     // Cache the result.
-    cachedDd = GameBddResult<DdType>(resultBdd, usedNondeterminismVariables);
+    cachedDd = GameBddResult(resultBdd, usedNondeterminismVariables);
 
     auto end = std::chrono::high_resolution_clock::now();
 
@@ -442,13 +441,13 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition()
     forceRecomputation = false;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecomposition() {
+template<typename ValueType>
+void CommandAbstractor<ValueType>::recomputeCachedBddWithoutDecomposition() {
     STORM_LOG_TRACE("Recomputing BDD for command " << command.get());
     auto start = std::chrono::high_resolution_clock::now();
 
     // Create a mapping from source state DDs to their distributions.
-    std::unordered_map<storm::dd::Bdd<DdType>, std::vector<storm::dd::Bdd<DdType>>> sourceToDistributionsMap;
+    std::unordered_map<storm::dd::Bdd, std::vector<storm::dd::Bdd>> sourceToDistributionsMap;
     uint64_t numberOfSolutions = 0;
     smtSolver->allSat(decisionVariables, [&sourceToDistributionsMap, this, &numberOfSolutions](storm::solver::SmtSolver::ModelReference const& model) {
         sourceToDistributionsMap[getSourceStateBdd(model, relevantPredicatesAndVariables.first)].push_back(
@@ -469,7 +468,7 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecompositio
     uint_fast64_t numberOfVariablesNeeded = static_cast<uint_fast64_t>(std::ceil(std::log2(maximalNumberOfChoices + 1)));
 
     // Finally, build overall result.
-    storm::dd::Bdd<DdType> resultBdd = this->getAbstractionInformation().getDdManager().getBddZero();
+    storm::dd::Bdd resultBdd = this->getAbstractionInformation().getDdManager().getBddZero();
     if (!skipBottomStates) {
         abstractGuard = this->getAbstractionInformation().getDdManager().getBddZero();
     }
@@ -482,7 +481,7 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecompositio
         STORM_LOG_ASSERT(!sourceDistributionsPair.second.empty(), "The distributions must not be empty.");
         // We start with the distribution index of 1, becase 0 is reserved for a potential bottom choice.
         uint_fast64_t distributionIndex = 1;
-        storm::dd::Bdd<DdType> allDistributions = this->getAbstractionInformation().getDdManager().getBddZero();
+        storm::dd::Bdd allDistributions = this->getAbstractionInformation().getDdManager().getBddZero();
         for (auto const& distribution : sourceDistributionsPair.second) {
             allDistributions |= distribution && this->getAbstractionInformation().encodePlayer2Choice(distributionIndex, 0, numberOfVariablesNeeded);
             ++distributionIndex;
@@ -498,7 +497,7 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecompositio
     STORM_LOG_ASSERT(sourceToDistributionsMap.empty() || !resultBdd.isZero(), "The BDD must not be empty, if there were distributions.");
 
     // Cache the result.
-    cachedDd = GameBddResult<DdType>(resultBdd, numberOfVariablesNeeded);
+    cachedDd = GameBddResult(resultBdd, numberOfVariablesNeeded);
     auto end = std::chrono::high_resolution_clock::now();
 
     STORM_LOG_TRACE("Enumerated " << numberOfSolutions << " solutions in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count()
@@ -506,8 +505,8 @@ void CommandAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecompositio
     forceRecomputation = false;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<std::set<uint_fast64_t>, std::set<uint_fast64_t>> CommandAbstractor<DdType, ValueType>::computeRelevantPredicates(
+template<typename ValueType>
+std::pair<std::set<uint_fast64_t>, std::set<uint_fast64_t>> CommandAbstractor<ValueType>::computeRelevantPredicates(
     std::vector<storm::prism::Assignment> const& assignments) const {
     std::pair<std::set<uint_fast64_t>, std::set<uint_fast64_t>> result;
 
@@ -532,8 +531,8 @@ std::pair<std::set<uint_fast64_t>, std::set<uint_fast64_t>> CommandAbstractor<Dd
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> CommandAbstractor<DdType, ValueType>::computeRelevantPredicates() const {
+template<typename ValueType>
+std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> CommandAbstractor<ValueType>::computeRelevantPredicates() const {
     std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> result;
 
     // To start with, all predicates related to the guard are relevant source predicates.
@@ -561,8 +560,8 @@ std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> Command
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool CommandAbstractor<DdType, ValueType>::relevantPredicatesChanged(
+template<typename ValueType>
+bool CommandAbstractor<ValueType>::relevantPredicatesChanged(
     std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> const& newRelevantPredicates) const {
     if (newRelevantPredicates.first.size() > relevantPredicatesAndVariables.first.size()) {
         return true;
@@ -577,9 +576,8 @@ bool CommandAbstractor<DdType, ValueType>::relevantPredicatesChanged(
     return false;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void CommandAbstractor<DdType, ValueType>::addMissingPredicates(
-    std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> const& newRelevantPredicates) {
+template<typename ValueType>
+void CommandAbstractor<ValueType>::addMissingPredicates(std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> const& newRelevantPredicates) {
     // Determine and add new relevant source predicates.
     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> newSourceVariables =
         this->getAbstractionInformation().declareNewVariables(relevantPredicatesAndVariables.first, newRelevantPredicates.first);
@@ -616,11 +614,11 @@ void CommandAbstractor<DdType, ValueType>::addMissingPredicates(
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> CommandAbstractor<DdType, ValueType>::getSourceStateBdd(
+template<typename ValueType>
+storm::dd::Bdd CommandAbstractor<ValueType>::getSourceStateBdd(
     storm::solver::SmtSolver::ModelReference const& model,
     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> const& variablePredicates) const {
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddOne();
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddOne();
     for (auto variableIndexPairIt = variablePredicates.rbegin(), variableIndexPairIte = variablePredicates.rend(); variableIndexPairIt != variableIndexPairIte;
          ++variableIndexPairIt) {
         auto const& variableIndexPair = *variableIndexPairIt;
@@ -635,14 +633,14 @@ storm::dd::Bdd<DdType> CommandAbstractor<DdType, ValueType>::getSourceStateBdd(
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> CommandAbstractor<DdType, ValueType>::getDistributionBdd(
+template<typename ValueType>
+storm::dd::Bdd CommandAbstractor<ValueType>::getDistributionBdd(
     storm::solver::SmtSolver::ModelReference const& model,
     std::vector<std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>>> const& variablePredicates) const {
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddZero();
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddZero();
 
     for (uint_fast64_t updateIndex = 0; updateIndex < command.get().getNumberOfUpdates(); ++updateIndex) {
-        storm::dd::Bdd<DdType> updateBdd = this->getAbstractionInformation().getDdManager().getBddOne();
+        storm::dd::Bdd updateBdd = this->getAbstractionInformation().getDdManager().getBddOne();
 
         // Translate block variables for this update into a successor block.
         for (auto variableIndexPairIt = variablePredicates[updateIndex].rbegin(), variableIndexPairIte = variablePredicates[updateIndex].rend();
@@ -663,16 +661,16 @@ storm::dd::Bdd<DdType> CommandAbstractor<DdType, ValueType>::getDistributionBdd(
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> CommandAbstractor<DdType, ValueType>::computeMissingUpdateIdentities() const {
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddZero();
+template<typename ValueType>
+storm::dd::Bdd CommandAbstractor<ValueType>::computeMissingUpdateIdentities() const {
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddZero();
 
     for (uint_fast64_t updateIndex = 0; updateIndex < command.get().getNumberOfUpdates(); ++updateIndex) {
         // Compute the identities that are missing for this update.
         auto updateRelevantIt = relevantPredicatesAndVariables.second[updateIndex].rbegin();
         auto updateRelevantIte = relevantPredicatesAndVariables.second[updateIndex].rend();
 
-        storm::dd::Bdd<DdType> updateIdentity = this->getAbstractionInformation().getDdManager().getBddOne();
+        storm::dd::Bdd updateIdentity = this->getAbstractionInformation().getDdManager().getBddOne();
         for (uint_fast64_t predicateIndex = this->getAbstractionInformation().getNumberOfPredicates() - 1;; --predicateIndex) {
             if (updateRelevantIt == updateRelevantIte || updateRelevantIt->second != predicateIndex) {
                 updateIdentity &= this->getAbstractionInformation().getPredicateIdentity(predicateIndex);
@@ -690,8 +688,8 @@ storm::dd::Bdd<DdType> CommandAbstractor<DdType, ValueType>::computeMissingUpdat
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-GameBddResult<DdType> CommandAbstractor<DdType, ValueType>::abstract() {
+template<typename ValueType>
+GameBddResult CommandAbstractor<ValueType>::abstract() {
     if (forceRecomputation) {
         this->recomputeCachedBdd();
     } else {
@@ -703,12 +701,10 @@ GameBddResult<DdType> CommandAbstractor<DdType, ValueType>::abstract() {
     return cachedDd;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-BottomStateResult<DdType> CommandAbstractor<DdType, ValueType>::getBottomStateTransitions(storm::dd::Bdd<DdType> const& reachableStates,
-                                                                                          uint_fast64_t numberOfPlayer2Variables) {
+template<typename ValueType>
+BottomStateResult CommandAbstractor<ValueType>::getBottomStateTransitions(storm::dd::Bdd const& reachableStates, uint_fast64_t numberOfPlayer2Variables) {
     STORM_LOG_TRACE("Computing bottom state transitions of command " << command.get());
-    BottomStateResult<DdType> result(this->getAbstractionInformation().getDdManager().getBddZero(),
-                                     this->getAbstractionInformation().getDdManager().getBddZero());
+    BottomStateResult result(this->getAbstractionInformation().getDdManager().getBddZero(), this->getAbstractionInformation().getDdManager().getBddZero());
 
     // If the guard of this command is a predicate, there are not bottom states/transitions.
     if (skipBottomStates) {
@@ -716,7 +712,7 @@ BottomStateResult<DdType> CommandAbstractor<DdType, ValueType>::getBottomStateTr
         return result;
     }
 
-    storm::dd::Bdd<DdType> reachableStatesWithCommand = reachableStates && abstractGuard;
+    storm::dd::Bdd reachableStatesWithCommand = reachableStates && abstractGuard;
 
     // Use the state abstractor to compute the set of abstract states that has this command enabled but
     // still has a transition to a bottom state.
@@ -744,9 +740,9 @@ BottomStateResult<DdType> CommandAbstractor<DdType, ValueType>::getBottomStateTr
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> CommandAbstractor<DdType, ValueType>::getCommandUpdateProbabilitiesAdd() const {
-    storm::dd::Add<DdType, ValueType> result = this->getAbstractionInformation().getDdManager().template getAddZero<ValueType>();
+template<typename ValueType>
+storm::dd::Add<ValueType> CommandAbstractor<ValueType>::getCommandUpdateProbabilitiesAdd() const {
+    storm::dd::Add<ValueType> result = this->getAbstractionInformation().getDdManager().template getAddZero<ValueType>();
     for (uint_fast64_t updateIndex = 0; updateIndex < command.get().getNumberOfUpdates(); ++updateIndex) {
         result +=
             this->getAbstractionInformation().encodeAux(updateIndex, 0, this->getAbstractionInformation().getAuxVariableCount()).template toAdd<ValueType>() *
@@ -758,29 +754,28 @@ storm::dd::Add<DdType, ValueType> CommandAbstractor<DdType, ValueType>::getComma
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::prism::Command const& CommandAbstractor<DdType, ValueType>::getConcreteCommand() const {
+template<typename ValueType>
+storm::prism::Command const& CommandAbstractor<ValueType>::getConcreteCommand() const {
     return command.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-AbstractionInformation<DdType> const& CommandAbstractor<DdType, ValueType>::getAbstractionInformation() const {
+template<typename ValueType>
+AbstractionInformation const& CommandAbstractor<ValueType>::getAbstractionInformation() const {
     return abstractionInformation.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-AbstractionInformation<DdType>& CommandAbstractor<DdType, ValueType>::getAbstractionInformation() {
+template<typename ValueType>
+AbstractionInformation& CommandAbstractor<ValueType>::getAbstractionInformation() {
     return abstractionInformation.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void CommandAbstractor<DdType, ValueType>::notifyGuardIsPredicate() {
+template<typename ValueType>
+void CommandAbstractor<ValueType>::notifyGuardIsPredicate() {
     skipBottomStates = true;
 }
 
-template class CommandAbstractor<storm::dd::DdType::CUDD, double>;
-template class CommandAbstractor<storm::dd::DdType::Sylvan, double>;
-template class CommandAbstractor<storm::dd::DdType::Sylvan, storm::RationalNumber>;
+template class CommandAbstractor<double>;
+template class CommandAbstractor<storm::RationalNumber>;
 }  // namespace prism
 }  // namespace abstraction
 }  // namespace storm::gbar

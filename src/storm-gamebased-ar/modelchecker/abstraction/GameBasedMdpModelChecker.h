@@ -6,7 +6,6 @@
 
 #include "storm/languages/prism/Program.h"
 
-#include "storm/dd/DdType.h"
 #include "storm/dd/Odd.h"
 
 #include "storm/languages/SymbolicModelDescription.h"
@@ -30,19 +29,18 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class MenuGame;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class MenuGameAbstractor;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class MenuGameRefiner;
 
-template<storm::dd::DdType Type>
 class SymbolicQualitativeGameResultMinMax;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class SymbolicQuantitativeGameResult;
 
 class ExplicitQualitativeGameResult;
@@ -77,7 +75,7 @@ struct PreviousExplicitResult {
 };
 }  // namespace detail
 
-template<storm::dd::DdType Type, typename ModelType>
+template<typename ModelType>
 class GameBasedMdpModelChecker : public storm::modelchecker::AbstractModelChecker<ModelType> {
    public:
     typedef typename ModelType::ValueType ValueType;
@@ -112,16 +110,15 @@ class GameBasedMdpModelChecker : public storm::modelchecker::AbstractModelChecke
 
     std::unique_ptr<storm::modelchecker::CheckResult> performSymbolicAbstractionSolutionStep(
         Environment const& env, storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask,
-        storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::OptimizationDirection player1Direction,
-        storm::dd::Bdd<Type> const& initialStates, storm::dd::Bdd<Type> const& constraintStates, storm::dd::Bdd<Type> const& targetStates,
-        storm::gbar::abstraction::MenuGameRefiner<Type, ValueType> const& refiner,
-        boost::optional<SymbolicQualitativeGameResultMinMax<Type>>& previousQualitativeResult,
-        boost::optional<abstraction::SymbolicQuantitativeGameResult<Type, ValueType>>& previousMinQuantitativeResult);
+        storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::OptimizationDirection player1Direction, storm::dd::Bdd const& initialStates,
+        storm::dd::Bdd const& constraintStates, storm::dd::Bdd const& targetStates, storm::gbar::abstraction::MenuGameRefiner<ValueType> const& refiner,
+        boost::optional<SymbolicQualitativeGameResultMinMax>& previousQualitativeResult,
+        boost::optional<abstraction::SymbolicQuantitativeGameResult<ValueType>>& previousMinQuantitativeResult);
     std::unique_ptr<storm::modelchecker::CheckResult> performExplicitAbstractionSolutionStep(
         Environment const& env, storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& checkTask,
-        storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::OptimizationDirection player1Direction,
-        storm::dd::Bdd<Type> const& initialStates, storm::dd::Bdd<Type> const& constraintStates, storm::dd::Bdd<Type> const& targetStates,
-        storm::gbar::abstraction::MenuGameRefiner<Type, ValueType> const& refiner, boost::optional<detail::PreviousExplicitResult<ValueType>>& previousResult);
+        storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::OptimizationDirection player1Direction, storm::dd::Bdd const& initialStates,
+        storm::dd::Bdd const& constraintStates, storm::dd::Bdd const& targetStates, storm::gbar::abstraction::MenuGameRefiner<ValueType> const& refiner,
+        boost::optional<detail::PreviousExplicitResult<ValueType>>& previousResult);
 
     /*!
      * Retrieves the initial predicates for the abstraction.
@@ -138,11 +135,10 @@ class GameBasedMdpModelChecker : public storm::modelchecker::AbstractModelChecke
      * Performs a qualitative check on the the given game to compute the (player 1) states that have probability
      * 0 or 1, respectively, to reach a target state and only visiting constraint states before.
      */
-    SymbolicQualitativeGameResultMinMax<Type> computeProb01States(boost::optional<SymbolicQualitativeGameResultMinMax<Type>> const& previousQualitativeResult,
-                                                                  storm::gbar::abstraction::MenuGame<Type, ValueType> const& game,
-                                                                  storm::OptimizationDirection player1Direction,
-                                                                  storm::dd::Bdd<Type> const& transitionMatrixBdd, storm::dd::Bdd<Type> const& constraintStates,
-                                                                  storm::dd::Bdd<Type> const& targetStates);
+    SymbolicQualitativeGameResultMinMax computeProb01States(boost::optional<SymbolicQualitativeGameResultMinMax> const& previousQualitativeResult,
+                                                            storm::gbar::abstraction::MenuGame<ValueType> const& game,
+                                                            storm::OptimizationDirection player1Direction, storm::dd::Bdd const& transitionMatrixBdd,
+                                                            storm::dd::Bdd const& constraintStates, storm::dd::Bdd const& targetStates);
 
     ExplicitQualitativeGameResultMinMax computeProb01States(
         boost::optional<detail::PreviousExplicitResult<ValueType>> const& previousResult, storm::dd::Odd const& odd,
@@ -151,9 +147,8 @@ class GameBasedMdpModelChecker : public storm::modelchecker::AbstractModelChecke
         std::vector<uint64_t> const& player2BackwardTransitions, storm::storage::BitVector const& constraintStates,
         storm::storage::BitVector const& targetStates, storage::ExplicitGameStrategyPair& minStrategyPair, storage::ExplicitGameStrategyPair& maxStrategyPair);
 
-    void printStatistics(storm::gbar::abstraction::MenuGameAbstractor<Type, ValueType> const& abstractor,
-                         storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, uint64_t refinements, uint64_t peakPlayer1States,
-                         uint64_t peakTransitions) const;
+    void printStatistics(storm::gbar::abstraction::MenuGameAbstractor<ValueType> const& abstractor, storm::gbar::abstraction::MenuGame<ValueType> const& game,
+                         uint64_t refinements, uint64_t peakPlayer1States, uint64_t peakTransitions) const;
 
     /*
      * Retrieves the expression characterized by the formula. The formula needs to be propositional.
@@ -186,7 +181,7 @@ class GameBasedMdpModelChecker : public storm::modelchecker::AbstractModelChecke
     abstraction::SolveMode solveMode;
 
     /// The currently used abstractor.
-    std::shared_ptr<storm::gbar::abstraction::MenuGameAbstractor<Type, ValueType>> abstractor;
+    std::shared_ptr<storm::gbar::abstraction::MenuGameAbstractor<ValueType>> abstractor;
 
     /// The performed number of refinement iterations.
     uint64_t iteration;
