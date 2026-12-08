@@ -939,7 +939,7 @@ TYPED_TEST(Dd, ValueTypeConversionTest) {
         EXPECT_TRUE(same == add);
         if (ddType == storm::dd::DdType::Sylvan) {
             auto exact = add.template toValueType<storm::RationalNumber>();
-            EXPECT_EQ(storm::RationalNumber(1, 2), exact.getMax());
+            EXPECT_EQ(storm::utility::convertNumber<storm::RationalNumber>(0.5), exact.getMax());
             EXPECT_EQ(0.5, exact.template toValueType<double>().getMax());
             EXPECT_EQ(ddType, exact.getDdType());
         } else {
