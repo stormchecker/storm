@@ -283,6 +283,7 @@ FragmentSpecification::FragmentSpecification() {
     nestedOperatorsInsideMultiObjectiveFormulas = false;
     onlyEventuallyFormulasInConditionalFormulas = true;
     stepBoundedUntilFormulas = false;
+    lowerBoundedUntilFormulas = true;
     timeBoundedUntilFormulas = false;
     rewardBoundedUntilFormulas = false;
     multiDimensionalBoundedUntilFormulas = false;
@@ -612,6 +613,15 @@ bool FragmentSpecification::areOnlyEventuallyFormulasInConditionalFormulasAllowe
 
 FragmentSpecification& FragmentSpecification::setOnlyEventuallyFormulasInConditionalFormulasAllowed(bool newValue) {
     this->onlyEventuallyFormulasInConditionalFormulas = newValue;
+    return *this;
+}
+
+bool FragmentSpecification::areLowerBoundedUntilFormulasAllowed() const {
+    return this->lowerBoundedUntilFormulas;
+}
+
+FragmentSpecification& FragmentSpecification::setLowerBoundedUntilFormulasAllowed(bool newValue) {
+    this->lowerBoundedUntilFormulas = newValue;
     return *this;
 }
 

@@ -26,6 +26,7 @@ bool SymbolicMdpPrctlModelChecker<ModelType>::canHandleStatic(CheckTask<storm::l
     return formula.isInFragment(storm::logic::prctl()
                                     .setLongRunAverageRewardFormulasAllowed(false)
                                     .setLongRunAverageProbabilitiesAllowed(false)
+                                    .setLowerBoundedUntilFormulasAllowed(false)
                                     .setTimeOperatorsAllowed(true)
                                     .setReachabilityTimeFormulasAllowed(true)
                                     .setRewardAccumulationAllowed(true));

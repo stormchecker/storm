@@ -74,6 +74,9 @@ boost::any FragmentChecker::visit(BoundedUntilFormula const& f, boost::any const
     }
 
     for (uint64_t i = 0; i < f.getDimension(); ++i) {
+        if (f.hasLowerBound(i)) {
+            result = result && inherited.getSpecification().areLowerBoundedUntilFormulasAllowed();
+        }
         auto tbr = f.getTimeBoundReference(i);
         if (tbr.isStepBound()) {
             result = result && inherited.getSpecification().areStepBoundedUntilFormulasAllowed();

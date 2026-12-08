@@ -219,3 +219,28 @@ TEST(FragmentCheckerTest, MultiObjective) {
     ASSERT_NO_THROW(formula = formulaParser.parseSingleFormulaFromString("multi(P=? [F P<0.5 [F \"label\"]], R<0.3 [ C ] )"));
     EXPECT_FALSE(checker.conformsToSpecification(*formula, multiobjective));
 }
+
+TEST(FragmentCheckerTest, LowerBoundedUntil) {
+    storm::logic::FragmentChecker checker;
+    storm::logic::FragmentSpecification withLower = storm::logic::prctl();
+    storm::logic::FragmentSpecification withoutLower = storm::logic::prctl().setLowerBoundedUntilFormulasAllowed(false);
+
+    storm::parser::FormulaParser formulaParser;
+    std::shared_ptr<storm::logic::Formula const> formula;
+
+    ASSERT_NO_THROW(formula = formulaParser.parseSingleFormulaFromString("P=? [F<=5 \"label\"]"));
+    EXPECT_TRUE(checker.conformsToSpecification(*formula, withLower));
+    EXPECT_TRUE(checker.conformsToSpecification(*formula, withoutLower));
+
+    ASSERT_NO_THROW(formula = formulaParser.parseSingleFormulaFromString("P=? [F>=2 \"label\"]"));
+    EXPECT_TRUE(checker.conformsToSpecification(*formula, withLower));
+    EXPECT_FALSE(checker.conformsToSpecification(*formula, withoutLower));
+
+    ASSERT_NO_THROW(formula = formulaParser.parseSingleFormulaFromString("P=? [F[2,5] \"label\"]"));
+    EXPECT_TRUE(checker.conformsToSpecification(*formula, withLower));
+    EXPECT_FALSE(checker.conformsToSpecification(*formula, withoutLower));
+
+    ASSERT_NO_THROW(formula = formulaParser.parseSingleFormulaFromString("P=? [\"label\" U>=2 \"label\"]"));
+    EXPECT_TRUE(checker.conformsToSpecification(*formula, withLower));
+    EXPECT_FALSE(checker.conformsToSpecification(*formula, withoutLower));
+}

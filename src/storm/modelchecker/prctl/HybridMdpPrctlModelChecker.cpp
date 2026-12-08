@@ -31,6 +31,7 @@ bool HybridMdpPrctlModelChecker<ModelType>::canHandleStatic(CheckTask<storm::log
     if (formula.isInFragment(storm::logic::prctl()
                                  .setLongRunAverageRewardFormulasAllowed(false)
                                  .setLongRunAverageProbabilitiesAllowed(false)
+                                 .setLowerBoundedUntilFormulasAllowed(false)
                                  .setTimeOperatorsAllowed(true)
                                  .setReachabilityTimeFormulasAllowed(true)
                                  .setRewardAccumulationAllowed(true))) {

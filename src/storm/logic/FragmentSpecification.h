@@ -118,6 +118,9 @@ class FragmentSpecification {
     bool areStepBoundedUntilFormulasAllowed() const;
     FragmentSpecification& setStepBoundedUntilFormulasAllowed(bool newValue);
 
+    bool areLowerBoundedUntilFormulasAllowed() const;
+    FragmentSpecification& setLowerBoundedUntilFormulasAllowed(bool newValue);
+
     bool areTimeBoundedUntilFormulasAllowed() const;
     FragmentSpecification& setTimeBoundedUntilFormulasAllowed(bool newValue);
 
@@ -220,6 +223,7 @@ class FragmentSpecification {
     bool nestedOperatorsInsideMultiObjectiveFormulas;
     bool onlyEventuallyFormulasInConditionalFormulas;
     bool stepBoundedUntilFormulas;
+    bool lowerBoundedUntilFormulas;
     bool timeBoundedUntilFormulas;
     bool rewardBoundedUntilFormulas;
     bool multiDimensionalBoundedUntilFormulas;

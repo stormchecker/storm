@@ -24,6 +24,7 @@ bool SymbolicDtmcPrctlModelChecker<ModelType>::canHandleStatic(CheckTask<storm::
     return formula.isInFragment(storm::logic::prctl()
                                     .setLongRunAverageRewardFormulasAllowed(false)
                                     .setLongRunAverageProbabilitiesAllowed(false)
+                                    .setLowerBoundedUntilFormulasAllowed(false)
                                     .setTimeOperatorsAllowed(true)
                                     .setReachabilityTimeFormulasAllowed(true)
                                     .setRewardAccumulationAllowed(true));
