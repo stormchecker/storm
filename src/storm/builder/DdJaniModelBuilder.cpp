@@ -23,6 +23,7 @@
 #include "storm/languages/jani/ParallelComposition.h"
 #include "storm/languages/jani/Variable.h"
 #include "storm/languages/jani/eliminator/ArrayEliminator.h"
+#include "storm/languages/jani/traverser/SymbolicAssignmentLevelAnalysis.h"
 #include "storm/languages/jani/types/AllJaniTypes.h"
 #include "storm/languages/jani/visitor/CompositionInformationVisitor.h"
 #include "storm/logic/Formulas.h"
@@ -36,6 +37,54 @@
 
 namespace storm {
 namespace builder {
+
+namespace {
+using storm::jani::SymbolicAssignmentLevels;
+
+/*!
+ * Performs the edge assignments in the destinations and lifts the transient assignments of the lowest level that are
+ * identical in all destinations of an edge back to the edge (except for passed transient variables, which are handled
+ * like non-transient variables). Throws a NotSupportedException if transient destination assignments remain that the
+ * symbolic builder can not handle.
+ */
+void prepareTransientAssignments(storm::jani::Model& model, SymbolicAssignmentLevels const& assignmentLevels) {
+    model.pushEdgeAssignmentsToDestinations();
+    model.liftTransientEdgeDestinationAssignments(assignmentLevels.lowestLevel(), assignmentLevels.passedTransientVariables);
+    for (auto const& automaton : model.getAutomata()) {
+        for (auto const& edge : automaton.getEdges()) {
+            for (auto const& destination : edge.getDestinations()) {
+                for (auto const& assignment : destination.getOrderedAssignments().getTransientAssignments()) {
+                    if (!assignmentLevels.isPassed(assignment.getExpressionVariable())) {
+                        throw storm::exceptions::NotSupportedException()
+                            << "Transient variable '" << assignment.getExpressionVariable().getName()
+                            << "' is assigned in a destination of an edge of automaton '" << automaton.getName()
+                            << "', but the symbolic engine only supports transient assignments (to variables that are not read at a higher assignment level) "
+                               "that are at the lowest assignment level and identical in all destinations of an edge.";
+                    }
+                }
+            }
+        }
+    }
+}
+
+/*!
+ * Retrieves whether the given (trivial) reward model refers to a passed transient variable. The default reward model
+ * is resolved as by Model::getRewardModelExpression; if it is ambiguous, build reports this.
+ */
+bool refersToPassedTransientVariable(storm::jani::Model const& model, std::string const& rewardModel, SymbolicAssignmentLevels const& assignmentLevels) {
+    if (assignmentLevels.passedTransientVariables.empty()) {
+        return false;
+    }
+    if (model.getGlobalVariables().hasVariable(rewardModel)) {
+        return assignmentLevels.isPassed(model.getGlobalVariables().getVariable(rewardModel).getExpressionVariable());
+    }
+    if (!rewardModel.empty()) {
+        return false;
+    }
+    auto allRewardModels = model.getAllRewardModelExpressions();
+    return allRewardModels.size() == 1 && allRewardModels.front().second.containsVariable(assignmentLevels.passedTransientVariables);
+}
+}  // namespace
 
 template<typename ValueType>
 storm::jani::ModelFeatures DdJaniModelBuilder<ValueType>::getSupportedJaniFeatures() {
@@ -61,12 +110,20 @@ bool DdJaniModelBuilder<ValueType>::canHandle(storm::jani::Model const& model, s
         STORM_LOG_INFO("Symbolic engine can not build Jani model due to unsupported jani features.");
         return false;
     }
-    // Check assignment levels
-    if (model.usesAssignmentLevels()) {
-        STORM_LOG_INFO("Symbolic engine can not build Jani model due to assignment levels.");
-        return false;
+    // Check assignment levels and transient assignments
+    storm::jani::SymbolicAssignmentLevels levels;
+    if (model.usesAssignmentLevels() || model.hasTransientEdgeDestinationAssignments()) {
+        try {
+            levels = storm::jani::analyzeSymbolicAssignmentLevels(model);
+            storm::jani::Model preparedModel = model;
+            prepareTransientAssignments(preparedModel, levels);
+        } catch (storm::exceptions::NotSupportedException const& e) {
+            STORM_LOG_INFO("Symbolic engine can not build Jani model due to assignment levels: " << e.what());
+            return false;
+        }
     }
-    // Check nonTrivial reward expressions
+    // Check nonTrivial reward expressions and reward models that refer to passed transient variables. The latter are
+    // only rejected if a property refers to them (if all reward models are built, build skips passed transient variables).
     if (properties) {
         std::set<std::string> rewardModels;
         for (auto const& p : properties.value()) {
@@ -75,6 +132,11 @@ bool DdJaniModelBuilder<ValueType>::canHandle(storm::jani::Model const& model, s
         for (auto const& r : rewardModels) {
             if (model.isNonTrivialRewardModelExpression(r)) {
                 STORM_LOG_INFO("Symbolic engine can not build Jani model due to non-trivial reward expressions.");
+                return false;
+            }
+            if (refersToPassedTransientVariable(model, r, levels)) {
+                STORM_LOG_INFO("Symbolic engine can not build Jani model due to reward model '"
+                               << r << "', which refers to a transient variable that is read at a level above the one where it is written.");
                 return false;
             }
         }
@@ -167,7 +229,7 @@ void DdJaniModelBuilder<ValueType>::Options::addLabel(std::string const& labelNa
 template<typename ValueType>
 class ParameterCreator {
    public:
-    void create(storm::jani::Model const& /*model*/, storm::adapters::AddExpressionAdapter<ValueType>& /*rowExpressionAdapter*/) {
+    void create(storm::jani::Model const& /*model*/, std::vector<std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>>> const& /*adapters*/) {
         // Intentionally left empty: no support for parameters for this data type.
     }
 
@@ -185,13 +247,15 @@ class ParameterCreator<storm::RationalFunction> {
         // Intentionally left empty.
     }
 
-    void create(storm::jani::Model const& model, storm::adapters::AddExpressionAdapter<storm::RationalFunction>& rowExpressionAdapter) {
+    void create(storm::jani::Model const& model, std::vector<std::shared_ptr<storm::adapters::AddExpressionAdapter<storm::RationalFunction>>> const& adapters) {
         for (auto const& constant : model.getConstants()) {
             if (!constant.isDefined()) {
                 storm::RationalFunctionVariable carlVariable = storm::createRFVariable(constant.getExpressionVariable().getName());
                 parameters.insert(carlVariable);
                 auto rf = convertVariableToPolynomial(carlVariable);
-                rowExpressionAdapter.setValue(constant.getExpressionVariable(), rf);
+                for (auto const& adapter : adapters) {
+                    adapter->setValue(constant.getExpressionVariable(), rf);
+                }
             }
         }
     }
@@ -283,14 +347,39 @@ struct CompositionVariables {
 
     // The parameters that appear in the model.
     std::set<storm::RationalFunctionVariable> parameters;
+
+    // The successor (column) meta variables of the passed transient variables (see SymbolicAssignmentLevels). They are used during
+    // composition and summed out afterwards. Their row meta variables are never used.
+    std::set<storm::expressions::Variable> passedTransientColumnMetaVariables;
+
+    // For every assignment level, the expression adapter and the substitution (of transient variables by their initial
+    // values) used to translate the expressions assigned at that level.
+    struct LevelTranslation {
+        std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> adapter;
+        std::map<storm::expressions::Variable, storm::expressions::Expression> substitution;
+        std::set<storm::expressions::Variable> substitutedVariables;
+    };
+    std::map<int64_t, LevelTranslation> levelTranslations;
+
+    /*!
+     * Translates an expression that is assigned at the given level.
+     */
+    storm::dd::Add<ValueType> translateAssignedExpression(storm::expressions::Expression const& expression, int64_t level) const {
+        auto const& translation = levelTranslations.at(level);
+        if (translation.substitutedVariables.empty() || !expression.containsVariable(translation.substitutedVariables)) {
+            return translation.adapter->translateExpression(expression);
+        }
+        return translation.adapter->translateExpression(expression.substitute(translation.substitution));
+    }
 };
 
 // A class responsible for creating the necessary variables for a subsequent composition of automata.
 template<typename ValueType>
 class CompositionVariableCreator : public storm::jani::CompositionVisitor {
    public:
-    CompositionVariableCreator(storm::jani::Model const& model, storm::jani::CompositionInformation const& actionInformation)
-        : model(model), automata(), actionInformation(actionInformation) {
+    CompositionVariableCreator(storm::jani::Model const& model, storm::jani::CompositionInformation const& actionInformation,
+                               SymbolicAssignmentLevels const& assignmentLevels)
+        : model(model), automata(), actionInformation(actionInformation), assignmentLevels(assignmentLevels) {
         // Intentionally left empty.
     }
 
@@ -301,9 +390,6 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
         this->model.getSystemComposition().accept(*this, boost::none);
         STORM_LOG_THROW(automata.size() == this->model.getNumberOfAutomata(), storm::exceptions::InvalidArgumentException,
                         "Cannot build symbolic model from JANI model whose system composition refers to a subset of automata.");
-
-        STORM_LOG_THROW(!this->model.hasTransientEdgeDestinationAssignments(), storm::exceptions::InvalidArgumentException,
-                        "The symbolic JANI model builder currently does not support transient edge destination assignments.");
 
         // Then, check that the model does not contain non-transient unbounded integer or non-transient real variables.
         STORM_LOG_THROW(!this->model.getGlobalVariables().containsNonTransientUnboundedIntegerVariables(), storm::exceptions::InvalidArgumentException,
@@ -342,6 +428,21 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
    private:
     CompositionVariables<ValueType> createVariables(std::shared_ptr<storm::dd::DdManager> const& manager) {
         CompositionVariables<ValueType> result(manager);
+
+        // The meta variables of passed transient variables are created first, i.e., at the top of the variable order.
+        // Before they are summed out, the factors of all readers depend on them; with these variables at the bottom,
+        // the intermediate DDs would have to keep track of all sets of consistent values.
+        auto createPassedTransientVariables = [&](storm::jani::VariableSet const& variableSet) {
+            for (auto const& variable : variableSet.getTransientVariables()) {
+                if (assignmentLevels.isPassed(variable.getExpressionVariable())) {
+                    createPassedTransientVariable(variable, result);
+                }
+            }
+        };
+        createPassedTransientVariables(this->model.getGlobalVariables());
+        for (auto const& automaton : this->model.getAutomata()) {
+            createPassedTransientVariables(automaton.getVariables());
+        }
 
         for (auto const& nonSilentActionIndex : actionInformation.getNonSilentActionIndices()) {
             std::pair<storm::expressions::Variable, storm::expressions::Variable> variablePair =
@@ -430,8 +531,16 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
             result.automatonToRangeMap[automaton.getName()] = (range && globalVariableRanges).template toAdd<ValueType>();
         }
 
+        createLevelTranslations(result);
+
+        std::vector<std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>>> adapters = {result.rowExpressionAdapter};
+        for (auto const& levelTranslation : result.levelTranslations) {
+            if (levelTranslation.second.adapter != result.rowExpressionAdapter) {
+                adapters.push_back(levelTranslation.second.adapter);
+            }
+        }
         ParameterCreator<ValueType> parameterCreator;
-        parameterCreator.create(model, *result.rowExpressionAdapter);
+        parameterCreator.create(model, adapters);
         if (std::is_same<ValueType, storm::RationalFunction>::value) {
             result.parameters = parameterCreator.getParameters();
         }
@@ -439,31 +548,35 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
         return result;
     }
 
-    void createVariable(storm::jani::Variable const& variable, CompositionVariables<ValueType>& result) {
-        auto const& type = variable.getType();
-        if (type.isBasicType() && type.asBasicType().isBooleanType()) {
-            createBooleanVariable(variable, result);
-        } else if (type.isBoundedType() && type.asBoundedType().isIntegerType()) {
-            createBoundedIntegerVariable(variable, result);
-        } else {
-            STORM_LOG_THROW(false, storm::exceptions::InvalidArgumentException, "Invalid type of variable in JANI model.");
+    void createLevelTranslations(CompositionVariables<ValueType>& result) {
+        // Variables written at a level below the one of the assignment are read in their successor version. Transient
+        // variables that are not written at a lower level are replaced by their initial value.
+        for (auto const& level : assignmentLevels.levels) {
+            auto mapping = result.variableToRowMetaVariableMap;
+            for (auto const& [variable, writeLevel] : assignmentLevels.writeLevel) {
+                if (writeLevel < level && result.variableToColumnMetaVariableMap->contains(variable)) {
+                    if (mapping == result.variableToRowMetaVariableMap) {
+                        mapping = std::make_shared<std::map<storm::expressions::Variable, storm::expressions::Variable>>(*result.variableToRowMetaVariableMap);
+                    }
+                    (*mapping)[variable] = result.variableToColumnMetaVariableMap->at(variable);
+                }
+            }
+            typename CompositionVariables<ValueType>::LevelTranslation translation;
+            translation.adapter = mapping == result.variableToRowMetaVariableMap
+                                      ? result.rowExpressionAdapter
+                                      : std::make_shared<storm::adapters::AddExpressionAdapter<ValueType>>(result.manager, mapping);
+            for (auto const& [variable, initialValue] : assignmentLevels.transientInitialValues) {
+                if (!mapping->contains(variable)) {
+                    translation.substitution.emplace(variable, initialValue);
+                    translation.substitutedVariables.insert(variable);
+                }
+            }
+            result.levelTranslations.emplace(level, std::move(translation));
         }
     }
 
-    void createBoundedIntegerVariable(storm::jani::Variable const& variable, CompositionVariables<ValueType>& result) {
-        auto const& type = variable.getType().asBoundedType();
-        STORM_LOG_THROW(type.hasLowerBound(), storm::exceptions::NotSupportedException,
-                        "DdJaniModelBuilder only supports bounded variables. Variable " << variable.getName() << " has no lower bound.");
-        STORM_LOG_THROW(type.hasUpperBound(), storm::exceptions::NotSupportedException,
-                        "DdJaniModelBuilder only supports bounded variables. Variable " << variable.getName() << " has no upper bound.");
-        int_fast64_t low = type.getLowerBound().evaluateAsInt();
-        int_fast64_t high = type.getUpperBound().evaluateAsInt();
-
-        std::pair<storm::expressions::Variable, storm::expressions::Variable> variablePair =
-            result.manager->addMetaVariable(variable.getExpressionVariable().getName(), low, high);
-
-        STORM_LOG_TRACE("Created meta variables for global integer variable: " << variablePair.first.getName() << " and " << variablePair.second.getName()
-                                                                               << ".");
+    void createVariable(storm::jani::Variable const& variable, CompositionVariables<ValueType>& result) {
+        auto variablePair = createMetaVariables(variable, result);
 
         result.rowMetaVariables.insert(variablePair.first);
         result.variableToRowMetaVariableMap->emplace(variable.getExpressionVariable(), variablePair.first);
@@ -473,39 +586,58 @@ class CompositionVariableCreator : public storm::jani::CompositionVisitor {
 
         storm::dd::Bdd variableIdentity = result.manager->getIdentity(variablePair.first, variablePair.second);
         result.variableToIdentityMap.emplace(variable.getExpressionVariable(), variableIdentity.template toAdd<ValueType>());
-        result.rowColumnMetaVariablePairs.push_back(variablePair);
+
         result.variableToRangeMap.emplace(variablePair.first, result.manager->getRange(variablePair.first));
         result.variableToRangeMap.emplace(variablePair.second, result.manager->getRange(variablePair.second));
 
+        result.rowColumnMetaVariablePairs.push_back(variablePair);
         result.allGlobalVariables.insert(variable.getExpressionVariable());
     }
 
-    void createBooleanVariable(storm::jani::Variable const& variable, CompositionVariables<ValueType>& result) {
-        std::pair<storm::expressions::Variable, storm::expressions::Variable> variablePair =
-            result.manager->addMetaVariable(variable.getExpressionVariable().getName());
+    /*!
+     * Creates the meta variables of a passed transient variable. Its successor version is handled like the one of a
+     * global variable, except that its "identity" (used whenever the variable is not written) is its initial value.
+     * Its row meta variable is not used, but creating a pair keeps the DD variables of row and column meta variables
+     * interleaved.
+     */
+    void createPassedTransientVariable(storm::jani::Variable const& variable, CompositionVariables<ValueType>& result) {
+        auto variablePair = createMetaVariables(variable, result);
+        auto const& initialValue = assignmentLevels.transientInitialValues.at(variable.getExpressionVariable());
+        int_fast64_t initialEncoding = initialValue.hasBooleanType() ? (initialValue.evaluateAsBool() ? 1 : 0) : initialValue.evaluateAsInt();
 
-        STORM_LOG_TRACE("Created meta variables for global boolean variable: " << variablePair.first.getName() << " and " << variablePair.second.getName()
-                                                                               << ".");
-
-        result.rowMetaVariables.insert(variablePair.first);
-        result.variableToRowMetaVariableMap->emplace(variable.getExpressionVariable(), variablePair.first);
-
-        result.columnMetaVariables.insert(variablePair.second);
         result.variableToColumnMetaVariableMap->emplace(variable.getExpressionVariable(), variablePair.second);
-
-        storm::dd::Bdd variableIdentity = result.manager->getIdentity(variablePair.first, variablePair.second);
-        result.variableToIdentityMap.emplace(variable.getExpressionVariable(), variableIdentity.template toAdd<ValueType>());
-
-        result.variableToRangeMap.emplace(variablePair.first, result.manager->getRange(variablePair.first));
+        result.passedTransientColumnMetaVariables.insert(variablePair.second);
+        result.variableToIdentityMap.emplace(variable.getExpressionVariable(),
+                                             result.manager->getEncoding(variablePair.second, initialEncoding).template toAdd<ValueType>());
         result.variableToRangeMap.emplace(variablePair.second, result.manager->getRange(variablePair.second));
-
-        result.rowColumnMetaVariablePairs.push_back(variablePair);
         result.allGlobalVariables.insert(variable.getExpressionVariable());
+    }
+
+    std::pair<storm::expressions::Variable, storm::expressions::Variable> createMetaVariables(storm::jani::Variable const& variable,
+                                                                                              CompositionVariables<ValueType>& result) {
+        auto const& type = variable.getType();
+        std::pair<storm::expressions::Variable, storm::expressions::Variable> variablePair;
+        if (type.isBasicType() && type.asBasicType().isBooleanType()) {
+            variablePair = result.manager->addMetaVariable(variable.getExpressionVariable().getName());
+        } else if (type.isBoundedType() && type.asBoundedType().isIntegerType()) {
+            auto const& boundedType = type.asBoundedType();
+            STORM_LOG_THROW(boundedType.hasLowerBound(), storm::exceptions::NotSupportedException,
+                            "DdJaniModelBuilder only supports bounded variables. Variable " << variable.getName() << " has no lower bound.");
+            STORM_LOG_THROW(boundedType.hasUpperBound(), storm::exceptions::NotSupportedException,
+                            "DdJaniModelBuilder only supports bounded variables. Variable " << variable.getName() << " has no upper bound.");
+            variablePair = result.manager->addMetaVariable(variable.getExpressionVariable().getName(), boundedType.getLowerBound().evaluateAsInt(),
+                                                           boundedType.getUpperBound().evaluateAsInt());
+        } else {
+            STORM_LOG_THROW(false, storm::exceptions::InvalidArgumentException, "Invalid type of variable in JANI model.");
+        }
+        STORM_LOG_TRACE("Created meta variables " << variablePair.first.getName() << " and " << variablePair.second.getName() << ".");
+        return variablePair;
     }
 
     storm::jani::Model const& model;
     std::set<std::string> automata;
     storm::jani::CompositionInformation actionInformation;
+    SymbolicAssignmentLevels const& assignmentLevels;
 };
 
 template<typename ValueType>
@@ -571,19 +703,25 @@ EdgeDestinationDd<ValueType> buildEdgeDestinationDd(storm::jani::Automaton const
 
     STORM_LOG_TRACE("Translating edge destination.");
 
-    // Iterate over all assignments (boolean and integer) and build the DD for it.
+    // Iterate over all assignments (boolean and integer) and build the DD for it. Besides non-transient variables, these
+    // include passed transient variables, the only transient variables with a successor meta variable.
     std::set<storm::expressions::Variable> assignedVariables;
-    for (auto const& assignment : destination.getOrderedAssignments().getNonTransientAssignments()) {
+    for (auto const& assignment : destination.getOrderedAssignments()) {
+        auto primedMetaVariableIt = variables.variableToColumnMetaVariableMap->find(assignment.getExpressionVariable());
+        if (assignment.isTransient() && primedMetaVariableIt == variables.variableToColumnMetaVariableMap->end()) {
+            continue;
+        }
+
         // Record the variable as being written.
-        STORM_LOG_TRACE("Assigning to variable " << variables.variableToRowMetaVariableMap->at(assignment.getExpressionVariable()).getName());
+        STORM_LOG_TRACE("Assigning to variable " << assignment.getExpressionVariable().getName());
         assignedVariables.insert(assignment.getExpressionVariable());
 
         // Translate the written variable.
-        auto const& primedMetaVariable = variables.variableToColumnMetaVariableMap->at(assignment.getExpressionVariable());
+        auto const& primedMetaVariable = primedMetaVariableIt->second;
         storm::dd::Add<ValueType> writtenVariable = variables.manager->template getIdentity<ValueType>(primedMetaVariable);
 
         // Translate the expression that is being assigned.
-        storm::dd::Add<ValueType> assignedExpression = variables.rowExpressionAdapter->translateExpression(assignment.getAssignedExpression());
+        storm::dd::Add<ValueType> assignedExpression = variables.translateAssignedExpression(assignment.getAssignedExpression(), assignment.getLevel());
 
         // Combine the assigned expression with the guard.
         storm::dd::Add<ValueType> result = assignedExpression * guard.template toAdd<ValueType>();
@@ -604,16 +742,24 @@ EdgeDestinationDd<ValueType> buildEdgeDestinationDd(storm::jani::Automaton const
     std::set_intersection(assignedVariables.begin(), assignedVariables.end(), variables.allGlobalVariables.begin(), variables.allGlobalVariables.end(),
                           std::inserter(assignedGlobalVariables, assignedGlobalVariables.begin()));
 
-    // All unassigned boolean variables need to keep their value.
+    // All unassigned boolean variables need to keep their value (passed transient variables take their initial value, and
+    // other transient variables are not part of the DD).
     for (storm::jani::Variable const& variable : automaton.getVariables().getBooleanVariables()) {
+        if (variable.isTransient() && !variables.variableToColumnMetaVariableMap->contains(variable.getExpressionVariable())) {
+            continue;
+        }
         if (assignedVariables.find(variable.getExpressionVariable()) == assignedVariables.end()) {
             STORM_LOG_TRACE("Multiplying identity of variable " << variable.getName());
             transitions *= variables.variableToIdentityMap.at(variable.getExpressionVariable());
         }
     }
 
-    // All unassigned integer variables need to keep their value.
+    // All unassigned integer variables need to keep their value (passed transient variables take their initial value, and
+    // other transient variables are not part of the DD).
     for (storm::jani::Variable const& variable : automaton.getVariables().getBoundedIntegerVariables()) {
+        if (variable.isTransient() && !variables.variableToColumnMetaVariableMap->contains(variable.getExpressionVariable())) {
+            continue;
+        }
         if (assignedVariables.find(variable.getExpressionVariable()) == assignedVariables.end()) {
             STORM_LOG_TRACE("Multiplying identity of variable " << variable.getName());
             transitions *= variables.variableToIdentityMap.at(variable.getExpressionVariable());
@@ -1257,6 +1403,9 @@ class CombinedEdgesSystemComposer : public SystemComposer<ValueType> {
         boost::optional<storm::dd::Add<ValueType>> exitRates;
         std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
         if (this->model.getModelType() == storm::jani::ModelType::CTMC && hasTransientEdgeAssignments) {
+            STORM_LOG_THROW(this->variables.passedTransientColumnMetaVariables.empty(), storm::exceptions::NotSupportedException,
+                            "The symbolic JANI model builder does not support rewards on synchronizing edges of CTMCs that pass transient values "
+                            "between assignment levels.");
             // For CTMCs, we need to weigh the transient assignments with the exit rates.
             exitRates = this->variables.manager->template getAddOne<ValueType>();
             for (auto const& actionIndexPair : actions) {
@@ -1569,14 +1718,15 @@ class CombinedEdgesSystemComposer : public SystemComposer<ValueType> {
             // Finally treat the transient assignments.
             std::map<storm::expressions::Variable, storm::dd::Add<ValueType>> transientEdgeAssignments;
             if (!this->transientVariables.empty()) {
-                performTransientAssignments(edge.getAssignments().getTransientAssignments(), [this, &transientEdgeAssignments, &guardAdd,
-                                                                                              &exitRates](storm::jani::Assignment const& assignment) {
-                    auto newTransientEdgeAssignments = guardAdd * this->variables.rowExpressionAdapter->translateExpression(assignment.getAssignedExpression());
-                    if (exitRates) {
-                        newTransientEdgeAssignments *= exitRates.get();
-                    }
-                    transientEdgeAssignments[assignment.getExpressionVariable()] = newTransientEdgeAssignments;
-                });
+                performTransientAssignments(edge.getAssignments().getTransientAssignments(),
+                                            [this, &transientEdgeAssignments, &guardAdd, &exitRates](storm::jani::Assignment const& assignment) {
+                                                auto newTransientEdgeAssignments = guardAdd * this->variables.translateAssignedExpression(
+                                                                                                  assignment.getAssignedExpression(), assignment.getLevel());
+                                                if (exitRates) {
+                                                    newTransientEdgeAssignments *= exitRates.get();
+                                                }
+                                                transientEdgeAssignments[assignment.getExpressionVariable()] = newTransientEdgeAssignments;
+                                            });
             }
 
             return EdgeDd(isMarkovian, guard, transitions, transientEdgeAssignments, globalVariablesInSomeDestination);
@@ -1988,6 +2138,23 @@ class CombinedEdgesSystemComposer : public SystemComposer<ValueType> {
         action.transitions *= missingIdentities;
     }
 
+    /*!
+     * Sums out the successor meta variables of the passed transient variables. This needs to be a sum (rather than an
+     * existential abstraction), because different values of these variables may lead to the same successor.
+     */
+    storm::dd::Add<ValueType> sumOutPassedTransientVariables(storm::dd::Add<ValueType> const& transitions) const {
+        if (this->variables.passedTransientColumnMetaVariables.empty()) {
+            return transitions;
+        }
+        storm::dd::Add<ValueType> result = transitions.sumAbstract(this->variables.passedTransientColumnMetaVariables);
+        for (auto const& metaVariable : result.getContainedMetaVariables()) {
+            STORM_LOG_ASSERT(this->variables.rowMetaVariables.contains(metaVariable) || this->variables.columnMetaVariables.contains(metaVariable) ||
+                                 this->variables.allNondeterminismVariables.contains(metaVariable),
+                             "Unexpected meta variable " << metaVariable.getName() << " in transition DD.");
+        }
+        return result;
+    }
+
     ComposerResult<ValueType> buildSystemFromAutomaton(AutomatonDd& automaton) {
         STORM_LOG_TRACE("Building system from final automaton.");
 
@@ -2034,6 +2201,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<ValueType> {
 
                 result += extendedTransitions;
             }
+            result = sumOutPassedTransientVariables(result);
 
             return ComposerResult<ValueType>(result, automaton.transientLocationAssignments, transientEdgeAssignments, illegalFragment,
                                              numberOfUsedNondeterminismVariables);
@@ -2053,6 +2221,7 @@ class CombinedEdgesSystemComposer : public SystemComposer<ValueType> {
                 addToTransientAssignmentMap(transientEdgeAssignments, action.second.transientEdgeAssignments);
                 result += action.second.transitions;
             }
+            result = sumOutPassedTransientVariables(result);
 
             return ComposerResult<ValueType>(result, automaton.transientLocationAssignments, transientEdgeAssignments, illegalFragment, 0);
         } else {
@@ -2202,14 +2371,8 @@ storm::dd::Bdd doFixDeadlocks(storm::jani::ModelType const& modelType, storm::dd
                 STORM_LOG_INFO((*it).first.toPrettyString(variables.rowMetaVariables) << '\n');
             }
 
-            // Create a global identity DD.
-            storm::dd::Add<ValueType> globalIdentity = variables.manager->template getAddOne<ValueType>();
-            for (auto const& identity : variables.automatonToIdentityMap) {
-                globalIdentity *= identity.second;
-            }
-            for (auto const& variable : variables.allGlobalVariables) {
-                globalIdentity *= variables.variableToIdentityMap.at(variable);
-            }
+            // Create a global identity DD over all state variables (locations and non-transient variables).
+            storm::dd::Add<ValueType> globalIdentity = variables.manager->getIdentity(variables.rowColumnMetaVariablePairs).template toAdd<ValueType>();
 
             if (modelType == storm::jani::ModelType::DTMC || modelType == storm::jani::ModelType::CTMC) {
                 // For DTMCs, we can simply add the identity of the global module for all deadlock states.
@@ -2236,21 +2399,32 @@ storm::dd::Bdd doFixDeadlocks(storm::jani::ModelType const& modelType, storm::dd
 }
 
 template<typename ValueType>
-std::vector<storm::expressions::Variable> selectRewardVariables(storm::jani::Model const& model,
-                                                                typename DdJaniModelBuilder<ValueType>::Options const& options) {
+std::vector<storm::expressions::Variable> selectRewardVariables(storm::jani::Model const& model, typename DdJaniModelBuilder<ValueType>::Options const& options,
+                                                                SymbolicAssignmentLevels const& assignmentLevels) {
     std::vector<storm::expressions::Variable> rewardVariables;
     if (options.isBuildAllRewardModelsSet()) {
         for (auto const& rewExpr : model.getAllRewardModelExpressions()) {
             STORM_LOG_THROW(!model.isNonTrivialRewardModelExpression(rewExpr.first), storm::exceptions::NotSupportedException,
                             "The DD-builder can not build the non-trivial reward expression '" << rewExpr.second << "'.");
-            rewardVariables.push_back(rewExpr.second.getBaseExpression().asVariableExpression().getVariable());
+            auto const& rewardVariable = rewExpr.second.getBaseExpression().asVariableExpression().getVariable();
+            // A passed transient variable passes a value between assignment levels and is not built as a reward model.
+            if (assignmentLevels.isPassed(rewardVariable)) {
+                STORM_LOG_WARN("Not building reward model '" << rewExpr.first
+                                                             << "', because its transient variable is read at a level above the one where it is written.");
+                continue;
+            }
+            rewardVariables.push_back(rewardVariable);
         }
     } else {
         for (auto const& rewardModelName : options.getRewardModelNames()) {
             STORM_LOG_THROW(!model.isNonTrivialRewardModelExpression(rewardModelName), storm::exceptions::NotSupportedException,
                             "The DD-builder can not build the non-trivial reward expression '" << rewardModelName << "'.");
-            auto const& rewExpr = model.getRewardModelExpression(rewardModelName);
-            rewardVariables.push_back(rewExpr.getBaseExpression().asVariableExpression().getVariable());
+            storm::expressions::Variable rewardVariable =
+                model.getRewardModelExpression(rewardModelName).getBaseExpression().asVariableExpression().getVariable();
+            STORM_LOG_THROW(!assignmentLevels.isPassed(rewardVariable), storm::exceptions::NotSupportedException,
+                            "The symbolic JANI model builder does not support reward models that refer to transient variable '"
+                                << rewardVariable.getName() << "', which is read at a level above the one where it is written.");
+            rewardVariables.push_back(rewardVariable);
         }
     }
     // Sort the reward variables to match the order in the ordered assignments
@@ -2326,17 +2500,18 @@ std::map<std::string, storm::expressions::Expression> buildLabelExpressions(stor
 template<typename ValueType>
 std::shared_ptr<storm::models::symbolic::Model<ValueType>> buildInternal(storm::jani::Model const& model,
                                                                          typename DdJaniModelBuilder<ValueType>::Options const& options,
-                                                                         std::shared_ptr<storm::dd::DdManager> const& manager) {
+                                                                         std::shared_ptr<storm::dd::DdManager> const& manager,
+                                                                         SymbolicAssignmentLevels const& assignmentLevels) {
     // Determine the actions that will appear in the parallel composition.
     storm::jani::CompositionInformationVisitor visitor(model, model.getSystemComposition());
     storm::jani::CompositionInformation actionInformation = visitor.getInformation();
 
     // Create all necessary variables.
-    CompositionVariableCreator<ValueType> variableCreator(model, actionInformation);
+    CompositionVariableCreator<ValueType> variableCreator(model, actionInformation, assignmentLevels);
     CompositionVariables<ValueType> variables = variableCreator.create(manager);
 
     // Determine which transient assignments need to be considered in the building process.
-    std::vector<storm::expressions::Variable> rewardVariables = selectRewardVariables<ValueType>(model, options);
+    std::vector<storm::expressions::Variable> rewardVariables = selectRewardVariables<ValueType>(model, options, assignmentLevels);
 
     // Create a builder to compose and build the model.
     bool applyMaximumProgress = options.applyMaximumProgressAssumption && model.getModelType() == storm::jani::ModelType::MA;
@@ -2411,8 +2586,6 @@ std::shared_ptr<storm::models::symbolic::Model<ValueType>> DdJaniModelBuilder<Va
                         "Model still contains these undefined constants: " << boost::join(strings, ", ") << ".");
     }
 
-    STORM_LOG_THROW(!model.usesAssignmentLevels(), storm::exceptions::WrongFormatException,
-                    "The symbolic JANI model builder currently does not support assignment levels.");
     auto features = model.getModelFeatures();
     features.remove(storm::jani::ModelFeature::DerivedOperators);
     features.remove(storm::jani::ModelFeature::StateExitRewards);
@@ -2437,14 +2610,8 @@ std::shared_ptr<storm::models::symbolic::Model<ValueType>> DdJaniModelBuilder<Va
     STORM_LOG_THROW(features.empty(), storm::exceptions::InvalidStateException,
                     "The dd jani model builder does not support the following model feature(s): " << features.toString() << ".");
 
-    // Lift the transient edge destinations. We can do so, as we know that there are no assignment levels (because that's not supported anyway).
-    if (preparedModel.hasTransientEdgeDestinationAssignments()) {
-        // This operation is correct as we are asserting that there are no assignment levels and no non-trivial reward expressions.
-        preparedModel.liftTransientEdgeDestinationAssignments();
-    }
-
-    STORM_LOG_THROW(!preparedModel.hasTransientEdgeDestinationAssignments(), storm::exceptions::WrongFormatException,
-                    "The symbolic JANI model builder currently does not support transient edge destination assignments.");
+    SymbolicAssignmentLevels assignmentLevels = storm::jani::analyzeSymbolicAssignmentLevels(preparedModel);
+    prepareTransientAssignments(preparedModel, assignmentLevels);
 
     // Create the manager
     auto manager = storm::dd::DdManager::create(ddType, env);
@@ -2453,7 +2620,9 @@ std::shared_ptr<storm::models::symbolic::Model<ValueType>> DdJaniModelBuilder<Va
     std::shared_ptr<storm::models::symbolic::Model<ValueType>> result;
 
     // invoke the builder
-    manager->execute([&preparedModel, &options, &manager, &result]() { result = buildInternal<ValueType>(preparedModel, options, manager); });
+    manager->execute([&preparedModel, &options, &manager, &result, &assignmentLevels]() {
+        result = buildInternal<ValueType>(preparedModel, options, manager, assignmentLevels);
+    });
 
     return result;
 }
