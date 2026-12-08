@@ -594,7 +594,7 @@ bool DdPrismModelBuilder<Type, ValueType>::canHandle(storm::prism::Program const
     auto const modelType = program.getModelType();
     bool const supportedModelType = modelType == storm::prism::Program::ModelType::DTMC || modelType == storm::prism::Program::ModelType::CTMC ||
                                     modelType == storm::prism::Program::ModelType::MDP;
-    return supportedModelType && !program.hasUnboundedVariables();
+    return supportedModelType && !program.hasUnboundedVariables() && !program.hasIntervalUpdates();
 }
 
 template<storm::dd::DdType Type, typename ValueType>

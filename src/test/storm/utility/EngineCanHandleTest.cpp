@@ -3,6 +3,7 @@
 
 #include "storm-parsers/parser/FormulaParser.h"
 #include "storm-parsers/parser/PrismParser.h"
+#include "storm/adapters/IntervalAdapter.h"
 #include "storm/adapters/RationalFunctionAdapter.h"
 #include "storm/adapters/RationalNumberAdapter.h"
 #include "storm/languages/SymbolicModelDescription.h"
@@ -161,6 +162,26 @@ TEST_F(EngineCanHandleTest, MarkovAutomaton) {
     // Exact numbers do not support time bounds on Markov automata.
     EXPECT_TRUE(canHandle<storm::RationalNumber>(Engine::Sparse, program, "Pmax=? [F \"error\"]"));
     EXPECT_FALSE(canHandle<storm::RationalNumber>(Engine::Sparse, program, "Pmax=? [F<=1 \"error\"]"));
+}
+
+TEST_F(EngineCanHandleTest, IntervalDtmc) {
+    auto const program = parse("/idtmc/brp-32-2-intervals.pm");
+    // Interval models are only supported by the explicit model builder and the sparse model checker.
+    expectSupport<storm::Interval>(program, "P=? [F \"error\"]", {true, false, false, false});
+    expectSupport<storm::Interval>(program, "P=? [F<=5 \"error\"]", {true, false, false, false});
+    expectSupport<storm::RationalInterval>(program, "P=? [F \"error\"]", {true, false, false, false});
+    // The interval model checker does not support long-run averages.
+    expectSupport<storm::Interval>(program, "LRA=? [\"error\"]", {false, false, false, false});
+    // Programs with interval updates can only be built with an interval value type.
+    expectSupport<double>(program, "P=? [F \"error\"]", {false, false, false, false});
+}
+
+TEST_F(EngineCanHandleTest, IntervalMdp) {
+    auto const program = parse("/imdp/robot.prism");
+    expectSupport<storm::Interval>(program, "Pmax=? [F \"goal2\"]", {true, false, false, false});
+    expectSupport<storm::RationalInterval>(program, "Pmax=? [F \"goal2\"]", {true, false, false, false});
+    expectSupport<storm::Interval>(program, "LRAmax=? [\"goal2\"]", {false, false, false, false});
+    expectSupport<double>(program, "Pmax=? [F \"goal2\"]", {false, false, false, false});
 }
 
 TEST_F(EngineCanHandleTest, Pomdp) {

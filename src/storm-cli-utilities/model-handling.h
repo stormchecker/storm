@@ -273,17 +273,20 @@ inline ModelProcessingInformation getModelProcessingInformation(SymbolicInput co
     // Check whether these settings are compatible with the provided input.
     if (input.model) {
         auto checkCompatibleSettings = [&mpi, &input] {
+            storm::languages::SymbolicModelDescription model = input.model.get();
+            std::vector<storm::jani::Property> properties =
+                input.preprocessedProperties.is_initialized() ? input.preprocessedProperties.get() : input.properties;
+            // PRISM programs with interval updates are built as interval models
+            bool const isIntervalModel = model.isPrismProgram() && model.asPrismProgram().hasIntervalUpdates();
             switch (mpi.verificationValueType) {
                 case ModelProcessingInformation::ValueType::Parametric:
-                    return storm::utility::canHandle<storm::RationalFunction>(
-                        mpi.engine, input.preprocessedProperties.is_initialized() ? input.preprocessedProperties.get() : input.properties, input.model.get());
+                    return !isIntervalModel && storm::utility::canHandle<storm::RationalFunction>(mpi.engine, properties, model);
                 case ModelProcessingInformation::ValueType::Exact:
-                    return storm::utility::canHandle<storm::RationalNumber>(
-                        mpi.engine, input.preprocessedProperties.is_initialized() ? input.preprocessedProperties.get() : input.properties, input.model.get());
-                    break;
+                    return isIntervalModel ? storm::utility::canHandle<storm::RationalInterval>(mpi.engine, properties, model)
+                                           : storm::utility::canHandle<storm::RationalNumber>(mpi.engine, properties, model);
                 case ModelProcessingInformation::ValueType::FinitePrecision:
-                    return storm::utility::canHandle<double>(
-                        mpi.engine, input.preprocessedProperties.is_initialized() ? input.preprocessedProperties.get() : input.properties, input.model.get());
+                    return isIntervalModel ? storm::utility::canHandle<storm::Interval>(mpi.engine, properties, model)
+                                           : storm::utility::canHandle<double>(mpi.engine, properties, model);
             }
             return false;
         };

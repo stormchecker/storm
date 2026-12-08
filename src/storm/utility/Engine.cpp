@@ -1,5 +1,6 @@
 #include "storm/utility/Engine.h"
 
+#include "storm/adapters/IntervalAdapter.h"
 #include "storm/adapters/RationalFunctionAdapter.h"
 #include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/languages/SymbolicModelDescription.h"
@@ -254,6 +255,42 @@ bool canHandle<storm::RationalFunction>(storm::utility::Engine const& engine, st
     return false;
 }
 
+namespace {
+template<typename IntervalType>
+bool canHandleIntervalModel(storm::utility::Engine const& engine, storm::languages::SymbolicModelDescription::ModelType const& modelType,
+                            storm::modelchecker::CheckTask<storm::logic::Formula, IntervalType> const& checkTask) {
+    typedef storm::languages::SymbolicModelDescription::ModelType ModelType;
+    // Interval models can only be built by the explicit model builder and checked by the sparse model checkers for DTMCs and MDPs.
+    if (engine != Engine::Sparse) {
+        return false;
+    }
+    switch (modelType) {
+        case ModelType::DTMC: {
+            using Checker = storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<IntervalType>>;
+            return Checker::canHandleStatic(checkTask.template convertValueType<typename Checker::SolutionType>());
+        }
+        case ModelType::MDP: {
+            using Checker = storm::modelchecker::SparseMdpPrctlModelChecker<storm::models::sparse::Mdp<IntervalType>>;
+            return Checker::canHandleStatic(checkTask.template convertValueType<typename Checker::SolutionType>());
+        }
+        default:
+            return false;
+    }
+}
+}  // namespace
+
+template<>
+bool canHandle<storm::Interval>(storm::utility::Engine const& engine, storm::languages::SymbolicModelDescription::ModelType const& modelType,
+                                storm::modelchecker::CheckTask<storm::logic::Formula, storm::Interval> const& checkTask) {
+    return canHandleIntervalModel(engine, modelType, checkTask);
+}
+
+template<>
+bool canHandle<storm::RationalInterval>(storm::utility::Engine const& engine, storm::languages::SymbolicModelDescription::ModelType const& modelType,
+                                        storm::modelchecker::CheckTask<storm::logic::Formula, storm::RationalInterval> const& checkTask) {
+    return canHandleIntervalModel(engine, modelType, checkTask);
+}
+
 template<typename ValueType>
 bool canHandle(storm::utility::Engine const& engine, std::vector<storm::jani::Property> const& properties,
                storm::languages::SymbolicModelDescription const& modelDescription) {
@@ -284,6 +321,10 @@ template bool canHandle<double>(storm::utility::Engine const&, std::vector<storm
 template bool canHandle<storm::RationalNumber>(storm::utility::Engine const&, std::vector<storm::jani::Property> const&,
                                                storm::languages::SymbolicModelDescription const&);
 template bool canHandle<storm::RationalFunction>(storm::utility::Engine const&, std::vector<storm::jani::Property> const&,
+                                                 storm::languages::SymbolicModelDescription const&);
+template bool canHandle<storm::Interval>(storm::utility::Engine const&, std::vector<storm::jani::Property> const&,
+                                         storm::languages::SymbolicModelDescription const&);
+template bool canHandle<storm::RationalInterval>(storm::utility::Engine const&, std::vector<storm::jani::Property> const&,
                                                  storm::languages::SymbolicModelDescription const&);
 
 }  // namespace utility
