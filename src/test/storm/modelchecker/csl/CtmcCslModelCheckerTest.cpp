@@ -33,7 +33,6 @@ enum class CtmcEngine { PrismSparse, JaniSparse, PrismHybrid, JaniHybrid };
 #ifdef STORM_HAVE_GMM
 class SparseGmmxxGmresIluEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const CtmcEngine engine = CtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -50,7 +49,6 @@ class SparseGmmxxGmresIluEnvironment {
 
 class JaniSparseGmmxxGmresIluEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const CtmcEngine engine = CtmcEngine::JaniSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -68,7 +66,6 @@ class JaniSparseGmmxxGmresIluEnvironment {
 
 class SparseEigenDGmresEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const CtmcEngine engine = CtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -85,7 +82,6 @@ class SparseEigenDGmresEnvironment {
 
 class SparseEigenDoubleLUEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const CtmcEngine engine = CtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -100,7 +96,6 @@ class SparseEigenDoubleLUEnvironment {
 
 class SparseNativeSorEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const CtmcEngine engine = CtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;

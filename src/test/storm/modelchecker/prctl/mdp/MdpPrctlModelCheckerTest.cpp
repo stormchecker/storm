@@ -33,7 +33,6 @@ enum class MdpEngine { PrismSparse, JaniSparse, Hybrid, PrismDd, JaniDd };
 
 class SparseDoubleValueIterationViOpGaussSeidelMultEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -50,7 +49,6 @@ class SparseDoubleValueIterationViOpGaussSeidelMultEnvironment {
 
 class SparseDoubleValueIterationViOpRegularMultEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -67,7 +65,6 @@ class SparseDoubleValueIterationViOpRegularMultEnvironment {
 
 class SparseDoubleValueIterationNativeGaussSeidelMultEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -84,7 +81,6 @@ class SparseDoubleValueIterationNativeGaussSeidelMultEnvironment {
 
 class SparseDoubleValueIterationNativeRegularMultEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -101,7 +97,6 @@ class SparseDoubleValueIterationNativeRegularMultEnvironment {
 
 class JaniSparseDoubleValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::JaniSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -116,7 +111,6 @@ class JaniSparseDoubleValueIterationEnvironment {
 
 class SparseDoubleIntervalIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -133,7 +127,6 @@ class SparseDoubleIntervalIterationEnvironment {
 
 class SparseDoubleSoundValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -150,7 +143,6 @@ class SparseDoubleSoundValueIterationEnvironment {
 
 class SparseDoubleOptimisticValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -167,7 +159,6 @@ class SparseDoubleOptimisticValueIterationEnvironment {
 
 class SparseDoubleGuessingValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -184,7 +175,6 @@ class SparseDoubleGuessingValueIterationEnvironment {
 
 class SparseDoubleTopologicalValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -201,7 +191,6 @@ class SparseDoubleTopologicalValueIterationEnvironment {
 
 class SparseDoubleTopologicalSoundValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -219,7 +208,6 @@ class SparseDoubleTopologicalSoundValueIterationEnvironment {
 
 class SparseDoubleTopologicalGuessingValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -237,7 +225,6 @@ class SparseDoubleTopologicalGuessingValueIterationEnvironment {
 
 class SparseDoubleLPEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -252,7 +239,6 @@ class SparseDoubleLPEnvironment {
 
 class SparseDoubleViToLPEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -267,7 +253,6 @@ class SparseDoubleViToLPEnvironment {
 
 class SparseRationalPolicyIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
@@ -281,7 +266,6 @@ class SparseRationalPolicyIterationEnvironment {
 
 class SparseRationalViToPiEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
@@ -295,7 +279,6 @@ class SparseRationalViToPiEnvironment {
 
 class SparseRationalRationalSearchEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MdpEngine engine = MdpEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;

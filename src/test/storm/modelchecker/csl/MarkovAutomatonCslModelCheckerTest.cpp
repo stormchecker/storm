@@ -30,7 +30,6 @@ enum class MaEngine { PrismSparse, JaniSparse, JaniHybrid };
 
 class SparseDoubleValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -44,7 +43,6 @@ class SparseDoubleValueIterationEnvironment {
 };
 class JaniSparseDoubleValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::JaniSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -79,7 +77,6 @@ class JaniHybridDoubleValueIterationEnvironment {
 };
 class SparseDoubleIntervalIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -95,7 +92,6 @@ class SparseDoubleIntervalIterationEnvironment {
 };
 class SparseRationalPolicyIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
@@ -108,7 +104,6 @@ class SparseRationalPolicyIterationEnvironment {
 };
 class SparseRationalRationalSearchEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
