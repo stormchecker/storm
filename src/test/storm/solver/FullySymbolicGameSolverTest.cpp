@@ -85,7 +85,7 @@ TYPED_TEST(FullySymbolicGameSolverTest, Solve) {
               manager->getEncoding(pl1.first, 1).template toAdd<double>() * manager->getEncoding(pl2.first, 1).template toAdd<double>() *
               manager->template getConstant<double>(1);
 
-    std::unique_ptr<storm::solver::SymbolicGameSolverFactory<double>> solverFactory(new storm::solver::SymbolicGameSolverFactory<double>());
+    auto solverFactory = std::make_unique<storm::solver::SymbolicGameSolverFactory<double>>();
 
     storm::dd::Bdd tmp = matrix.toBdd().existsAbstract({state.second});
     storm::dd::Bdd illegalPlayer2Mask = !tmp && manager->getRange(state.first);

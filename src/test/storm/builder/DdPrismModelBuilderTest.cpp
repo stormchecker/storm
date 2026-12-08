@@ -221,7 +221,6 @@ TYPED_TEST(DdPrismModelBuilderTest, Composition) {
 }
 
 TYPED_TEST(DdPrismModelBuilderTest, UnboundedMdp) {
-    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::languages::SymbolicModelDescription modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/unbounded.nm");
     storm::prism::Program program = modelDescription.preprocess("N=1").asPrismProgram();
     EXPECT_FALSE(storm::builder::DdPrismModelBuilder<double>().canHandle(program));

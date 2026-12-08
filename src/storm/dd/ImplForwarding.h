@@ -146,7 +146,7 @@ template<typename Variant, typename F, typename... Args>
 void call(Variant&& variant, F&& f, Args&&... args) {
     std::visit(
         [&]<typename Alt>(Alt&& alt) -> void {
-            constexpr DdType T = altDdType<Alt>;
+            [[maybe_unused]] constexpr DdType T = altDdType<Alt>;
             f(deref(alt), unwrap<T>(std::forward<Args>(args))...);
         },
         std::forward<Variant>(variant));
