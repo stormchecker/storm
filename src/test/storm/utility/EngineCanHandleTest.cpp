@@ -154,6 +154,12 @@ TEST_F(EngineCanHandleTest, MarkovAutomaton) {
     EXPECT_TRUE(canHandle<double>(Engine::Sparse, program, "Pmax=? [F \"error\"]"));
     EXPECT_TRUE(canHandle<double>(Engine::Sparse, program, "Pmax=? [F<=1 \"error\"]"));
     EXPECT_TRUE(canHandle<double>(Engine::Sparse, program, "LRAmax=? [\"error\"]"));
+    EXPECT_TRUE(canHandle<double>(Engine::Sparse, program, "Pmax=? [F[1,2] \"error\"]"));
+
+    // The following two fail later in the model checker
+    EXPECT_TRUE(canHandle<double>(Engine::Sparse, program, "Pmax=? [!\"processB\" U[1,2] \"error\"]"));
+    EXPECT_TRUE(canHandle<double>(Engine::Sparse, program, "Pmax=? [F>=1 \"error\"]"));
+
     // The sparse model checker supports MAs, but the dd model builder cannot build PRISM MAs.
     EXPECT_FALSE(canHandle<double>(Engine::DdSparse, program, "Pmax=? [F \"error\"]"));
     EXPECT_FALSE(canHandle<double>(Engine::Dd, program, "Pmax=? [F \"error\"]"));
