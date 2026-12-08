@@ -167,3 +167,21 @@ TEST_F(EngineCanHandleTest, Pomdp) {
     auto const program = parse("/pomdp/simple.prism");
     expectSupport<double>(program, "Pmax=? [F \"goal\"]", {false, false, false, false});
 }
+
+TEST_F(EngineCanHandleTest, UnsupportedModelType) {
+    // PTAs are not supported by any engine.
+    std::string const ptaProgram = R"(pta
+module main
+    s : [0..1] init 0;
+    [] s=0 -> (s'=1);
+endmodule
+label "a" = s=1;
+)";
+    storm::languages::SymbolicModelDescription const program(storm::parser::PrismParser::parseFromString(ptaProgram, "pta"));
+    EXPECT_FALSE(program.hasSupportedModelType());
+    expectSupport<double>(program, "Pmax=? [F \"a\"]", {false, false, false, false});
+    EXPECT_FALSE(canHandle<double>(Engine::Exploration, program, "Pmax=? [F \"a\"]"));
+    EXPECT_FALSE(canHandle<double>(Engine::AbstractionRefinement, program, "Pmax=? [F \"a\"]"));
+    expectSupport<storm::RationalNumber>(program, "Pmax=? [F \"a\"]", {false, false, false, false});
+    expectSupport<storm::RationalFunction>(program, "Pmax=? [F \"a\"]", {false, false, false, false});
+}

@@ -257,6 +257,10 @@ bool canHandle<storm::RationalFunction>(storm::utility::Engine const& engine, st
 template<typename ValueType>
 bool canHandle(storm::utility::Engine const& engine, std::vector<storm::jani::Property> const& properties,
                storm::languages::SymbolicModelDescription const& modelDescription) {
+    if (!modelDescription.hasSupportedModelType()) {
+        STORM_LOG_INFO("Engine " << engine << " can not handle models of this type.");
+        return false;
+    }
     auto canHandleFormula = [&engine, &modelDescription](auto const& formula, bool onlyInitialStatesRelevant) {
         auto task = storm::modelchecker::CheckTask<storm::logic::Formula, ValueType>(formula, onlyInitialStatesRelevant);
         bool result = canHandle(engine, modelDescription.getModelType(), task);

@@ -14,6 +14,7 @@
 #include "storm/environment/Environment.h"
 #include "storm/environment/dd/DdEnvironment.h"
 #include "storm/environment/dd/SylvanDdManagerEnvironment.h"
+#include "storm/exceptions/NotSupportedException.h"
 #include "storm/exceptions/OptionParserException.h"
 #include "storm/io/file.h"
 #include "storm/languages/SymbolicModelDescription.h"
@@ -208,6 +209,16 @@ inline void getModelProcessingInformationAutomatic(SymbolicInput const& input, M
  */
 inline ModelProcessingInformation getModelProcessingInformation(SymbolicInput const& input,
                                                                 std::shared_ptr<SymbolicInput> const& transformedJaniInput = nullptr) {
+    if (input.model.is_initialized() && !input.model->hasSupportedModelType()) {
+        if (input.model->isJaniModel()) {
+            STORM_LOG_THROW(false, storm::exceptions::NotSupportedException,
+                            "Models of type " << input.model->asJaniModel().getModelType() << " are not supported.");
+        } else {
+            STORM_LOG_THROW(false, storm::exceptions::NotSupportedException,
+                            "Models of type " << input.model->asPrismProgram().getModelType() << " are not supported.");
+        }
+    }
+
     ModelProcessingInformation mpi;
     mpi.env = storm::settings::EnvironmentBuilder::buildEnvironment();
     auto ioSettings = storm::settings::getModule<storm::settings::modules::IOSettings>();
