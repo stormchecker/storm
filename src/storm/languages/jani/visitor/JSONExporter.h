@@ -51,6 +51,7 @@ class FormulaToJaniJson : public storm::logic::FormulaVisitor {
     static ExportJsonType translate(storm::logic::Formula const& formula, storm::jani::Model const& model, storm::jani::ModelFeatures& modelFeatures);
     bool containsStateExitRewards() const;          // Returns true iff the  previously translated formula contained state exit rewards
     bool containsMultiObjectiveProperties() const;  // Returns true iff the  previously translated formula contained a multi-objective property
+    bool containsConditionalProperties() const;     // Returns true iff the  previously translated formula contained a conditional property
     virtual boost::any visit(storm::logic::AtomicExpressionFormula const& f, boost::any const& data) const;
     virtual boost::any visit(storm::logic::AtomicLabelFormula const& f, boost::any const& data) const;
     virtual boost::any visit(storm::logic::BinaryBooleanStateFormula const& f, boost::any const& data) const;
@@ -82,7 +83,7 @@ class FormulaToJaniJson : public storm::logic::FormulaVisitor {
     virtual boost::any visit(storm::logic::DiscountedTotalRewardFormula const& f, boost::any const& data) const;
 
    private:
-    FormulaToJaniJson(storm::jani::Model const& model) : model(model), stateExitRewards(false), multiObjectiveProperties(false) {}
+    FormulaToJaniJson(storm::jani::Model const& model) : model(model), stateExitRewards(false), multiObjectiveProperties(false), conditionalProperties(false) {}
 
     ExportJsonType constructPropertyInterval(boost::optional<storm::expressions::Expression> const& lower, boost::optional<bool> const& lowerExclusive,
                                              boost::optional<storm::expressions::Expression> const& upper, boost::optional<bool> const& upperExclusive) const;
@@ -94,6 +95,7 @@ class FormulaToJaniJson : public storm::logic::FormulaVisitor {
     storm::jani::Model const& model;
     mutable bool stateExitRewards;
     mutable bool multiObjectiveProperties;
+    mutable bool conditionalProperties;
 };
 
 class JsonExporter {
