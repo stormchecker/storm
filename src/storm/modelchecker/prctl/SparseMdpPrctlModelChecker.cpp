@@ -43,6 +43,7 @@ bool SparseMdpPrctlModelChecker<SparseMdpModelType>::canHandleStatic(CheckTask<s
     if constexpr (storm::IsIntervalType<ValueType>) {
         if (formula.isInFragment(storm::logic::prctl()
                                      .setLongRunAverageProbabilitiesAllowed(false)
+                                     .setInstantaneousFormulasAllowed(false)
                                      .setTotalRewardFormulasAllowed(true)
                                      .setTimeOperatorsAllowed(true)
                                      .setReachabilityTimeFormulasAllowed(true))) {
