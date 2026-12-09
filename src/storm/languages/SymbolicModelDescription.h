@@ -2,6 +2,7 @@
 
 #include <boost/variant.hpp>
 #include <map>
+#include <optional>
 
 #include "storm/expressions/Expression.h"
 #include "storm/expressions/ExpressionManager.h"
@@ -26,7 +27,21 @@ class SymbolicModelDescription {
     bool isJaniModel() const;
     bool isPrismProgram() const;
 
+    /*!
+     * Whether the model type is supported.
+     *
+     * @return True iff the type of the model is one of the types in ModelType.
+     */
+    bool hasSupportedModelType() const;
+
+    /*!
+     * Get model type (if supported).
+     *
+     * @return The type of the model.
+     * @throws InvalidTypeException if the model type is not one of the types in ModelType (e.g., a PTA).
+     */
     ModelType getModelType() const;
+
     storm::expressions::ExpressionManager& getManager() const;
 
     void setModel(storm::jani::Model const& model);
@@ -61,6 +76,8 @@ class SymbolicModelDescription {
     std::vector<storm::expressions::Variable> getUndefinedConstants() const;
 
    private:
+    std::optional<ModelType> getModelTypeIfSupported() const;
+
     boost::optional<boost::variant<storm::jani::Model, storm::prism::Program>> modelDescription;
 };
 

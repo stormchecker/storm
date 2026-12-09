@@ -45,7 +45,7 @@ bool SymbolicModelDescription::isPrismProgram() const {
     return modelDescription.get().which() == 1;
 }
 
-SymbolicModelDescription::ModelType SymbolicModelDescription::getModelType() const {
+std::optional<SymbolicModelDescription::ModelType> SymbolicModelDescription::getModelTypeIfSupported() const {
     if (this->isJaniModel()) {
         storm::jani::Model const& janiModel = this->asJaniModel();
         switch (janiModel.getModelType()) {
@@ -58,7 +58,7 @@ SymbolicModelDescription::ModelType SymbolicModelDescription::getModelType() con
             case storm::jani::ModelType::MA:
                 return SymbolicModelDescription::ModelType::MA;
             default:
-                STORM_LOG_THROW(false, storm::exceptions::InvalidTypeException, "Expected other JANI model type.");
+                return std::nullopt;
         }
     } else {
         storm::prism::Program const& prismProgram = this->asPrismProgram();
@@ -76,9 +76,20 @@ SymbolicModelDescription::ModelType SymbolicModelDescription::getModelType() con
             case storm::prism::Program::ModelType::SMG:
                 return SymbolicModelDescription::ModelType::SMG;
             default:
-                STORM_LOG_THROW(false, storm::exceptions::InvalidTypeException, "Expected other PRISM model type.");
+                return std::nullopt;
         }
     }
+}
+
+bool SymbolicModelDescription::hasSupportedModelType() const {
+    return getModelTypeIfSupported().has_value();
+}
+
+SymbolicModelDescription::ModelType SymbolicModelDescription::getModelType() const {
+    auto modelType = getModelTypeIfSupported();
+    STORM_LOG_THROW(modelType.has_value(), storm::exceptions::InvalidTypeException,
+                    "Expected other " << (this->isJaniModel() ? "JANI" : "PRISM") << " model type.");
+    return *modelType;
 }
 
 storm::expressions::ExpressionManager& SymbolicModelDescription::getManager() const {

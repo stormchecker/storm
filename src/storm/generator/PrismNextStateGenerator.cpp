@@ -102,8 +102,8 @@ PrismNextStateGenerator<ValueType, StateType>::PrismNextStateGenerator(storm::pr
 
 template<typename ValueType, typename StateType>
 bool PrismNextStateGenerator<ValueType, StateType>::canHandle(storm::prism::Program const& program) {
-    // We can handle all valid prism programs (except for PTAs)
-    return program.getModelType() != storm::prism::Program::ModelType::PTA;
+    // We can handle all valid prism programs (except for PTAs). Interval updates require an interval value type.
+    return program.getModelType() != storm::prism::Program::ModelType::PTA && (storm::IsIntervalType<ValueType> || !program.hasIntervalUpdates());
 }
 
 template<typename ValueType, typename StateType>
