@@ -37,9 +37,17 @@ jobs:
         with:
           restore: true
 
+      - name: Install clang and clang-tidy
+        # Use clang as compiler for better consistency with clang-tidy
+        run: |
+          apt-get update
+          apt-get install -y clang-${{ steps.clang-versions.outputs.TIDY_VERSION }} clang-tidy-${{ steps.clang-versions.outputs.TIDY_VERSION }}
+
       - name: Configure to generate compile_commands.json
         run: |
           cmake -S . -B build \
+            -DCMAKE_C_COMPILER=clang-${{ steps.clang-versions.outputs.TIDY_VERSION }} \
+            -DCMAKE_CXX_COMPILER=clang++-${{ steps.clang-versions.outputs.TIDY_VERSION }} \
             -DCMAKE_BUILD_TYPE=Debug \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DSTORM_PORTABLE=ON \
@@ -64,6 +72,17 @@ jobs:
           lines-changed-only: false
           step-summary: true
           ignore: 'build|resources|.github'
+
+      - name: Run custom clang-tidy checks (full code base)
+        # The query-based custom checks from .clang-tidy (CustomChecks) need --experimental-custom-checks,
+        # which cpp-linter cannot pass to clang-tidy. The wrapper clang-tidy-custom-checks.sh adds this flag.
+        env:
+          CLANG_TIDY_BIN: clang-tidy-${{ steps.clang-versions.outputs.TIDY_VERSION }}
+        # Run only the custom checks
+        run: |
+          resources/scripts/clang-tidy.sh -p build -j ${NR_JOBS} \
+            -source-filter "$GITHUB_WORKSPACE/src/" \
+            -checks='-*,custom-*'
 
       - name: Fail on lint errors
         if: steps.cpp-linter.outputs.checks-failed != 0

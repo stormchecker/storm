@@ -21,6 +21,7 @@ Checks: >-
   bugprone-unused-return-value,
   bugprone-use-after-move,
   bugprone-virtual-near-miss,
+  custom-storm-gmp-unevaluated-expression,
   misc-unused-using-decls,
   modernize-deprecated-headers,
   modernize-make-unique,
@@ -56,6 +57,31 @@ Checks: >-
 # readability-redundant-member-init,
 # readability-simplify-boolean-expr,
 
+# Custom checks
+# They only run if clang-tidy is invoked with --experimental-custom-checks, see https://clang.llvm.org/extra/clang-tidy/QueryBasedCustomChecks.html.
+# Script resources/scripts/clang-tidy.sh passes this flag, via resources/scripts/clang-tidy-custom-checks.sh.
+
+CustomChecks:
+  - Name: storm-gmp-unevaluated-expression
+    # This check flags every function, variable and field whose type is an unevaluated GMP expression.
+    # In GMP, arithmetic such as 'a - b' returns an expression template that references its operands and is lazily evaluated only on assignment.
+    # If such an expression escapes, it can outlive temporary operands and later read freed memory.
+    Query: |
+      let gmpExpr qualType(hasUnqualifiedDesugaredType(recordType(hasDeclaration(classTemplateSpecializationDecl(hasName("::__gmp_expr"), hasTemplateArgument(1, refersToType(hasDeclaration(namedDecl(matchesName("::__gmp_(unary|binary)_expr"))))))))))
+      match functionDecl(returns(gmpExpr), unless(isImplicit())).bind("function")
+      match varDecl(hasType(gmpExpr)).bind("variable")
+      match fieldDecl(hasType(gmpExpr)).bind("field")
+    Diagnostic:
+      - BindName: function
+        Message: function returns an unevaluated GMP expression that may reference destroyed temporaries; declare the number type (e.g. '-> ValueType') as return type
+        Level: Warning
+      - BindName: variable
+        Message: variable stores an unevaluated GMP expression that may reference destroyed temporaries; declare it with the number type instead of 'auto'
+        Level: Warning
+      - BindName: field
+        Message: field stores an unevaluated GMP expression that may reference destroyed temporaries; declare it with the number type
+        Level: Warning
+
 # Only report diagnostics in src/ but not third-party or system headers.
 # The regex also matches storm-*
 HeaderFilterRegex: 'src/(storm|test)'
@@ -64,4 +90,5 @@ HeaderFilterRegex: 'src/(storm|test)'
 ExcludeHeaderFilterRegex: '(_deps|resources/3rdparty)/'
 SystemHeaders: false
 FormatStyle: file
-WarningsAsErrors: ''
+# Warnings of the custom checks should be treated as errors
+WarningsAsErrors: 'custom-storm-gmp-unevaluated-expression'

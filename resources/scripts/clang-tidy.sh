@@ -13,7 +13,7 @@ die() {
 usage() {
     cat <<'EOF'
 Usage: clang-tidy.sh -p <build-dir> [-j <jobs>] [-source-filter <regex>]
-       [--fix] [--run-clang-tidy <binary>] [--source-dir <dir>]
+       [-checks <checks>] [--fix] [--run-clang-tidy <binary>] [--source-dir <dir>]
        [--git-ref <ref>] [<file>...]
 
 Selection:
@@ -31,6 +31,7 @@ Options:
   -p <build-dir>          Build directory containing compile_commands.json.
   -j <jobs>               Number of parallel jobs.
   -source-filter <regex>  Restrict analysis to paths matching <regex>.
+  -checks <checks>        Override the checks enabled in .clang-tidy, e.g. '-*,custom-*'.
   --fix                   Apply the suggested fixes.
   --run-clang-tidy <bin>  run-clang-tidy executable (default: the version pinned in
                           resources/scripts/clang-versions, falling back to PATH).
@@ -40,6 +41,8 @@ Options:
   --dry-run               Only print the run-clang-tidy command that would run.
 
 Notes:
+  clang-tidy is run via clang-tidy-custom-checks.sh, which enables the
+  query-based custom checks (CustomChecks in .clang-tidy).
   clang-tidy can only analyze translation units (typically .cpp files).
   Headers are checked transitively through the TUs that include them, so a
   selection containing only headers matches no TU.
@@ -147,6 +150,7 @@ changed_files() {
 build_dir=""
 jobs=""
 source_filter=""
+checks=""
 fix=0
 git_ref=""
 git_ref_mode=0
@@ -159,6 +163,8 @@ while [ "$#" -gt 0 ]; do
         -j) [ "$#" -ge 2 ] || die "option $1 requires an argument"; jobs=$2; shift 2 ;;
         -source-filter) [ "$#" -ge 2 ] || die "option $1 requires an argument"; source_filter=$2; shift 2 ;;
         -source-filter=*) source_filter=${1#-source-filter=}; shift ;;
+        -checks) [ "$#" -ge 2 ] || die "option $1 requires an argument"; checks=$2; shift 2 ;;
+        -checks=*) checks=${1#-checks=}; shift ;;
         --fix) fix=1; shift ;;
         --git-ref) [ "$#" -ge 2 ] || die "option $1 requires an argument"; git_ref_mode=1; git_ref=${2:-HEAD}; shift 2 ;;
         --git-ref=*) git_ref_mode=1; git_ref=${1#--git-ref=}; git_ref=${git_ref:-HEAD}; shift ;;
@@ -259,10 +265,13 @@ if [ "$has_header" -eq 1 ] && [ "$has_cpp" -eq 0 ]; then
     echo "Run the full target (without a file selection) to check them."
 fi
 
-args=()
+# Run clang-tidy via a wrapper that passes --experimental-custom-checks to enable the custom checks from .clang-tidy.
+args=(-clang-tidy-binary "$script_dir/clang-tidy-custom-checks.sh")
 [ -n "$build_dir" ] && args+=(-p "$build_dir")
 [ -n "$jobs" ] && args+=(-j "$jobs")
 [ -n "$source_filter" ] && args+=(-source-filter "$source_filter")
+# Use the '-checks=value' form, since run-clang-tidy (argparse) rejects values starting with '-' otherwise.
+[ -n "$checks" ] && args+=("-checks=$checks")
 [ "$fix" -eq 1 ] && args+=(-fix)
 
 if [ "$dry_run" -eq 1 ]; then
