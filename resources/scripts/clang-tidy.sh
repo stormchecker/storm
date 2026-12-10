@@ -43,6 +43,7 @@ Options:
 Notes:
   clang-tidy is run via clang-tidy-custom-checks.sh, which enables the
   query-based custom checks (CustomChecks in .clang-tidy).
+  It uses CLANG_TIDY_BIN if set, otherwise the clang-tidy next to run-clang-tidy.
   clang-tidy can only analyze translation units (typically .cpp files).
   Headers are checked transitively through the TUs that include them, so a
   selection containing only headers matches no TU.
@@ -240,6 +241,16 @@ if [ -z "$run_clang_tidy_bin" ]; then
 fi
 
 echo "Using run-clang-tidy executable: $run_clang_tidy_bin"
+
+# Tell the wrapper which clang-tidy to use: the one next to run-clang-tidy with the same version suffix
+if [ -z "${CLANG_TIDY_BIN:-}" ]; then
+    run_clang_tidy_path=$(command -v "$run_clang_tidy_bin")
+    clang_tidy_candidate="$(dirname "$run_clang_tidy_path")/$(basename "$run_clang_tidy_path" | sed 's/^run-//')"
+    if [ -x "$clang_tidy_candidate" ]; then
+        export CLANG_TIDY_BIN="$clang_tidy_candidate"
+    fi
+fi
+echo "Using clang-tidy executable: ${CLANG_TIDY_BIN:-clang-tidy}"
 
 if [ "$git_ref_mode" -eq 1 ]; then
     build_file_lists repo < <(changed_files "$git_ref")
