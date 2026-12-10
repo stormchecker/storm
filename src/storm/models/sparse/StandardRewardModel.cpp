@@ -279,7 +279,7 @@ std::vector<ValueType> StandardRewardModel<ValueType>::getTotalRewardVector(stor
         result = transitionMatrix.getPointwiseProductRowSumVector(this->getTransitionRewardMatrix());
         storm::utility::vector::applyPointwiseTernary<MatrixValueType, ValueType, ValueType>(
             weights, this->getStateActionRewardVector(), result,
-            [](MatrixValueType const& weight, ValueType const& rewardElement, ValueType const& resultElement) {
+            [](MatrixValueType const& weight, ValueType const& rewardElement, ValueType const& resultElement) -> ValueType {
                 return weight * (resultElement + rewardElement);
             });
     } else {
@@ -287,7 +287,7 @@ std::vector<ValueType> StandardRewardModel<ValueType>::getTotalRewardVector(stor
         if (this->hasStateActionRewards()) {
             storm::utility::vector::applyPointwise<MatrixValueType, ValueType, ValueType>(
                 weights, this->getStateActionRewardVector(), result,
-                [](MatrixValueType const& weight, ValueType const& rewardElement) { return weight * rewardElement; });
+                [](MatrixValueType const& weight, ValueType const& rewardElement) -> ValueType { return weight * rewardElement; });
         }
     }
     if (this->hasStateRewards()) {

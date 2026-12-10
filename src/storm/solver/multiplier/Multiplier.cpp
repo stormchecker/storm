@@ -86,7 +86,7 @@ void Multiplier<ValueType, SolutionType>::repeatedMultiplyAndReduceWithFactor(En
     progress.startNewMeasurement(0);
     for (uint64_t i = 0; i < n; ++i) {
         progress.updateProgress(i);
-        std::transform(x.begin(), x.end(), x.begin(), [factor](SolutionType& c) { return c * factor; });
+        std::transform(x.begin(), x.end(), x.begin(), [factor](SolutionType& c) -> SolutionType { return c * factor; });
         multiplyAndReduce(env, dir, x, b, x, uncertaintyResolutionMode);
         if (storm::utility::resources::isTerminate()) {
             STORM_LOG_WARN("Aborting after " << i << " of " << n << " multiplications");
@@ -103,7 +103,7 @@ void Multiplier<ValueType, SolutionType>::repeatedMultiplyWithFactor(Environment
     progress.startNewMeasurement(0);
     for (uint64_t i = 0; i < n; ++i) {
         progress.updateProgress(i);
-        std::transform(x.begin(), x.end(), x.begin(), [factor](SolutionType& c) { return c * factor; });
+        std::transform(x.begin(), x.end(), x.begin(), [factor](SolutionType& c) -> SolutionType { return c * factor; });
         multiply(env, x, b, x);
         if (storm::utility::resources::isTerminate()) {
             STORM_LOG_WARN("Aborting after " << i << " of " << n << " multiplications");

@@ -54,6 +54,7 @@ class DefaultEnvironment {
     }
 };
 
+#ifdef STORM_HAVE_GLPK
 class GlpkEnvironment {
    public:
     typedef double ValueType;
@@ -68,6 +69,7 @@ class GlpkEnvironment {
         return false;
     }
 };
+#endif
 
 #ifdef STORM_HAVE_GUROBI
 class GurobiEnvironment {
@@ -86,6 +88,7 @@ class GurobiEnvironment {
 };
 #endif
 
+#ifdef STORM_HAVE_Z3
 class Z3Environment {
    public:
     typedef storm::RationalNumber ValueType;
@@ -100,6 +103,7 @@ class Z3Environment {
         return false;
     }
 };
+#endif
 
 #ifdef STORM_HAVE_SOPLEX
 class SoplexEnvironment {

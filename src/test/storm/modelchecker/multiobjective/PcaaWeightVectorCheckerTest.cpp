@@ -118,7 +118,7 @@ class PcaaWeightVectorCheckerTest : public ::testing::Test {
                 << "Missmatch in dimension " << i << " with weight " << weightVector[i] << " and precision " << prec << ".";
         }
         // Check weighted sum
-        auto const prec = this->precision() * wvLength;
+        ValueType const prec = this->precision() * wvLength;
         EXPECT_NEAR(expectedSum, wvChecker->getOptimalWeightedSum(), prec);
         // Check if scheduler compuatation finishes without throwing.
         EXPECT_NO_THROW(wvChecker->computeScheduler());

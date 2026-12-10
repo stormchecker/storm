@@ -42,12 +42,12 @@ class IIBackend {
         if constexpr (Smooth) {
             if constexpr (RoundingTowardsInf) {
                 if (*xBest < xCurr) {
-                    auto const diff = xCurr - *xBest;
+                    ValueType const diff = xCurr - *xBest;
                     xCurr = *xBest + gamma * diff;  // = gamma * xCurr + (1-gamma) * xBest
                 }
             } else {
                 if (*xBest > xCurr) {
-                    auto const diff = *xBest - xCurr;
+                    ValueType const diff = *xBest - xCurr;
                     xCurr = *xBest - gamma * diff;  // = gamma * xCurr + (1-gamma) * xBest
                     if constexpr (std::is_same_v<ValueType, double>) {
                         if (xCurr == *xBest) {
@@ -57,7 +57,7 @@ class IIBackend {
                 }
             }
             if (*yBest < yCurr) {
-                auto const diff = yCurr - *yBest;
+                ValueType const diff = yCurr - *yBest;
                 yCurr = *yBest + gamma * diff;  // = gamma * yCurr + (1-gamma) * yBest
                 if constexpr (!RoundingTowardsInf && std::is_same_v<ValueType, double>) {
                     if (yCurr == *yBest) {
@@ -228,7 +228,7 @@ SolverStatus IntervalIterationHelper<ValueType, TrivialRowGrouping>::II(
     xy.second.swap(auxVector);
     prepareLowerBounds(xy.first);
     prepareUpperBounds(xy.second);
-    auto doublePrec = precision + precision;
+    ValueType doublePrec = precision + precision;
     if constexpr (std::is_same_v<ValueType, double>) {
         doublePrec -= precision * 1e-6;  // be slightly more precise to avoid a good chunk of floating point issues
     }
