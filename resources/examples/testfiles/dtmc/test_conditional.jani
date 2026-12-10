@@ -1,0 +1,370 @@
+{
+    "actions": [],
+    "automata": [
+        {
+            "edges": [
+                {
+                    "destinations": [
+                        {
+                            "assignments": [
+                                {
+                                    "comment": "s <- 1",
+                                    "ref": "s",
+                                    "value": 1
+                                }
+                            ],
+                            "location": "l",
+                            "probability": {
+                                "comment": "1/2",
+                                "exp": 0.5
+                            }
+                        },
+                        {
+                            "assignments": [
+                                {
+                                    "comment": "s <- 2",
+                                    "ref": "s",
+                                    "value": 2
+                                }
+                            ],
+                            "location": "l",
+                            "probability": {
+                                "comment": "1/2",
+                                "exp": 0.5
+                            }
+                        }
+                    ],
+                    "guard": {
+                        "comment": "(s = 0)",
+                        "exp": {
+                            "left": "s",
+                            "op": "=",
+                            "right": 0
+                        }
+                    },
+                    "location": "l"
+                },
+                {
+                    "destinations": [
+                        {
+                            "location": "l"
+                        }
+                    ],
+                    "guard": {
+                        "comment": "(s = 1)",
+                        "exp": {
+                            "left": "s",
+                            "op": "=",
+                            "right": 1
+                        }
+                    },
+                    "location": "l"
+                },
+                {
+                    "destinations": [
+                        {
+                            "assignments": [
+                                {
+                                    "comment": "s <- 3",
+                                    "ref": "s",
+                                    "value": 3
+                                }
+                            ],
+                            "location": "l"
+                        }
+                    ],
+                    "guard": {
+                        "comment": "(s = 2)",
+                        "exp": {
+                            "left": "s",
+                            "op": "=",
+                            "right": 2
+                        }
+                    },
+                    "location": "l"
+                },
+                {
+                    "destinations": [
+                        {
+                            "location": "l"
+                        }
+                    ],
+                    "guard": {
+                        "comment": "(s = 3)",
+                        "exp": {
+                            "left": "s",
+                            "op": "=",
+                            "right": 3
+                        }
+                    },
+                    "location": "l"
+                }
+            ],
+            "initial-locations": [
+                "l"
+            ],
+            "locations": [
+                {
+                    "name": "l",
+                    "transient-values": [
+                        {
+                            "comment": "unreachable <- false",
+                            "ref": "unreachable",
+                            "value": false
+                        },
+                        {
+                            "comment": "condition <- (s = 2)",
+                            "ref": "condition",
+                            "value": {
+                                "left": "s",
+                                "op": "=",
+                                "right": 2
+                            }
+                        },
+                        {
+                            "comment": "target <- (s = 3)",
+                            "ref": "target",
+                            "value": {
+                                "left": "s",
+                                "op": "=",
+                                "right": 3
+                            }
+                        },
+                        {
+                            "comment": "default_reward_model <- ((s = 2) ? 1 : 0)",
+                            "ref": "default_reward_model",
+                            "value": {
+                                "else": 0.0,
+                                "if": {
+                                    "left": "s",
+                                    "op": "=",
+                                    "right": 2
+                                },
+                                "op": "ite",
+                                "then": 1
+                            }
+                        }
+                    ]
+                }
+            ],
+            "name": "test",
+            "variables": []
+        }
+    ],
+    "constants": [],
+    "features": [
+        "derived-operators",
+        "state-exit-rewards",
+        "conditional-properties"
+    ],
+    "jani-version": 1,
+    "name": "test_conditional",
+    "properties": [
+        {
+            "expression": {
+                "fun": "values",
+                "op": "filter",
+                "states": {
+                    "op": "initial"
+                },
+                "values": {
+                    "exp": {
+                        "left": true,
+                        "op": "U",
+                        "right": "target"
+                    },
+                    "op": "Pmin"
+                }
+            },
+            "name": "target"
+        },
+        {
+            "expression": {
+                "fun": "values",
+                "op": "filter",
+                "states": {
+                    "op": "initial"
+                },
+                "values": {
+                    "condition": {
+                        "left": true,
+                        "op": "U",
+                        "right": "condition"
+                    },
+                    "exp": {
+                        "left": true,
+                        "op": "U",
+                        "right": "target"
+                    },
+                    "op": "Pmin"
+                }
+            },
+            "name": "target_given_condition"
+        },
+        {
+            "expression": {
+                "fun": "values",
+                "op": "filter",
+                "states": {
+                    "op": "initial"
+                },
+                "values": {
+                    "condition": {
+                        "left": true,
+                        "op": "U",
+                        "right": "unreachable"
+                    },
+                    "exp": {
+                        "left": true,
+                        "op": "U",
+                        "right": "target"
+                    },
+                    "op": "Pmin"
+                }
+            },
+            "name": "target_given_unreachable"
+        },
+        {
+            "expression": {
+                "fun": "values",
+                "op": "filter",
+                "states": {
+                    "op": "initial"
+                },
+                "values": {
+                    "accumulate": [
+                        "exit"
+                    ],
+                    "exp": "default_reward_model",
+                    "op": "Emin",
+                    "reach": "target"
+                }
+            },
+            "name": "reward_target"
+        },
+        {
+            "expression": {
+                "fun": "values",
+                "op": "filter",
+                "states": {
+                    "op": "initial"
+                },
+                "values": {
+                    "accumulate": [
+                        "exit"
+                    ],
+                    "condition": {
+                        "left": true,
+                        "op": "U",
+                        "right": "condition"
+                    },
+                    "exp": "default_reward_model",
+                    "op": "Emin",
+                    "reach": "target"
+                }
+            },
+            "name": "reward_target_given_condition"
+        },
+        {
+            "expression": {
+                "fun": "values",
+                "op": "filter",
+                "states": {
+                    "op": "initial"
+                },
+                "values": {
+                    "accumulate": [
+                        "exit"
+                    ],
+                    "condition": {
+                        "left": true,
+                        "op": "U",
+                        "right": "unreachable"
+                    },
+                    "exp": "default_reward_model",
+                    "op": "Emin",
+                    "reach": "target"
+                }
+            },
+            "name": "reward_target_given_unreachable"
+        },
+        {
+            "expression": {
+                "fun": "values",
+                "op": "filter",
+                "states": {
+                    "op": "initial"
+                },
+                "values": {
+                    "left": {
+                        "condition": {
+                            "left": true,
+                            "op": "U",
+                            "right": "condition"
+                        },
+                        "exp": {
+                            "left": true,
+                            "op": "U",
+                            "right": "target"
+                        },
+                        "op": "Pmin"
+                    },
+                    "op": "≥",
+                    "right": {
+                        "left": 9.0,
+                        "op": "/",
+                        "right": 10.0
+                    }
+                }
+            },
+            "name": "target_given_condition_bounded"
+        }
+    ],
+    "restrict-initial": {
+        "exp": true
+    },
+    "system": {
+        "elements": [
+            {
+                "automaton": "test"
+            }
+        ]
+    },
+    "type": "dtmc",
+    "variables": [
+        {
+            "initial-value": false,
+            "name": "unreachable",
+            "transient": true,
+            "type": "bool"
+        },
+        {
+            "initial-value": false,
+            "name": "condition",
+            "transient": true,
+            "type": "bool"
+        },
+        {
+            "initial-value": false,
+            "name": "target",
+            "transient": true,
+            "type": "bool"
+        },
+        {
+            "initial-value": 0.0,
+            "name": "default_reward_model",
+            "transient": true,
+            "type": "real"
+        },
+        {
+            "initial-value": 0,
+            "name": "s",
+            "type": {
+                "base": "int",
+                "kind": "bounded",
+                "lower-bound": 0,
+                "upper-bound": 3
+            }
+        }
+    ]
+}
