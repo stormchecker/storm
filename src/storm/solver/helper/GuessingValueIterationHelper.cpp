@@ -25,7 +25,7 @@ void IterationHelper<ValueType>::swipeWeights() {
         --i;
 
         auto den = storm::utility::convertNumber<ValueType>(rowGroupIndices[i + 1] - rowGroupIndices[i]);
-        auto weightOnGroup = weights[i] / den;
+        ValueType weightOnGroup = weights[i] / den;
         weights[i] = 0;
 
         for (auto row = rowGroupIndices[i]; row < rowGroupIndices[i + 1]; ++row) {
@@ -235,7 +235,7 @@ SolverStatus GuessingValueIterationHelper<ValueType, TrivialRowGrouping>::solveE
                 if (std::gcd(num, den) != 1) {
                     continue;
                 }
-                auto guessValue = (lowerX[rowGroupToGuess] * num + upperX[rowGroupToGuess] * (den - num)) / den;
+                ValueType guessValue = (lowerX[rowGroupToGuess] * num + upperX[rowGroupToGuess] * (den - num)) / den;
                 auto [verifyResult, verifyStatus] =
                     tryVerify<Dir>(lowerX, upperX, b, numIterations, rowGroupToGuess, guessValue, relative, precision, iterationCallback);
                 status = verifyStatus;
