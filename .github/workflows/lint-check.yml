@@ -87,6 +87,8 @@ jobs:
           CLANG_TIDY_BIN: clang-tidy-${{ steps.clang-versions.outputs.TIDY_VERSION }}
         # Run only on changed files and only the custom checks
         run: |
+          # The workspace belongs to another user than the container, which git refuses otherwise.
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
           resources/scripts/clang-tidy.sh -p build -j ${NR_JOBS} \
             -source-filter "$GITHUB_WORKSPACE/src/" \
             -checks='-*,custom-*' \
