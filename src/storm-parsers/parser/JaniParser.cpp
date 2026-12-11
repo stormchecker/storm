@@ -1,5 +1,7 @@
 #include "JaniParser.h"
 
+#include <limits>
+
 #include "storm/languages/jani/Automaton.h"
 #include "storm/languages/jani/AutomatonComposition.h"
 #include "storm/languages/jani/Edge.h"
@@ -1212,6 +1214,10 @@ storm::expressions::Expression JaniParser<ValueType>::parseExpression(Json const
         } else {
             return expressionManager->boolean(false);
         }
+    } else if (expressionStructure.is_number_unsigned() &&
+               expressionStructure.template get<uint64_t>() > static_cast<uint64_t>(std::numeric_limits<int64_t>::max())) {
+        // Storm's integers have 64 bits: keep a larger literal exact as a rational (literals beyond uint64 already arrive as numbers)
+        return expressionManager->rational(storm::utility::convertNumber<storm::RationalNumber>(expressionStructure.template get<uint64_t>()));
     } else if (expressionStructure.is_number_integer()) {
         return expressionManager->integer(expressionStructure.template get<int64_t>());
     } else if (expressionStructure.is_number_float()) {
