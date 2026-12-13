@@ -429,6 +429,7 @@ class SMTMinimalLabelSetGenerator {
             features.remove(storm::jani::ModelFeature::DerivedOperators);
             features.remove(storm::jani::ModelFeature::StateExitRewards);
             features.remove(storm::jani::ModelFeature::MultiObjectiveProperties);
+            features.remove(storm::jani::ModelFeature::ConditionalProperties);
             // Currently no arrays or functions
             STORM_LOG_THROW(
                 features.empty(), storm::exceptions::NotSupportedException,

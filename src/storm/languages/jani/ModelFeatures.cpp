@@ -19,6 +19,8 @@ std::string toString(ModelFeature const& modelFeature) {
             return "multi-objective-properties";
         case ModelFeature::TrigonometricFunctions:
             return "trigonometric-functions";
+        case ModelFeature::ConditionalProperties:
+            return "conditional-properties";
     }
     STORM_LOG_ASSERT(false, "Unhandled model feature.");
     return "Unhandled-feature";
@@ -62,6 +64,10 @@ bool ModelFeatures::hasTrigonometricFunctions() const {
     return features.count(ModelFeature::TrigonometricFunctions) > 0;
 }
 
+bool ModelFeatures::hasConditionalProperties() const {
+    return features.count(ModelFeature::ConditionalProperties) > 0;
+}
+
 std::set<ModelFeature> const& ModelFeatures::asSet() const {
     return features;
 }
@@ -86,7 +92,8 @@ ModelFeatures getAllKnownModelFeatures() {
         .add(ModelFeature::Functions)
         .add(ModelFeature::StateExitRewards)
         .add(ModelFeature::MultiObjectiveProperties)
-        .add(ModelFeature::TrigonometricFunctions);
+        .add(ModelFeature::TrigonometricFunctions)
+        .add(ModelFeature::ConditionalProperties);
 }
 }  // namespace jani
 }  // namespace storm

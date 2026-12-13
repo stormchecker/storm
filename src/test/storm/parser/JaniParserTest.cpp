@@ -149,3 +149,43 @@ TEST(JaniParser, MultiobjectiveTest) {
         EXPECT_EQ(i == 2 || i == 5, f->asMultiObjectiveFormula().hasMultiDimensionalResult()) << "Property #" << i << ": " << *f;
     }
 }
+
+TEST(JaniParser, ConditionalPropertiesTest) {
+    std::pair<storm::jani::Model, std::vector<storm::jani::Property>> result;
+    EXPECT_NO_THROW(result = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/dtmc/test_conditional.jani"));
+    auto& model = result.first;
+    EXPECT_EQ(storm::jani::ModelType::DTMC, model.getModelType());
+    EXPECT_TRUE(model.getModelFeatures().hasConditionalProperties());
+    auto const& properties = result.second;
+    ASSERT_EQ(properties.size(), 7U);
+
+    EXPECT_FALSE(properties[0].getRawFormula()->asProbabilityOperatorFormula().getSubformula().isConditionalProbabilityFormula());
+
+    auto const& pr1 = properties[1].getRawFormula()->asProbabilityOperatorFormula();
+    ASSERT_TRUE(pr1.getSubformula().isConditionalProbabilityFormula());
+    EXPECT_TRUE(pr1.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(pr1.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+
+    auto const& pr2 = properties[2].getRawFormula()->asProbabilityOperatorFormula();
+    ASSERT_TRUE(pr2.getSubformula().isConditionalProbabilityFormula());
+    EXPECT_TRUE(pr2.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(pr2.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+
+    EXPECT_FALSE(properties[3].getRawFormula()->asRewardOperatorFormula().getSubformula().isConditionalRewardFormula());
+
+    auto const& rw1 = properties[4].getRawFormula()->asRewardOperatorFormula();
+    ASSERT_TRUE(rw1.getSubformula().isConditionalRewardFormula());
+    EXPECT_TRUE(rw1.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(rw1.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+
+    auto const& rw2 = properties[5].getRawFormula()->asRewardOperatorFormula();
+    ASSERT_TRUE(rw2.getSubformula().isConditionalRewardFormula());
+    EXPECT_TRUE(rw2.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(rw2.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+
+    auto const& bd1 = properties[6].getRawFormula()->asProbabilityOperatorFormula();
+    EXPECT_TRUE(bd1.hasBound());
+    EXPECT_TRUE(bd1.getSubformula().isConditionalProbabilityFormula());
+    EXPECT_TRUE(bd1.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(bd1.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+}

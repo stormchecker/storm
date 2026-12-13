@@ -274,6 +274,23 @@ std::vector<std::shared_ptr<storm::logic::Formula const>> JaniParser<ValueType>:
 }
 
 template<typename ValueType>
+std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseConditionalSubformula(storm::jani::Model& model, Json const& propertyStructure,
+                                                                                               std::shared_ptr<storm::logic::Formula const> const& subformula,
+                                                                                               storm::logic::FormulaContext formulaContext,
+                                                                                               std::string const& opstring, Scope const& scope) {
+    if (propertyStructure.count("condition") == 0) {
+        return subformula;
+    }
+    STORM_LOG_WARN_COND(model.getModelFeatures().hasConditionalProperties(), "Model feature "
+                                                                                 << storm::jani::toString(storm::jani::ModelFeature::ConditionalProperties)
+                                                                                 << " not enabled but model contains a condition in " << scope.description
+                                                                                 << ". Continuing with that property anyways");
+    auto condition =
+        parseFormula(model, propertyStructure.at("condition"), storm::logic::FormulaContext::Probability, scope.refine("Condition of operator " + opstring));
+    return std::make_shared<storm::logic::ConditionalFormula>(subformula, condition, formulaContext);
+}
+
+template<typename ValueType>
 storm::jani::PropertyInterval JaniParser<ValueType>::parsePropertyInterval(Json const& piStructure, Scope const& scope) {
     storm::jani::PropertyInterval pi;
     if (piStructure.count("lower") > 0) {
@@ -386,7 +403,8 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
             storm::logic::OperatorInformation opInfo;
             opInfo.optimalityType = opString == "Pmin" ? storm::solver::OptimizationDirection::Minimize : storm::solver::OptimizationDirection::Maximize;
             opInfo.bound = bound;
-            return std::make_shared<storm::logic::ProbabilityOperatorFormula>(args[0], opInfo);
+            auto subformula = parseConditionalSubformula(model, propertyStructure, args[0], storm::logic::FormulaContext::Probability, opString, scope);
+            return std::make_shared<storm::logic::ProbabilityOperatorFormula>(subformula, opInfo);
 
         } else if (opString == "∀" || opString == "∃") {
             STORM_LOG_ASSERT(bound == boost::none, "Unexpected bound for forall/exists.");
@@ -495,6 +513,7 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
                     if (!rewExpr.isVariable()) {
                         model.addNonTrivialRewardExpression(rewardName, rewExpr);
                     }
+                    subformula = parseConditionalSubformula(model, propertyStructure, subformula, storm::logic::FormulaContext::Reward, opString, scope);
                     return std::make_shared<storm::logic::RewardOperatorFormula>(subformula, rewardName, opInfo);
                 }
             }

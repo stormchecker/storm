@@ -1280,6 +1280,11 @@ ModelFeatures Model::restrictToFeatures(ModelFeatures const& features, std::vect
         uncheckedFeatures.remove(ModelFeature::MultiObjectiveProperties);
     }
 
+    // There is no elimination of conditional properties
+    if (features.hasConditionalProperties()) {
+        uncheckedFeatures.remove(ModelFeature::ConditionalProperties);
+    }
+
     // There is no elimination of trigonometric operators
     if (features.hasTrigonometricFunctions()) {
         uncheckedFeatures.remove(ModelFeature::TrigonometricFunctions);

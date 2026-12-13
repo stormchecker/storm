@@ -118,6 +118,10 @@ class STORM_PARSERS_API JaniParser {
                                                                                           storm::json<ValueType> const& propertyStructure,
                                                                                           storm::logic::FormulaContext formulaContext,
                                                                                           std::string const& opstring, Scope const& scope);
+    std::shared_ptr<storm::logic::Formula const> parseConditionalSubformula(storm::jani::Model& model, storm::json<ValueType> const& propertyStructure,
+                                                                            std::shared_ptr<storm::logic::Formula const> const& subformula,
+                                                                            storm::logic::FormulaContext formulaContext, std::string const& opstring,
+                                                                            Scope const& scope);
     storm::jani::PropertyInterval parsePropertyInterval(storm::json<ValueType> const& piStructure, Scope const& scope);
     storm::logic::RewardAccumulation parseRewardAccumulation(storm::json<ValueType> const& accStructure, std::string const& context);
 
