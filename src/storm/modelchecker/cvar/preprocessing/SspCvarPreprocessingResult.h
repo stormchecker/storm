@@ -7,6 +7,7 @@
 #include "storm/storage/BitVector.h"
 #include "storm/storage/SparseMatrix.h"
 #include "storm/transformer/zeroWeight/ZeroWeightAnalysis.h"
+#include "storm/utility/constants.h"
 
 namespace storm {
 namespace modelchecker {
@@ -26,6 +27,7 @@ struct SspCvarPreprocessingResult {
     std::vector<ValueType> expectedCostsToGoal;
     storm::storage::SparseMatrix<ValueType> transitionMatrix;
     std::optional<typename storm::transformer::ZeroWeightAnalysis<ValueType>::Result> zeroWeightAnalysis;
+    ValueType initialPrefixWeight = storm::utility::zero<ValueType>();
 };
 
 }  // namespace preprocessing

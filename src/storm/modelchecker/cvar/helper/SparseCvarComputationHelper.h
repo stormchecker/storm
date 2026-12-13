@@ -43,15 +43,13 @@ class SparseCvarComputationHelper {
             case CvarBackendKind::Ssp: {
                 if (queryInformation.optimizationDirection == storm::solver::OptimizationDirection::Minimize &&
                     queryInformation.interpretation == CvarInterpretation::Cost) {
-                    auto sspPreprocessingResult = preprocessing::preprocessSspCvar(env, model, queryInformation, targetStates);
-                    SparseSspCvarParetoViHelper<ValueType> cvarHelper(queryInformation, sspPreprocessingResult);
-                    return cvarHelper.computeCvar(env, produceScheduler);
+                    return computeSspCvar<SparseSspCvarParetoViHelper<ValueType>>(
+                        env, preprocessing::preprocessSspCvar(env, model, queryInformation, targetStates), produceScheduler);
                 }
                 if (queryInformation.optimizationDirection == storm::solver::OptimizationDirection::Maximize &&
                     queryInformation.interpretation == CvarInterpretation::Reward) {
-                    auto sspPreprocessingResult = preprocessing::preprocessSspRewardCvar(env, model, queryInformation, targetStates);
-                    SparseSspRewardCvarParetoViHelper<ValueType> cvarHelper(queryInformation, sspPreprocessingResult);
-                    return cvarHelper.computeCvar(env, produceScheduler);
+                    return computeSspCvar<SparseSspRewardCvarParetoViHelper<ValueType>>(
+                        env, preprocessing::preprocessSspRewardCvar(env, model, queryInformation, targetStates), produceScheduler);
                 }
                 STORM_LOG_THROW(false, storm::exceptions::InvalidPropertyException,
                                 "CVaR SSP value iteration currently supports only minimizing costs and maximizing rewards.");
@@ -61,6 +59,18 @@ class SparseCvarComputationHelper {
     }
 
    private:
+    template<typename SspHelper>
+    CvarComputationResult<ValueType> computeSspCvar(Environment const& env, preprocessing::SspCvarPreprocessingResult<ValueType> const& preprocessingResult,
+                                                    bool produceScheduler) const {
+        if (!produceScheduler && preprocessingResult.targetStates.get(preprocessingResult.initialState)) {
+            return {storm::utility::zero<ValueType>(), nullptr};
+        }
+        SspHelper helper(queryInformation, preprocessingResult);
+        auto result = helper.computeCvar(env, produceScheduler);
+        result.value -= preprocessingResult.initialPrefixWeight;
+        return result;
+    }
+
     SparseMdpModelType const& model;
     CvarQueryInformation const& queryInformation;
     storm::storage::BitVector const& targetStates;

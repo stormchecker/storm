@@ -166,6 +166,39 @@ void validateRewardAlmostSureReachability(storm::storage::SparseMatrix<ValueType
 }
 
 /*!
+ * Adds a forced entry to a non-target initial state with a zero-weight choice.
+ * @return The weight added to every run, or zero if no prefix was needed.
+ */
+template<typename ValueType>
+ValueType addInitialPrefixIfNeeded(ZeroWeightTransformation transformation, storm::storage::SparseMatrix<ValueType>& transitionMatrix,
+                                   std::vector<ValueType>& choiceWeights, storm::storage::BitVector& targetStates, storm::storage::BitVector& initialStates) {
+    uint64_t const initialState = *initialStates.begin();
+    if (transformation == ZeroWeightTransformation::Disabled || targetStates.get(initialState)) {
+        return storm::utility::zero<ValueType>();
+    }
+    auto const rows = transitionMatrix.getRowGroupIndices(initialState);
+    if (std::none_of(rows.begin(), rows.end(), [&](uint64_t row) { return storm::utility::isZero(choiceWeights[row]); })) {
+        return storm::utility::zero<ValueType>();
+    }
+
+    uint64_t const prefixState = transitionMatrix.getRowGroupCount();
+    uint64_t const prefixRow = transitionMatrix.getRowCount();
+    bool const customRowGrouping = !transitionMatrix.hasTrivialRowGrouping();
+    storm::storage::SparseMatrixBuilder<ValueType> builder(std::move(transitionMatrix));
+    if (customRowGrouping) {
+        builder.newRowGroup(prefixRow);
+    }
+    auto const one = storm::utility::one<ValueType>();
+    builder.addNextValue(prefixRow, initialState, one);
+    transitionMatrix = builder.build(0, prefixState + 1);
+    choiceWeights.push_back(one);
+    targetStates.resize(prefixState + 1, false);
+    initialStates = storm::storage::BitVector(prefixState + 1, false);
+    initialStates.set(prefixState);
+    return one;
+}
+
+/*!
  * Prepares a normalized SSP matrix for on-the-fly zero-weight PFVI.
  * @param transitionMatrix Matrix with absorbing targets.
  * @param choiceValues One cost or reward per choice row.
@@ -255,6 +288,8 @@ SspCvarPreprocessingResult<typename SparseMdpModelType::ValueType> preprocessSsp
     auto choiceCosts = extractChoiceCostsForSsp(model, rewardModel, transformedTargetStates);
 
     auto const zeroWeightTransformation = env.modelchecker().cvar().getZeroWeightTransformation();
+    auto const initialPrefixWeight =
+        addInitialPrefixIfNeeded(zeroWeightTransformation, transitionMatrix, choiceCosts, transformedTargetStates, transformedInitialStates);
     auto zeroWeightAnalysis =
         applyZeroWeightTransformation(env, zeroWeightTransformation, transitionMatrix, choiceCosts, transformedTargetStates, transformedInitialStates);
 
@@ -284,7 +319,8 @@ SspCvarPreprocessingResult<typename SparseMdpModelType::ValueType> preprocessSsp
             std::move(choiceCosts),
             std::move(expectedCostsToGoal),
             std::move(transitionMatrix),
-            std::move(zeroWeightAnalysis)};
+            std::move(zeroWeightAnalysis),
+            initialPrefixWeight};
 }
 
 template<typename SparseMdpModelType>
@@ -319,6 +355,8 @@ SspCvarPreprocessingResult<typename SparseMdpModelType::ValueType> preprocessSsp
     auto choiceRewards = extractChoiceCostsForSsp(model, rewardModel, transformedTargetStates);
 
     auto const zeroWeightTransformation = env.modelchecker().cvar().getZeroWeightTransformation();
+    auto const initialPrefixWeight =
+        addInitialPrefixIfNeeded(zeroWeightTransformation, transitionMatrix, choiceRewards, transformedTargetStates, transformedInitialStates);
     auto zeroWeightAnalysis =
         applyZeroWeightTransformation(env, zeroWeightTransformation, transitionMatrix, choiceRewards, transformedTargetStates, transformedInitialStates);
 
@@ -347,7 +385,8 @@ SspCvarPreprocessingResult<typename SparseMdpModelType::ValueType> preprocessSsp
             std::move(choiceRewards),
             std::vector<ValueType>(),
             std::move(transitionMatrix),
-            std::move(zeroWeightAnalysis)};
+            std::move(zeroWeightAnalysis),
+            initialPrefixWeight};
 }
 
 }  // namespace preprocessing
