@@ -31,9 +31,9 @@ storm::jani::ModelFeatures getSupportedJaniFeatures(BuilderType const& builderTy
 template<typename ValueType>
 bool canHandle(BuilderType const& builderType, storm::languages::SymbolicModelDescription const& modelDescription,
                storm::OptionalRef<std::vector<storm::jani::Property> const> properties) {
-    storm::dd::DdType const ddType = storm::dd::DdType::Sylvan;
+    [[maybe_unused]] storm::dd::DdType const ddType = storm::dd::DdType::Sylvan;
     if (!modelDescription.hasModel()) {
-        // If there is no model to be build, we assume that the task of obtaining a model is either not required or can be accomplished somehow.
+        // If there is no model to be built, we assume that the task of obtaining a model is either not required or can be accomplished somehow.
         return true;
     }
     STORM_LOG_THROW(modelDescription.isPrismProgram() || modelDescription.isJaniModel(), storm::exceptions::UnexpectedException,
@@ -43,10 +43,19 @@ bool canHandle(BuilderType const& builderType, storm::languages::SymbolicModelDe
             if (modelDescription.isPrismProgram()) {
                 return storm::generator::PrismNextStateGenerator<ValueType>::canHandle(modelDescription.asPrismProgram());
             } else {
-                return storm::generator::JaniNextStateGenerator<ValueType>::canHandle(modelDescription.asJaniModel());
+                STORM_LOG_ASSERT(modelDescription.isJaniModel(), "Expected a Jani model.");
+                if constexpr (storm::IsIntervalType<ValueType>) {
+                    // Interval models can only be built from PRISM programs.
+                    return false;
+                } else {
+                    return storm::generator::JaniNextStateGenerator<ValueType>::canHandle(modelDescription.asJaniModel());
+                }
             }
         case BuilderType::Dd:
-            if (modelDescription.isPrismProgram()) {
+            if constexpr (storm::IsIntervalType<ValueType>) {
+                // The dd model builders do not support interval models.
+                return false;
+            } else if (modelDescription.isPrismProgram()) {
                 return storm::builder::DdPrismModelBuilder<ddType, ValueType>::canHandle(modelDescription.asPrismProgram());
             } else {
                 return storm::builder::DdJaniModelBuilder<ddType, ValueType>::canHandle(modelDescription.asJaniModel(), properties);
@@ -61,6 +70,10 @@ template bool canHandle<double>(BuilderType const& builderType, storm::languages
 template bool canHandle<storm::RationalNumber>(BuilderType const& builderType, storm::languages::SymbolicModelDescription const& modelDescription,
                                                storm::OptionalRef<std::vector<storm::jani::Property> const> properties);
 template bool canHandle<storm::RationalFunction>(BuilderType const& builderType, storm::languages::SymbolicModelDescription const& modelDescription,
+                                                 storm::OptionalRef<std::vector<storm::jani::Property> const> properties);
+template bool canHandle<storm::Interval>(BuilderType const& builderType, storm::languages::SymbolicModelDescription const& modelDescription,
+                                         storm::OptionalRef<std::vector<storm::jani::Property> const> properties);
+template bool canHandle<storm::RationalInterval>(BuilderType const& builderType, storm::languages::SymbolicModelDescription const& modelDescription,
                                                  storm::OptionalRef<std::vector<storm::jani::Property> const> properties);
 
 }  // namespace builder

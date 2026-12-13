@@ -41,32 +41,34 @@ bool SparseMdpPrctlModelChecker<SparseMdpModelType>::canHandleStatic(CheckTask<s
                                                                      bool* requiresSingleInitialState) {
     storm::logic::Formula const& formula = checkTask.getFormula();
     if constexpr (storm::IsIntervalType<ValueType>) {
-        if (formula.isInFragment(storm::logic::propositional())) {
-            return true;
-        }
-        if (formula.isInFragment(storm::logic::reachability())) {
-            return true;
-        }
-        if (formula.isInFragment(
-                storm::logic::prctlstar().setBoundedUntilFormulasAllowed(true).setTimeOperatorsAllowed(true).setReachbilityTimeFormulasAllowed(true))) {
+        if (formula.isInFragment(storm::logic::prctl()
+                                     .setLongRunAverageProbabilitiesAllowed(false)
+                                     .setInstantaneousFormulasAllowed(false)
+                                     .setTotalRewardFormulasAllowed(true)
+                                     .setTimeOperatorsAllowed(true)
+                                     .setReachabilityTimeFormulasAllowed(true))) {
             return true;
         }
     } else {
-        if (formula.isInFragment(storm::logic::prctlstar()
-                                     .setLongRunAverageRewardFormulasAllowed(true)
-                                     .setLongRunAverageProbabilitiesAllowed(true)
-                                     .setConditionalProbabilityFormulasAllowed(true)
-                                     .setOnlyEventuallyFormuluasInConditionalFormulasAllowed(true)
-                                     .setTotalRewardFormulasAllowed(true)
-                                     .setRewardBoundedUntilFormulasAllowed(true)
-                                     .setRewardBoundedCumulativeRewardFormulasAllowed(true)
-                                     .setMultiDimensionalBoundedUntilFormulasAllowed(true)
-                                     .setMultiDimensionalCumulativeRewardFormulasAllowed(true)
-                                     .setTimeOperatorsAllowed(true)
-                                     .setReachbilityTimeFormulasAllowed(true)
-                                     .setRewardAccumulationAllowed(true)
-                                     .setDiscountedTotalRewardFormulasAllowed(true)
-                                     .setDiscountedCumulativeRewardFormulasAllowed(true))) {
+        auto fragment = storm::logic::prctlstar()
+                            .setLongRunAverageRewardFormulasAllowed(true)
+                            .setLongRunAverageProbabilitiesAllowed(true)
+                            .setConditionalProbabilityFormulasAllowed(true)
+                            .setOnlyEventuallyFormulasInConditionalFormulasAllowed(true)
+                            .setTotalRewardFormulasAllowed(true)
+                            .setRewardBoundedUntilFormulasAllowed(true)
+                            .setRewardBoundedCumulativeRewardFormulasAllowed(true)
+                            .setMultiDimensionalBoundedUntilFormulasAllowed(true)
+                            .setMultiDimensionalCumulativeRewardFormulasAllowed(true)
+                            .setTimeOperatorsAllowed(true)
+                            .setReachabilityTimeFormulasAllowed(true)
+                            .setRewardAccumulationAllowed(true)
+                            .setDiscountedTotalRewardFormulasAllowed(true)
+                            .setDiscountedCumulativeRewardFormulasAllowed(true);
+        if constexpr (std::is_same_v<ValueType, storm::RationalNumber>) {
+            fragment.setDiscountedTotalRewardFormulasAllowed(false);
+        }
+        if (formula.isInFragment(fragment)) {
             return true;
         } else if (checkTask.isOnlyInitialStatesRelevantSet()) {
             auto multiObjectiveFragment = storm::logic::multiObjective()

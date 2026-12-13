@@ -716,12 +716,18 @@ std::vector<ValueType> SparseMarkovAutomatonCslHelper::computeBoundedUntilProbab
     auto method = env.solver().timeBounded().getMaMethod();
     if (method == storm::solver::MaBoundedReachabilityMethod::Imca) {
         if (!phiStates.full()) {
+            STORM_LOG_THROW(storm::utility::isZero(boundsPair.first), storm::exceptions::NotSupportedException,
+                            "Computing bounded until probabilities with a lower bound > 0 for (phi Until psi) with non-trivial phi is not supported: "
+                            "IMCA does not support non-trivial phi and Unif+ does not support lower bounds.");
             STORM_LOG_WARN("Using Unif+ method because IMCA method does not support (phi Until psi) for non-trivial phi");
             method = storm::solver::MaBoundedReachabilityMethod::UnifPlus;
         }
     } else {
         STORM_LOG_ASSERT(method == storm::solver::MaBoundedReachabilityMethod::UnifPlus, "Unknown solution method.");
         if (!storm::utility::isZero(boundsPair.first)) {
+            STORM_LOG_THROW(phiStates.full(), storm::exceptions::NotSupportedException,
+                            "Computing bounded until probabilities with a lower bound > 0 for (phi Until psi) with non-trivial phi is not supported: "
+                            "IMCA does not support non-trivial phi and Unif+ does not support lower bounds.");
             STORM_LOG_WARN("Using IMCA method because Unif+ does not support a lower bound > 0.");
             method = storm::solver::MaBoundedReachabilityMethod::Imca;
         }
