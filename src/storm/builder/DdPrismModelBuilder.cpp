@@ -1364,8 +1364,10 @@ storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilde
         for (auto const& transitionReward : rewardModel.getTransitionRewards()) {
             storm::dd::Add<Type, ValueType> sourceStates =
                 generationInfo.rowExpressionAdapter->translateExpression(transitionReward.getSourceStatePredicateExpression());
+            // The target predicate refers to the successor state, so it has to be encoded over the column variables.
             storm::dd::Add<Type, ValueType> targetStates =
-                generationInfo.rowExpressionAdapter->translateExpression(transitionReward.getTargetStatePredicateExpression());
+                generationInfo.rowExpressionAdapter->translateExpression(transitionReward.getTargetStatePredicateExpression())
+                    .swapVariables(generationInfo.rowColumnMetaVariablePairs);
             storm::dd::Add<Type, ValueType> rewards = generationInfo.rowExpressionAdapter->translateExpression(transitionReward.getRewardValueExpression());
 
             storm::dd::Add<Type, ValueType> synchronization = generationInfo.manager->template getAddOne<ValueType>();
@@ -1401,7 +1403,12 @@ storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilde
 
         // Scale transition rewards for DTMCs.
         if (generationInfo.program.getModelType() == storm::prism::Program::ModelType::DTMC) {
+            // After dividing by the number of enabled commands, each entry holds the probability-weighted reward sum_a P_a(s,s') * r_a, where P_a is the
+            // (normalized) probability contributed by the commands of action a. Users of the transition reward matrix multiply its entries with the
+            // transition probabilities P(s,s'), so we divide by P(s,s') to obtain the reward that is earned when taking the transition (s,s').
             transitionRewards.get() /= stateActionDd.get();
+            transitionRewards =
+                transitionMatrix.notZero().ite(transitionRewards.get() / transitionMatrix, generationInfo.manager->template getAddZero<ValueType>());
         }
     }
 

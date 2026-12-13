@@ -226,3 +226,37 @@ TYPED_TEST(DdPrismModelBuilderTest, UnboundedMdp) {
     storm::prism::Program program = modelDescription.preprocess("N=1").asPrismProgram();
     EXPECT_FALSE(storm::builder::DdPrismModelBuilder<DdType>().canHandle(program));
 }
+
+TYPED_TEST(DdPrismModelBuilderTest, TransitionRewardsWithTargetPredicate) {
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    typename storm::builder::DdPrismModelBuilder<DdType>::Options options;
+    options.buildAllRewardModels = true;
+
+    // DTMC: [a] s=0 -> s=1 : 4 and [a] s=0 -> s=2 : 1, each successor is reached with probability 0.5.
+    storm::languages::SymbolicModelDescription modelDescription =
+        storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/transition_rewards_target.pm");
+    storm::prism::Program program = modelDescription.preprocess().asPrismProgram();
+    auto model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program, options);
+    ASSERT_TRUE(model->hasRewardModel("r"));
+    auto const& dtmcRewardModel = model->getRewardModel("r");
+    ASSERT_TRUE(dtmcRewardModel.hasTransitionRewards());
+    // The reward of a transition must not be weighted with its probability.
+    EXPECT_NEAR(4.0, dtmcRewardModel.getTransitionRewardMatrix().getMax(), 1e-12);
+    auto initialStates = model->getInitialStates().template toAdd<double>();
+    auto dtmcTotalRewards = dtmcRewardModel.getTotalRewardVector(model->getTransitionMatrix(), model->getColumnVariables());
+    EXPECT_NEAR(2.5, (dtmcTotalRewards * initialStates).getMax(), 1e-12);
+
+    // MDP: choosing a earns 0.5 * 4 = 2 in expectation, choosing c earns 1.
+    modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/transition_rewards_target.nm");
+    program = modelDescription.preprocess().asPrismProgram();
+    model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program, options);
+    ASSERT_TRUE(model->hasRewardModel("r"));
+    auto mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    auto const& mdpRewardModel = mdp->getRewardModel("r");
+    ASSERT_TRUE(mdpRewardModel.hasTransitionRewards());
+    initialStates = mdp->getInitialStates().template toAdd<double>();
+    auto mdpTotalRewards = mdpRewardModel.getTotalRewardVector(mdp->getTransitionMatrix(), mdp->getColumnVariables()) * initialStates;
+    EXPECT_NEAR(2.0, mdpTotalRewards.getMax(), 1e-12);
+    EXPECT_NEAR(3.0, mdpTotalRewards.sumAbstract(mdp->getNondeterminismVariables()).getMax(), 1e-12);
+}
