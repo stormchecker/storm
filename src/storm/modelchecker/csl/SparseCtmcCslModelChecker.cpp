@@ -224,7 +224,8 @@ std::unique_ptr<CheckResult> SparseCtmcCslModelChecker<SparseCtmcModelType>::com
             auto weights = this->getModel().getExitRateVector();
             STORM_LOG_ASSERT(std::all_of(weights.begin(), weights.end(), [](auto const& rate) { return rate > storm::utility::zero<ValueType>(); }),
                              "Exit rates of a CTMC must be positive.");
-            std::transform(weights.begin(), weights.end(), weights.begin(), [](auto const& rate) { return storm::utility::one<ValueType>() / rate; });
+            std::transform(weights.begin(), weights.end(), weights.begin(),
+                           [](auto const& rate) -> ValueType { return storm::utility::one<ValueType>() / rate; });
             auto rewardVector = rewardModel.get().getTotalActionRewardVector(probabilisticTransitions, weights);
             auto certificate = storm::modelchecker::computeReachabilityRewardCertificate(
                 env, std::nullopt, std::move(probabilisticTransitions), subResult.getTruthValuesVector(), std::move(rewardVector),
