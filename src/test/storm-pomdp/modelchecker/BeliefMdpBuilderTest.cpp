@@ -84,15 +84,27 @@ TYPED_TEST(BeliefMdpBuilderTest, PreservesRequestedChoiceLabelingWithoutExplored
         for (bool const generateChoiceLabeling : {false, true}) {
             SCOPED_TRACE(generateChoiceLabeling);
             info.generateChoiceLabeling = generateChoiceLabeling;
-            auto const [mdp, mapping] = TestFixture::build(info);
-            ASSERT_EQ(mdp->hasChoiceLabeling(), generateChoiceLabeling);
-            EXPECT_EQ(mdp->getNumberOfChoices(), 3ul);
-            EXPECT_EQ((std::unordered_map<uint64_t, BeliefId>{{0, 0}}), mapping);
-            if (generateChoiceLabeling) {
-                auto const& labeling = mdp->getChoiceLabeling();
-                EXPECT_EQ(terminalInitialBelief ? std::set<std::string>{} : std::set<std::string>{"cutoff"}, labeling.getLabelsOfChoice(0));
-                for (uint64_t choice : {1ul, 2ul}) {
-                    EXPECT_EQ((std::set<std::string>{"__loop__"}), labeling.getLabelsOfChoice(choice));
+            for (auto const kind : {PropertyInformation::Kind::ReachabilityProbability, PropertyInformation::Kind::ExpectedTotalReachabilityReward}) {
+                SCOPED_TRACE(static_cast<int>(kind));
+                auto property = TestFixture::property(kind);
+                property.rewardModelName = "reward";
+                auto const [mdp, mapping] = TestFixture::build(info, property);
+                ASSERT_EQ(mdp->hasChoiceLabeling(), generateChoiceLabeling);
+                EXPECT_EQ(mdp->getNumberOfStates(), 3ul);
+                EXPECT_EQ(mdp->getNumberOfChoices(), 3ul);
+                EXPECT_EQ((std::unordered_map<uint64_t, BeliefId>{{0, 0}}), mapping);
+                EXPECT_TRUE(mdp->getStateLabeling().getStateHasLabel("bottom", 2));
+                TestFixture::checkRow(mdp->getTransitionMatrix(), 2, {{2, TestFixture::value(1)}});
+                if (kind == PropertyInformation::Kind::ExpectedTotalReachabilityReward) {
+                    EXPECT_EQ((std::vector<TypeParam>{TestFixture::value(terminalInitialBelief ? 1 : 0.75), TestFixture::value(0), TestFixture::value(0)}),
+                              mdp->getRewardModel("reward").getStateActionRewardVector());
+                }
+                if (generateChoiceLabeling) {
+                    auto const& labeling = mdp->getChoiceLabeling();
+                    EXPECT_EQ(terminalInitialBelief ? std::set<std::string>{} : std::set<std::string>{"cutoff"}, labeling.getLabelsOfChoice(0));
+                    for (uint64_t choice : {1ul, 2ul}) {
+                        EXPECT_EQ((std::set<std::string>{"__loop__"}), labeling.getLabelsOfChoice(choice));
+                    }
                 }
             }
         }

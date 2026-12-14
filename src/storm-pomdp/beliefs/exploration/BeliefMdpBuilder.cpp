@@ -132,20 +132,11 @@ std::pair<std::shared_ptr<models::sparse::Mdp<BeliefMdpValueType>>, std::unorder
     constexpr bool clippingUsed = std::is_same_v<ExplorationInformation<BeliefMdpValueType, BeliefType, ExtraTransitionData...>,
                                                  ClippingExplorationInformation<BeliefMdpValueType, BeliefType>>;
 
-    // Terminal beliefs and cut-offs with infinite expected reward lead to the bottom state, which never reaches the target and thus has infinite
-    // expected reward. The model checker does not handle infinite rewards on choices.
-    auto const isInfiniteValue = [](auto const& keyAndValue) { return storm::utility::isInfinity(keyAndValue.second); };
-    bool const hasInfiniteValue =
-        isTotRew && (std::any_of(explorationInformation.terminalBeliefValues.begin(), explorationInformation.terminalBeliefValues.end(), isInfiniteValue) ||
-                     std::any_of(cutOffInformationMap.begin(), cutOffInformationMap.end(), [&isInfiniteValue](auto const& beliefAndCutOffs) {
-                         return std::any_of(beliefAndCutOffs.second.begin(), beliefAndCutOffs.second.end(), isInfiniteValue);
-                     }));
-
-    // Reachability probabilities and reward-bounded cut-offs get dedicated target and bottom states.
+    // Always reserve dedicated target and bottom states. For expected reachability rewards, terminal beliefs and cut-offs with infinite values
+    // lead to the bottom state, which never reaches the target and thus has infinite expected reward without infinite rewards on choices.
     // The target state used for reward-bounded cut-offs is distinct from ordinary target beliefs, which are not terminal
     // (e.g. because of lower reward bounds).
-    bool const hasBottomState = isReachProb || isRewBndReachProb || clippingUsed || hasInfiniteValue;
-    uint64_t const numBottomTargetStates = hasBottomState ? 2ull : 1ull;
+    uint64_t constexpr numBottomTargetStates = 2ull;
     uint64_t const numInitialTerminalStates = initialBeliefIsTerminal ? 1ull : 0ull;
     uint64_t const numExtraStates = numBottomTargetStates + frontierBeliefs.size() + numInitialTerminalStates;
     uint64_t const numStates = explorationInformation.matrix.groups() + numExtraStates;
@@ -387,18 +378,13 @@ std::pair<std::shared_ptr<models::sparse::Mdp<BeliefMdpValueType>>, std::unorder
             transitionRewardBuilder.addNextValue(numChoices - numBottomTargetStates, targetState, storm::utility::one<BeliefMdpValueType>());
         }
     }
-    if (hasBottomState) {
-        transitionBuilder.newRowGroup(numChoices - 1);
-        transitionBuilder.addNextValue(numChoices - 1, bottomState, storm::utility::one<BeliefMdpValueType>());
-        for (auto& transitionRewardBuilder : transitionRewardBuilderVector) {
-            transitionRewardBuilder.newRowGroup(numChoices - 1);
-        }
-        if (optionalChoiceLabeling.has_value()) {
-            if (!optionalChoiceLabeling.value().containsLabel("__loop__")) {
-                optionalChoiceLabeling.value().addLabel("__loop__");
-            }
-            optionalChoiceLabeling.value().addLabelToChoice("__loop__", numChoices - 1);
-        }
+    transitionBuilder.newRowGroup(numChoices - 1);
+    transitionBuilder.addNextValue(numChoices - 1, bottomState, storm::utility::one<BeliefMdpValueType>());
+    for (auto& transitionRewardBuilder : transitionRewardBuilderVector) {
+        transitionRewardBuilder.newRowGroup(numChoices - 1);
+    }
+    if (optionalChoiceLabeling.has_value()) {
+        optionalChoiceLabeling.value().addLabelToChoice("__loop__", numChoices - 1);
     }
 
     storm::models::sparse::StateLabeling stateLabeling(numStates);
@@ -437,10 +423,8 @@ std::pair<std::shared_ptr<models::sparse::Mdp<BeliefMdpValueType>>, std::unorder
         stateLabeling.addLabelToState("truncated", state);
     }
 
-    if (hasBottomState) {
-        stateLabeling.addLabel("bottom");
-        stateLabeling.addLabelToState("bottom", bottomState);
-    }
+    stateLabeling.addLabel("bottom");
+    stateLabeling.addLabelToState("bottom", bottomState);
     storm::storage::sparse::ModelComponents<BeliefMdpValueType> components(transitionBuilder.build(), std::move(stateLabeling));
 
     if (isTotRew) {
