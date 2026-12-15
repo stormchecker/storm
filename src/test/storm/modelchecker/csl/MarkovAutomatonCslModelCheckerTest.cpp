@@ -30,7 +30,6 @@ enum class MaEngine { PrismSparse, JaniSparse, JaniHybrid };
 
 class SparseDoubleValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -44,7 +43,6 @@ class SparseDoubleValueIterationEnvironment {
 };
 class JaniSparseDoubleValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::JaniSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -62,7 +60,7 @@ class JaniHybridDoubleValueIterationEnvironment {
     static const MaEngine engine = MaEngine::JaniHybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::MarkovAutomaton<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::MarkovAutomaton<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -79,7 +77,6 @@ class JaniHybridDoubleValueIterationEnvironment {
 };
 class SparseDoubleIntervalIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -95,7 +92,6 @@ class SparseDoubleIntervalIterationEnvironment {
 };
 class SparseRationalPolicyIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
@@ -108,7 +104,6 @@ class SparseRationalPolicyIterationEnvironment {
 };
 class SparseRationalRationalSearchEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // Unused for sparse models
     static const MaEngine engine = MaEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
@@ -125,7 +120,7 @@ class MarkovAutomatonCslModelCheckerTest : public ::testing::Test {
    public:
     typedef typename TestType::ValueType ValueType;
     typedef typename storm::models::sparse::MarkovAutomaton<ValueType> SparseModelType;
-    typedef typename storm::models::symbolic::MarkovAutomaton<TestType::ddType, ValueType> SymbolicModelType;
+    typedef typename storm::models::symbolic::MarkovAutomaton<ValueType> SymbolicModelType;
 
     MarkovAutomatonCslModelCheckerTest() : _environment(TestType::createEnvironment()) {}
 
@@ -181,7 +176,7 @@ class MarkovAutomatonCslModelCheckerTest : public ::testing::Test {
         program = program.preprocess(constantDefinitionString);
         auto janiData = storm::api::convertPrismToJani(program, storm::api::parsePropertiesForPrismProgram(formulasAsString, program));
         result.second = storm::api::extractFormulasFromProperties(janiData.second);
-        result.first = storm::api::buildSymbolicModel<TestType::ddType, ValueType>(this->env(), janiData.first, result.second)->template as<MT>();
+        result.first = storm::api::buildSymbolicModel<ValueType>(this->env(), TestType::ddType, janiData.first, result.second)->template as<MT>();
         return result;
     }
 
@@ -247,8 +242,8 @@ class MarkovAutomatonCslModelCheckerTest : public ::testing::Test {
         if (isSparseModel()) {
             return std::make_unique<storm::modelchecker::ExplicitQualitativeCheckResult<ValueType>>(model->template as<SparseModelType>()->getInitialStates());
         } else {
-            return std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult<TestType::ddType>>(
-                model->template as<SymbolicModelType>()->getReachableStates(), model->template as<SymbolicModelType>()->getInitialStates());
+            return std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult>(model->template as<SymbolicModelType>()->getReachableStates(),
+                                                                                         model->template as<SymbolicModelType>()->getInitialStates());
         }
     }
 };

@@ -10,7 +10,6 @@ template<typename ModelType>
 class SymbolicDtmcPrctlModelChecker : public SymbolicPropositionalModelChecker<ModelType> {
    public:
     typedef typename ModelType::ValueType ValueType;
-    static const storm::dd::DdType DdType = ModelType::DdType;
 
     explicit SymbolicDtmcPrctlModelChecker(ModelType const& model);
 

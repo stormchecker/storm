@@ -39,7 +39,6 @@ enum class DtmcEngine { PrismSparse, JaniSparse, Hybrid, PrismDd, JaniDd };
 #ifdef STORM_HAVE_GMM
 class SparseGmmxxGmresIluEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -56,7 +55,6 @@ class SparseGmmxxGmresIluEnvironment {
 
 class JaniSparseGmmxxGmresIluEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::JaniSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -73,7 +71,6 @@ class JaniSparseGmmxxGmresIluEnvironment {
 
 class SparseGmmxxGmresDiagEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -90,7 +87,6 @@ class SparseGmmxxGmresDiagEnvironment {
 
 class SparseGmmxxBicgstabIluEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -108,7 +104,6 @@ class SparseGmmxxBicgstabIluEnvironment {
 
 class SparseEigenDGmresEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -125,7 +120,6 @@ class SparseEigenDGmresEnvironment {
 
 class SparseEigenDoubleLUEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -140,7 +134,6 @@ class SparseEigenDoubleLUEnvironment {
 
 class SparseEigenRationalLUEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
@@ -155,7 +148,6 @@ class SparseEigenRationalLUEnvironment {
 
 class SparseRationalEliminationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
@@ -169,7 +161,6 @@ class SparseRationalEliminationEnvironment {
 
 class SparseNativeJacobiEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -185,7 +176,6 @@ class SparseNativeJacobiEnvironment {
 
 class SparseNativeWalkerChaeEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -202,7 +192,6 @@ class SparseNativeWalkerChaeEnvironment {
 
 class SparseNativeSorEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -218,7 +207,6 @@ class SparseNativeSorEnvironment {
 
 class SparseNativePowerEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -234,7 +222,6 @@ class SparseNativePowerEnvironment {
 
 class SparseNativeSoundValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -251,7 +238,6 @@ class SparseNativeSoundValueIterationEnvironment {
 
 class SparseNativeOptimisticValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -268,7 +254,6 @@ class SparseNativeOptimisticValueIterationEnvironment {
 
 class SparseNativeGuessingValueIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -286,7 +271,6 @@ class SparseNativeGuessingValueIterationEnvironment {
 
 class SparseNativeIntervalIterationEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = false;
     typedef double ValueType;
@@ -304,7 +288,6 @@ class SparseNativeIntervalIterationEnvironment {
 
 class SparseNativeRationalSearchEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
@@ -319,7 +302,6 @@ class SparseNativeRationalSearchEnvironment {
 
 class SparseTopologicalEigenLUEnvironment {
    public:
-    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;  // unused for sparse models
     static const DtmcEngine engine = DtmcEngine::PrismSparse;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
@@ -340,7 +322,7 @@ class HybridSylvanGmmxxGmresEnvironment {
     static const DtmcEngine engine = DtmcEngine::Hybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Dtmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Dtmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -364,7 +346,7 @@ class HybridCuddNativeJacobiEnvironment {
     static const DtmcEngine engine = DtmcEngine::Hybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Dtmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Dtmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -387,7 +369,7 @@ class HybridCuddNativeSoundValueIterationEnvironment {
     static const DtmcEngine engine = DtmcEngine::Hybrid;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Dtmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Dtmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -411,7 +393,7 @@ class HybridSylvanNativeRationalSearchEnvironment {
     static const DtmcEngine engine = DtmcEngine::Hybrid;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
-    typedef storm::models::symbolic::Dtmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Dtmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -433,7 +415,7 @@ class DdSylvanNativePowerEnvironment {
     static const DtmcEngine engine = DtmcEngine::PrismDd;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Dtmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Dtmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -456,7 +438,7 @@ class JaniDdSylvanNativePowerEnvironment {
     static const DtmcEngine engine = DtmcEngine::JaniDd;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Dtmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Dtmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -479,7 +461,7 @@ class DdCuddNativeJacobiEnvironment {
     static const DtmcEngine engine = DtmcEngine::PrismDd;
     static const bool isExact = false;
     typedef double ValueType;
-    typedef storm::models::symbolic::Dtmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Dtmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_CUDD
@@ -502,7 +484,7 @@ class DdSylvanRationalSearchEnvironment {
     static const DtmcEngine engine = DtmcEngine::PrismDd;
     static const bool isExact = true;
     typedef storm::RationalNumber ValueType;
-    typedef storm::models::symbolic::Dtmc<ddType, ValueType> ModelType;
+    typedef storm::models::symbolic::Dtmc<ValueType> ModelType;
 
     static void checkLibraryAvailable() {
 #ifndef STORM_HAVE_SYLVAN
@@ -523,7 +505,7 @@ class DtmcPrctlModelCheckerTest : public ::testing::Test {
    public:
     typedef typename TestType::ValueType ValueType;
     typedef typename storm::models::sparse::Dtmc<ValueType> SparseModelType;
-    typedef typename storm::models::symbolic::Dtmc<TestType::ddType, ValueType> SymbolicModelType;
+    typedef typename storm::models::symbolic::Dtmc<ValueType> SymbolicModelType;
 
     DtmcPrctlModelCheckerTest() : _environment(TestType::createEnvironment()) {}
 
@@ -580,12 +562,12 @@ class DtmcPrctlModelCheckerTest : public ::testing::Test {
         program = program.preprocess(constantDefinitionString);
         if (TestType::engine == DtmcEngine::Hybrid || TestType::engine == DtmcEngine::PrismDd) {
             result.second = storm::api::extractFormulasFromProperties(storm::api::parsePropertiesForPrismProgram(formulasAsString, program));
-            result.first = storm::api::buildSymbolicModel<TestType::ddType, ValueType>(this->env(), program, result.second)->template as<MT>();
+            result.first = storm::api::buildSymbolicModel<ValueType>(this->env(), TestType::ddType, program, result.second)->template as<MT>();
         } else if (TestType::engine == DtmcEngine::JaniDd) {
             auto janiData = storm::api::convertPrismToJani(program, storm::api::parsePropertiesForPrismProgram(formulasAsString, program));
             janiData.first.substituteFunctions();
             result.second = storm::api::extractFormulasFromProperties(janiData.second);
-            result.first = storm::api::buildSymbolicModel<TestType::ddType, ValueType>(this->env(), janiData.first, result.second)->template as<MT>();
+            result.first = storm::api::buildSymbolicModel<ValueType>(this->env(), TestType::ddType, janiData.first, result.second)->template as<MT>();
         }
         return result;
     }
@@ -610,7 +592,7 @@ class DtmcPrctlModelCheckerTest : public ::testing::Test {
         auto janiData = storm::api::parseJaniModel(pathToJaniFile);
         janiData.first.substituteFunctions();
         result.second = storm::api::extractFormulasFromProperties(janiData.second);
-        result.first = storm::api::buildSymbolicModel<TestType::ddType, ValueType>(this->env(), janiData.first, result.second)->template as<MT>();
+        result.first = storm::api::buildSymbolicModel<ValueType>(this->env(), TestType::ddType, janiData.first, result.second)->template as<MT>();
         return result;
     }
 
@@ -710,8 +692,8 @@ class DtmcPrctlModelCheckerTest : public ::testing::Test {
         if (isSparseModel()) {
             return std::make_unique<storm::modelchecker::ExplicitQualitativeCheckResult<ValueType>>(model->template as<SparseModelType>()->getInitialStates());
         } else {
-            return std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult<TestType::ddType>>(
-                model->template as<SymbolicModelType>()->getReachableStates(), model->template as<SymbolicModelType>()->getInitialStates());
+            return std::make_unique<storm::modelchecker::SymbolicQualitativeCheckResult>(model->template as<SymbolicModelType>()->getReachableStates(),
+                                                                                         model->template as<SymbolicModelType>()->getInitialStates());
         }
     }
 };

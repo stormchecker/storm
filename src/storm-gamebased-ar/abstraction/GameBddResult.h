@@ -5,12 +5,11 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType>
 struct GameBddResult {
     GameBddResult();
-    GameBddResult(storm::dd::Bdd<DdType> const& gameBdd, uint_fast64_t numberOfPlayer2Variables);
+    GameBddResult(storm::dd::Bdd const& gameBdd, uint_fast64_t numberOfPlayer2Variables);
 
-    storm::dd::Bdd<DdType> bdd;
+    storm::dd::Bdd bdd;
     uint_fast64_t numberOfPlayer2Variables;
 };
 

@@ -9,16 +9,16 @@ namespace symbolic {
 /*!
  * This class represents a discrete-time Markov chain.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-class Dtmc : public DeterministicModel<Type, ValueType> {
+template<typename ValueType = double>
+class Dtmc : public DeterministicModel<ValueType> {
    public:
-    typedef typename DeterministicModel<Type, ValueType>::RewardModelType RewardModelType;
+    typedef typename DeterministicModel<ValueType>::RewardModelType RewardModelType;
 
-    Dtmc(Dtmc<Type, ValueType> const& other) = default;
-    Dtmc& operator=(Dtmc<Type, ValueType> const& other) = default;
+    Dtmc(Dtmc<ValueType> const& other) = default;
+    Dtmc& operator=(Dtmc<ValueType> const& other) = default;
 
-    Dtmc(Dtmc<Type, ValueType>&& other) = default;
-    Dtmc& operator=(Dtmc<Type, ValueType>&& other) = default;
+    Dtmc(Dtmc<ValueType>&& other) = default;
+    Dtmc& operator=(Dtmc<ValueType>&& other) = default;
 
     /*!
      * Constructs a model from the given data.
@@ -36,10 +36,9 @@ class Dtmc : public DeterministicModel<Type, ValueType> {
      * @param labelToExpressionMap A mapping from label names to their defining expressions.
      * @param rewardModels The reward models associated with the model.
      */
-    Dtmc(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-         storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
-         std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
-         std::set<storm::expressions::Variable> const& columnVariables,
+    Dtmc(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+         storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+         std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter, std::set<storm::expressions::Variable> const& columnVariables,
          std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
          std::map<std::string, storm::expressions::Expression> labelToExpressionMap = std::map<std::string, storm::expressions::Expression>(),
          std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>());
@@ -58,17 +57,17 @@ class Dtmc : public DeterministicModel<Type, ValueType> {
      * @param labelToBddMap A mapping from label names to their defining BDDs.
      * @param rewardModels The reward models associated with the model.
      */
-    Dtmc(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-         storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+    Dtmc(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+         storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
          std::set<storm::expressions::Variable> const& columnVariables,
          std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-         std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap = std::map<std::string, storm::dd::Bdd<Type>>(),
+         std::map<std::string, storm::dd::Bdd> labelToBddMap = std::map<std::string, storm::dd::Bdd>(),
          std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>());
 
     virtual void reduceToStateBasedRewards() override;
 
     template<typename NewValueType>
-    std::shared_ptr<Dtmc<Type, NewValueType>> toValueType() const;
+    std::shared_ptr<Dtmc<NewValueType>> toValueType() const;
 };
 
 }  // namespace symbolic

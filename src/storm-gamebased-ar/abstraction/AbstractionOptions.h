@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "storm/dd/DdType.h"
+#include "storm/dd/backend/DdBackends.h"
 #include "storm/expressions/Expression.h"
 
 namespace storm::gbar {
@@ -30,6 +32,9 @@ struct AbstractionOptions {
         : constraints(std::move(constraints)), injectedRefinementPredicates(std::move(injectedRefinementPredicates)) {
         // Intentionally left empty.
     }
+
+    /// The DD library used for the abstraction.
+    storm::dd::DdType ddType = storm::dd::RegisteredDdTypes::first;
 
     // Options for the abstractor.
     /// A flag indicating whether the abstractor restricts the abstraction to relevant states.

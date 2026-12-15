@@ -13,7 +13,6 @@ template<typename ModelType>
 class HybridMarkovAutomatonCslModelChecker : public SymbolicPropositionalModelChecker<ModelType> {
    public:
     typedef typename ModelType::ValueType ValueType;
-    static const storm::dd::DdType DdType = ModelType::DdType;
 
     explicit HybridMarkovAutomatonCslModelChecker(ModelType const& model);
 

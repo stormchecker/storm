@@ -7,26 +7,26 @@ namespace storm {
 namespace dd {
 namespace bisimulation {
 
-template<storm::dd::DdType DdType, typename ValueType>
-NondeterministicModelPartitionRefiner<DdType, ValueType>::NondeterministicModelPartitionRefiner(
-    storm::models::symbolic::NondeterministicModel<DdType, ValueType> const& model, Partition<DdType, ValueType> const& initialStatePartition,
-    BisimulationOptions const& bisimulationOptions)
-    : PartitionRefiner<DdType, ValueType>(model, initialStatePartition, bisimulationOptions),
+template<typename ValueType>
+NondeterministicModelPartitionRefiner<ValueType>::NondeterministicModelPartitionRefiner(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                                                        Partition<ValueType> const& initialStatePartition,
+                                                                                        BisimulationOptions const& bisimulationOptions)
+    : PartitionRefiner<ValueType>(model, initialStatePartition, bisimulationOptions),
       model(model),
-      choicePartition(Partition<DdType, ValueType>::createTrivialChoicePartition(model, initialStatePartition.getBlockVariables())),
+      choicePartition(Partition<ValueType>::createTrivialChoicePartition(model, initialStatePartition.getBlockVariables())),
       stateSignatureRefiner(model.getManager(), this->statePartition.getBlockVariable(), model.getRowVariables(), model.getColumnVariables(), true,
                             std::set<storm::expressions::Variable>(), bisimulationOptions),
       statePartitonHasBeenRefinedOnce(false) {
     // For Markov automata, we refine the state partition wrt. to their exit rates.
     if (model.isOfType(storm::models::ModelType::MarkovAutomaton)) {
         STORM_LOG_TRACE("Refining with respect to exit rates.");
-        auto exitRateVector = this->model.template as<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>()->getExitRateVector();
-        this->statePartition = stateSignatureRefiner.refine(this->statePartition, Signature<DdType, ValueType>(exitRateVector));
+        auto exitRateVector = this->model.template as<storm::models::symbolic::MarkovAutomaton<ValueType>>()->getExitRateVector();
+        this->statePartition = stateSignatureRefiner.refine(this->statePartition, Signature<ValueType>(exitRateVector));
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool NondeterministicModelPartitionRefiner<DdType, ValueType>::refine(bisimulation::SignatureMode const& mode) {
+template<typename ValueType>
+bool NondeterministicModelPartitionRefiner<ValueType>::refine(bisimulation::SignatureMode const& mode) {
     // In this procedure, we will
     // (1) refine the partition of nondeterministic choices based on the state partition. For this, we use
     // the signature computer/refiner of the superclass. These objects use the full transition matrix.
@@ -34,7 +34,7 @@ bool NondeterministicModelPartitionRefiner<DdType, ValueType>::refine(bisimulati
     // For this, we use the signature computer/refiner of this class.
 
     STORM_LOG_TRACE("Refining choice partition.");
-    Partition<DdType, ValueType> newChoicePartition =
+    Partition<ValueType> newChoicePartition =
         this->internalRefine(this->signatureComputer, this->signatureRefiner, this->choicePartition, this->statePartition, mode);
 
     // If the choice partition has become stable in an iteration that is not the starting one, we have
@@ -46,7 +46,7 @@ bool NondeterministicModelPartitionRefiner<DdType, ValueType>::refine(bisimulati
         this->choicePartition = newChoicePartition;
 
         // Compute state signatures.
-        storm::dd::Bdd<DdType> choicePartitionAsBdd;
+        storm::dd::Bdd choicePartitionAsBdd;
         if (this->choicePartition.storedAsBdd()) {
             choicePartitionAsBdd = this->choicePartition.asBdd();
         } else {
@@ -54,14 +54,14 @@ bool NondeterministicModelPartitionRefiner<DdType, ValueType>::refine(bisimulati
         }
 
         auto signatureStart = std::chrono::high_resolution_clock::now();
-        Signature<DdType, ValueType> stateSignature(choicePartitionAsBdd.existsAbstract(model.getNondeterminismVariables()).template toAdd<ValueType>());
+        Signature<ValueType> stateSignature(choicePartitionAsBdd.existsAbstract(model.getNondeterminismVariables()).template toAdd<ValueType>());
         auto signatureEnd = std::chrono::high_resolution_clock::now();
         this->totalSignatureTime += (signatureEnd - signatureStart);
 
         // If the choice partition changed, refine the state partition.
         STORM_LOG_TRACE("Refining state partition.");
         auto refinementStart = std::chrono::high_resolution_clock::now();
-        Partition<DdType, ValueType> newStatePartition = this->internalRefine(stateSignature, this->stateSignatureRefiner, this->statePartition);
+        Partition<ValueType> newStatePartition = this->internalRefine(stateSignature, this->stateSignatureRefiner, this->statePartition);
         statePartitonHasBeenRefinedOnce = true;
         auto refinementEnd = std::chrono::high_resolution_clock::now();
 
@@ -81,15 +81,15 @@ bool NondeterministicModelPartitionRefiner<DdType, ValueType>::refine(bisimulati
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-Partition<DdType, ValueType> const& NondeterministicModelPartitionRefiner<DdType, ValueType>::getChoicePartition() const {
+template<typename ValueType>
+Partition<ValueType> const& NondeterministicModelPartitionRefiner<ValueType>::getChoicePartition() const {
     return choicePartition;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool NondeterministicModelPartitionRefiner<DdType, ValueType>::refineWrtStateRewards(storm::dd::Add<DdType, ValueType> const& stateRewards) {
+template<typename ValueType>
+bool NondeterministicModelPartitionRefiner<ValueType>::refineWrtStateRewards(storm::dd::Add<ValueType> const& stateRewards) {
     STORM_LOG_TRACE("Refining with respect to state rewards.");
-    Partition<DdType, ValueType> newStatePartition = this->stateSignatureRefiner.refine(this->statePartition, Signature<DdType, ValueType>(stateRewards));
+    Partition<ValueType> newStatePartition = this->stateSignatureRefiner.refine(this->statePartition, Signature<ValueType>(stateRewards));
     if (newStatePartition == this->statePartition) {
         return false;
     } else {
@@ -98,10 +98,10 @@ bool NondeterministicModelPartitionRefiner<DdType, ValueType>::refineWrtStateRew
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool NondeterministicModelPartitionRefiner<DdType, ValueType>::refineWrtStateActionRewards(storm::dd::Add<DdType, ValueType> const& stateActionRewards) {
+template<typename ValueType>
+bool NondeterministicModelPartitionRefiner<ValueType>::refineWrtStateActionRewards(storm::dd::Add<ValueType> const& stateActionRewards) {
     STORM_LOG_TRACE("Refining with respect to state-action rewards.");
-    Partition<DdType, ValueType> newChoicePartition = this->signatureRefiner.refine(this->choicePartition, Signature<DdType, ValueType>(stateActionRewards));
+    Partition<ValueType> newChoicePartition = this->signatureRefiner.refine(this->choicePartition, Signature<ValueType>(stateActionRewards));
     if (newChoicePartition == this->choicePartition) {
         return false;
     } else {
@@ -110,11 +110,9 @@ bool NondeterministicModelPartitionRefiner<DdType, ValueType>::refineWrtStateAct
     }
 }
 
-template class NondeterministicModelPartitionRefiner<storm::dd::DdType::CUDD, double>;
-
-template class NondeterministicModelPartitionRefiner<storm::dd::DdType::Sylvan, double>;
-template class NondeterministicModelPartitionRefiner<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class NondeterministicModelPartitionRefiner<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class NondeterministicModelPartitionRefiner<double>;
+template class NondeterministicModelPartitionRefiner<storm::RationalNumber>;
+template class NondeterministicModelPartitionRefiner<storm::RationalFunction>;
 
 }  // namespace bisimulation
 }  // namespace dd

@@ -5,13 +5,10 @@
 #include <set>
 #include <vector>
 
-#include "storm/dd/DdType.h"
-
 #include "storm/dd/Bdd.h"
-
-#include "storm/solver/SmtSolver.h"
-
+#include "storm/dd/DdType.h"
 #include "storm/expressions/EquivalenceChecker.h"
+#include "storm/solver/SmtSolver.h"
 
 namespace storm {
 namespace expressions {
@@ -23,7 +20,6 @@ class Variable;
 class Environment;
 
 namespace dd {
-template<storm::dd::DdType DdType>
 class DdManager;
 }
 }  // namespace storm
@@ -34,14 +30,17 @@ namespace abstraction {
 struct AbstractionInformationOptions {
     AbstractionInformationOptions() = default;
 
-    AbstractionInformationOptions(std::vector<storm::expressions::Expression> const& constraints) : constraints(constraints) {
+    AbstractionInformationOptions(std::vector<storm::expressions::Expression> const& constraints, storm::dd::DdType ddType)
+        : constraints(constraints), ddType(ddType) {
         // Intentionally left empty.
     }
 
     std::vector<storm::expressions::Expression> constraints;
+
+    /// The DD library used for the abstraction.
+    storm::dd::DdType ddType;
 };
 
-template<storm::dd::DdType DdType>
 class AbstractionInformation {
    public:
     /*!
@@ -122,28 +121,28 @@ class AbstractionInformation {
      *
      * @return The manager.
      */
-    storm::dd::DdManager<DdType>& getDdManager();
+    storm::dd::DdManager& getDdManager();
 
     /*!
      * Retrieves the DD manager.
      *
      * @return The manager.
      */
-    storm::dd::DdManager<DdType> const& getDdManager() const;
+    storm::dd::DdManager const& getDdManager() const;
 
     /*!
      * Retrieves the shared pointer to the DD manager.
      *
      * @return The shared pointer to the DD manager.
      */
-    std::shared_ptr<storm::dd::DdManager<DdType>> getDdManagerAsSharedPointer();
+    std::shared_ptr<storm::dd::DdManager> getDdManagerAsSharedPointer();
 
     /*!
      * Retrieves the shared pointer to the DD manager.
      *
      * @return The shared pointer to the DD manager.
      */
-    std::shared_ptr<storm::dd::DdManager<DdType> const> getDdManagerAsSharedPointer() const;
+    std::shared_ptr<storm::dd::DdManager const> getDdManagerAsSharedPointer() const;
 
     /*!
      * Retrieves all currently known predicates.
@@ -176,7 +175,7 @@ class AbstractionInformation {
      *
      * @param predicate The predicate for which to retrieve the source variable.
      */
-    storm::dd::Bdd<DdType> getPredicateSourceVariable(storm::expressions::Expression const& predicate) const;
+    storm::dd::Bdd getPredicateSourceVariable(storm::expressions::Expression const& predicate) const;
 
     /*!
      * Determines whether the given predicate is in the set of known predicates.
@@ -215,7 +214,7 @@ class AbstractionInformation {
      * @param end The index of the variable past the end of the range that is used to encode the index.
      * @return The index encoded as a BDD.
      */
-    storm::dd::Bdd<DdType> encodePlayer1Choice(uint_fast64_t index, uint_fast64_t end) const;
+    storm::dd::Bdd encodePlayer1Choice(uint_fast64_t index, uint_fast64_t end) const;
 
     /*!
      * Decodes the player 1 choice in the given valuation.
@@ -234,7 +233,7 @@ class AbstractionInformation {
      * @param end The index of the variable past the end of the range that is used to encode the index.
      * @return The index encoded as a BDD.
      */
-    storm::dd::Bdd<DdType> encodePlayer2Choice(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end) const;
+    storm::dd::Bdd encodePlayer2Choice(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end) const;
 
     /*!
      * Decodes the player 2 choice in the given valuation.
@@ -253,7 +252,7 @@ class AbstractionInformation {
      * @param end The index of the variable past the end of the range that is used to encode the index.
      * @return The index encoded as a BDD.
      */
-    storm::dd::Bdd<DdType> encodeAux(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end) const;
+    storm::dd::Bdd encodeAux(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end) const;
 
     /*!
      * Decodes the auxiliary index in the given valuation.
@@ -373,21 +372,21 @@ class AbstractionInformation {
      *
      * @return All predicate identities.
      */
-    storm::dd::Bdd<DdType> const& getAllPredicateIdentities() const;
+    storm::dd::Bdd const& getAllPredicateIdentities() const;
 
     /*!
      * Retrieves a BDD representing the identities of all location variables.
      *
      * @return All location identities.
      */
-    storm::dd::Bdd<DdType> const& getAllLocationIdentities() const;
+    storm::dd::Bdd const& getAllLocationIdentities() const;
 
     /*!
      * Retrieves a mapping of the known predicates to the BDDs that represent the corresponding states.
      *
      * @return A mapping from predicates to their representing BDDs.
      */
-    storm::expressions::ExpressionMap<storm::dd::Bdd<DdType>> const& getPredicateToBddMap() const;
+    storm::expressions::ExpressionMap<storm::dd::Bdd> const& getPredicateToBddMap() const;
 
     /*!
      * Retrieves the meta variables pairs for all predicates.
@@ -418,7 +417,7 @@ class AbstractionInformation {
      * @param negated A flag indicating whether the BDD should encode the bottom states or the non-bottom states.
      * @return The BDD that can be used to mark bottom states.
      */
-    storm::dd::Bdd<DdType> getBottomStateBdd(bool source, bool negated) const;
+    storm::dd::Bdd getBottomStateBdd(bool source, bool negated) const;
 
     /*!
      * Retrieves the BDD for the predicate with the given index over the source variables.
@@ -426,7 +425,7 @@ class AbstractionInformation {
      * @param predicateIndex The index of the predicate.
      * @return The encoding the predicate over the source variables.
      */
-    storm::dd::Bdd<DdType> const& encodePredicateAsSource(uint_fast64_t predicateIndex) const;
+    storm::dd::Bdd const& encodePredicateAsSource(uint_fast64_t predicateIndex) const;
 
     /*!
      * Retrieves the BDD for the predicate with the given index over the successor variables.
@@ -434,7 +433,7 @@ class AbstractionInformation {
      * @param predicateIndex The index of the predicate.
      * @return The encoding the predicate over the successor variables.
      */
-    storm::dd::Bdd<DdType> const& encodePredicateAsSuccessor(uint_fast64_t predicateIndex) const;
+    storm::dd::Bdd const& encodePredicateAsSuccessor(uint_fast64_t predicateIndex) const;
 
     /*!
      * Retrieves a BDD representing the identity for the predicate with the given index.
@@ -442,7 +441,7 @@ class AbstractionInformation {
      * @param predicateIndex The index of the predicate.
      * @return The identity for the predicate.
      */
-    storm::dd::Bdd<DdType> const& getPredicateIdentity(uint_fast64_t predicateIndex) const;
+    storm::dd::Bdd const& getPredicateIdentity(uint_fast64_t predicateIndex) const;
 
     /*!
      * Retrieves the predicate associated with the given DD variable index.
@@ -466,13 +465,13 @@ class AbstractionInformation {
      * Decodes the given state (given as a BDD over the source variables) into a a bit vector indicating the
      * truth values of the predicates in the state.
      */
-    storm::storage::BitVector decodeState(storm::dd::Bdd<DdType> const& state) const;
+    storm::storage::BitVector decodeState(storm::dd::Bdd const& state) const;
 
     /*!
      * Decodes the choice in the form of a BDD over the destination variables.
      */
     template<typename ValueType>
-    std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>> decodeChoiceToUpdateSuccessorMapping(storm::dd::Bdd<DdType> const& choice) const;
+    std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>> decodeChoiceToUpdateSuccessorMapping(storm::dd::Bdd const& choice) const;
 
     /*!
      * Decodes the choices in the form of BDD over the destination variables where the choices are distinguished
@@ -480,13 +479,13 @@ class AbstractionInformation {
      */
     template<typename ValueType>
     std::vector<std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>>> decodeChoicesToUpdateSuccessorMapping(
-        std::set<storm::expressions::Variable> const& player2Variables, storm::dd::Bdd<DdType> const& choices) const;
+        std::set<storm::expressions::Variable> const& player2Variables, storm::dd::Bdd const& choices) const;
 
     /*!
      * Decodes the given BDD (over source, player 1 and aux variables) into a bit vector indicating the truth
      * values of the predicates in the state and the choice/update indices.
      */
-    std::tuple<storm::storage::BitVector, uint64_t, uint64_t> decodeStatePlayer1ChoiceAndUpdate(storm::dd::Bdd<DdType> const& stateChoiceAndUpdate) const;
+    std::tuple<storm::storage::BitVector, uint64_t, uint64_t> decodeStatePlayer1ChoiceAndUpdate(storm::dd::Bdd const& stateChoiceAndUpdate) const;
 
     /*!
      * Adds a location variable of appropriate range and returns the pair of meta variables.
@@ -527,7 +526,7 @@ class AbstractionInformation {
     /*!
      * Encodes the given location index as either source or successor.
      */
-    storm::dd::Bdd<DdType> encodeLocation(storm::expressions::Variable const& locationVariable, uint64_t locationIndex) const;
+    storm::dd::Bdd encodeLocation(storm::expressions::Variable const& locationVariable, uint64_t locationIndex) const;
 
    protected:
     /*!
@@ -553,8 +552,7 @@ class AbstractionInformation {
      * @param variables The BDDs of the variables to use to encode the index.
      * @return The BDD encoding the index.
      */
-    storm::dd::Bdd<DdType> encodeChoice(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end,
-                                        std::vector<storm::dd::Bdd<DdType>> const& variables) const;
+    storm::dd::Bdd encodeChoice(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end, std::vector<storm::dd::Bdd> const& variables) const;
 
     /*!
      * Decodes the index encoded in the valuation using the given variables.
@@ -591,7 +589,7 @@ class AbstractionInformation {
     // The DD-related data.
 
     /// The manager responsible for the DDs.
-    std::shared_ptr<storm::dd::DdManager<DdType>> ddManager;
+    std::shared_ptr<storm::dd::DdManager> ddManager;
 
     /// The DD variables corresponding to the predicates.
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> predicateDdVariables;
@@ -618,22 +616,22 @@ class AbstractionInformation {
     std::vector<storm::expressions::Variable> orderedSuccessorPredicateVariables;
 
     /// The BDDs corresponding to the predicates.
-    std::vector<std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>>> predicateBdds;
+    std::vector<std::pair<storm::dd::Bdd, storm::dd::Bdd>> predicateBdds;
 
     /// The BDDs representing the predicate identities (i.e. source and successor variable have the same truth value).
-    std::vector<storm::dd::Bdd<DdType>> predicateIdentities;
+    std::vector<storm::dd::Bdd> predicateIdentities;
 
     /// A BDD that represents the identity of all predicate variables.
-    storm::dd::Bdd<DdType> allPredicateIdentities;
+    storm::dd::Bdd allPredicateIdentities;
 
     /// A BDD that represents the identity of all location variables.
-    storm::dd::Bdd<DdType> allLocationIdentities;
+    storm::dd::Bdd allLocationIdentities;
 
     /// A meta variable pair that marks bottom states.
     std::pair<storm::expressions::Variable, storm::expressions::Variable> bottomStateVariables;
 
     /// The BDDs associated with the bottom state variable pair.
-    std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>> bottomStateBdds;
+    std::pair<storm::dd::Bdd, storm::dd::Bdd> bottomStateBdds;
 
     /// A mapping from DD variable indices to the predicate index they represent.
     std::unordered_map<uint_fast64_t, uint_fast64_t> ddVariableIndexToPredicateIndexMap;
@@ -642,22 +640,22 @@ class AbstractionInformation {
     std::vector<storm::expressions::Variable> player1Variables;
 
     /// The BDDs associated with the meta variables of player 1.
-    std::vector<storm::dd::Bdd<DdType>> player1VariableBdds;
+    std::vector<storm::dd::Bdd> player1VariableBdds;
 
     /// Variables that encode the choices of player 2.
     std::vector<storm::expressions::Variable> player2Variables;
 
     /// The BDDs associated with the meta variables of player 2.
-    std::vector<storm::dd::Bdd<DdType>> player2VariableBdds;
+    std::vector<storm::dd::Bdd> player2VariableBdds;
 
     /// Variables that can be used to encode auxiliary information.
     std::vector<storm::expressions::Variable> auxVariables;
 
     /// The BDDs associated with the meta variables encoding auxiliary information.
-    std::vector<storm::dd::Bdd<DdType>> auxVariableBdds;
+    std::vector<storm::dd::Bdd> auxVariableBdds;
 
     /// A mapping from expressions to the corresponding BDDs.
-    storm::expressions::ExpressionMap<storm::dd::Bdd<DdType>> expressionToBddMap;
+    storm::expressions::ExpressionMap<storm::dd::Bdd> expressionToBddMap;
 
     /// The location variable pairs (source/successor).
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> locationVariablePairs;

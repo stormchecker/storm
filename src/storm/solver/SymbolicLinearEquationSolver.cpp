@@ -13,36 +13,36 @@
 namespace storm {
 namespace solver {
 
-template<storm::dd::DdType DdType, typename ValueType>
-SymbolicLinearEquationSolver<DdType, ValueType>::SymbolicLinearEquationSolver() {
+template<typename ValueType>
+SymbolicLinearEquationSolver<ValueType>::SymbolicLinearEquationSolver() {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-SymbolicLinearEquationSolver<DdType, ValueType>::SymbolicLinearEquationSolver(
-    storm::dd::Add<DdType, ValueType> const& A, storm::dd::Bdd<DdType> const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
+template<typename ValueType>
+SymbolicLinearEquationSolver<ValueType>::SymbolicLinearEquationSolver(
+    storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
     std::set<storm::expressions::Variable> const& columnMetaVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs)
     : SymbolicLinearEquationSolver(allRows, rowMetaVariables, columnMetaVariables, rowColumnMetaVariablePairs) {
     this->setMatrix(A);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-SymbolicLinearEquationSolver<DdType, ValueType>::SymbolicLinearEquationSolver(
-    storm::dd::Bdd<DdType> const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
+template<typename ValueType>
+SymbolicLinearEquationSolver<ValueType>::SymbolicLinearEquationSolver(
+    storm::dd::Bdd const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
     std::set<storm::expressions::Variable> const& columnMetaVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs)
-    : SymbolicEquationSolver<DdType, ValueType>(allRows),
+    : SymbolicEquationSolver<ValueType>(allRows),
       rowMetaVariables(rowMetaVariables),
       columnMetaVariables(columnMetaVariables),
       rowColumnMetaVariablePairs(rowColumnMetaVariablePairs) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> SymbolicLinearEquationSolver<DdType, ValueType>::multiply(storm::dd::Add<DdType, ValueType> const& x,
-                                                                                            storm::dd::Add<DdType, ValueType> const* b, uint_fast64_t n) const {
-    storm::dd::Add<DdType, ValueType> xCopy = x;
+template<typename ValueType>
+storm::dd::Add<ValueType> SymbolicLinearEquationSolver<ValueType>::multiply(storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const* b,
+                                                                            uint_fast64_t n) const {
+    storm::dd::Add<ValueType> xCopy = x;
 
     // Perform matrix-vector multiplication while the bound is met.
     for (uint_fast64_t i = 0; i < n; ++i) {
@@ -56,25 +56,25 @@ storm::dd::Add<DdType, ValueType> SymbolicLinearEquationSolver<DdType, ValueType
     return xCopy;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-LinearEquationSolverProblemFormat SymbolicLinearEquationSolver<DdType, ValueType>::getEquationProblemFormat(Environment const& env) const {
+template<typename ValueType>
+LinearEquationSolverProblemFormat SymbolicLinearEquationSolver<ValueType>::getEquationProblemFormat(Environment const& env) const {
     return LinearEquationSolverProblemFormat::EquationSystem;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-LinearEquationSolverRequirements SymbolicLinearEquationSolver<DdType, ValueType>::getRequirements(Environment const& env) const {
+template<typename ValueType>
+LinearEquationSolverRequirements SymbolicLinearEquationSolver<ValueType>::getRequirements(Environment const& env) const {
     // Return empty requirements by default.
     return LinearEquationSolverRequirements();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void SymbolicLinearEquationSolver<DdType, ValueType>::setMatrix(storm::dd::Add<DdType, ValueType> const& newA) {
+template<typename ValueType>
+void SymbolicLinearEquationSolver<ValueType>::setMatrix(storm::dd::Add<ValueType> const& newA) {
     this->A = newA;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void SymbolicLinearEquationSolver<DdType, ValueType>::setData(
-    storm::dd::Bdd<DdType> const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
+template<typename ValueType>
+void SymbolicLinearEquationSolver<ValueType>::setData(
+    storm::dd::Bdd const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
     std::set<storm::expressions::Variable> const& columnMetaVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs) {
     this->setAllRows(allRows);
@@ -83,40 +83,40 @@ void SymbolicLinearEquationSolver<DdType, ValueType>::setData(
     this->rowColumnMetaVariablePairs = rowColumnMetaVariablePairs;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> SymbolicLinearEquationSolverFactory<DdType, ValueType>::create(
-    Environment const& env, storm::dd::Add<DdType, ValueType> const& A, storm::dd::Bdd<DdType> const& allRows,
-    std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
+template<typename ValueType>
+std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> SymbolicLinearEquationSolverFactory<ValueType>::create(
+    Environment const& env, storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
+    std::set<storm::expressions::Variable> const& columnMetaVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs) const {
-    std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> solver =
+    std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> solver =
         this->create(env, allRows, rowMetaVariables, columnMetaVariables, rowColumnMetaVariablePairs);
     solver->setMatrix(A);
     return solver;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> SymbolicLinearEquationSolverFactory<DdType, ValueType>::create(
-    Environment const& env, storm::dd::Bdd<DdType> const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
+template<typename ValueType>
+std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> SymbolicLinearEquationSolverFactory<ValueType>::create(
+    Environment const& env, storm::dd::Bdd const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
     std::set<storm::expressions::Variable> const& columnMetaVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs) const {
-    std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> solver = this->create(env);
+    std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> solver = this->create(env);
     solver->setData(allRows, rowMetaVariables, columnMetaVariables, rowColumnMetaVariablePairs);
     return solver;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-LinearEquationSolverProblemFormat SymbolicLinearEquationSolverFactory<DdType, ValueType>::getEquationProblemFormat(Environment const& env) const {
+template<typename ValueType>
+LinearEquationSolverProblemFormat SymbolicLinearEquationSolverFactory<ValueType>::getEquationProblemFormat(Environment const& env) const {
     return this->create(env)->getEquationProblemFormat(env);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-LinearEquationSolverRequirements SymbolicLinearEquationSolverFactory<DdType, ValueType>::getRequirements(Environment const& env) const {
+template<typename ValueType>
+LinearEquationSolverRequirements SymbolicLinearEquationSolverFactory<ValueType>::getRequirements(Environment const& env) const {
     return this->create(env)->getRequirements(env);
 }
 
 template<>
-std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<storm::dd::DdType::Sylvan, storm::RationalFunction>>
-GeneralSymbolicLinearEquationSolverFactory<storm::dd::DdType::Sylvan, storm::RationalFunction>::create(Environment const& env) const {
+std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<storm::RationalFunction>>
+GeneralSymbolicLinearEquationSolverFactory<storm::RationalFunction>::create(Environment const& env) const {
     EquationSolverType type = env.solver().getLinearEquationSolverType();
 
     // Adjust the solver type if it is not supported in the Dd engine with rational functions
@@ -127,15 +127,15 @@ GeneralSymbolicLinearEquationSolverFactory<storm::dd::DdType::Sylvan, storm::Rat
 
     switch (type) {
         case EquationSolverType::Elimination:
-            return std::make_unique<SymbolicEliminationLinearEquationSolver<storm::dd::DdType::Sylvan, storm::RationalFunction>>();
+            return std::make_unique<SymbolicEliminationLinearEquationSolver<storm::RationalFunction>>();
         default:
             STORM_LOG_THROW(false, storm::exceptions::InvalidEnvironmentException, "Unknown solver type.");
             return nullptr;
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> GeneralSymbolicLinearEquationSolverFactory<DdType, ValueType>::create(
+template<typename ValueType>
+std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> GeneralSymbolicLinearEquationSolverFactory<ValueType>::create(
     Environment const& env) const {
     EquationSolverType type = env.solver().getLinearEquationSolverType();
 
@@ -147,26 +147,23 @@ std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> 
 
     switch (type) {
         case EquationSolverType::Native:
-            return std::make_unique<SymbolicNativeLinearEquationSolver<DdType, ValueType>>();
+            return std::make_unique<SymbolicNativeLinearEquationSolver<ValueType>>();
         case EquationSolverType::Elimination:
-            return std::make_unique<SymbolicEliminationLinearEquationSolver<DdType, ValueType>>();
+            return std::make_unique<SymbolicEliminationLinearEquationSolver<ValueType>>();
         default:
             STORM_LOG_THROW(false, storm::exceptions::InvalidEnvironmentException, "Unknown solver type.");
             return nullptr;
     }
 }
 
-template class SymbolicLinearEquationSolver<storm::dd::DdType::CUDD, double>;
-template class SymbolicLinearEquationSolverFactory<storm::dd::DdType::CUDD, double>;
-template class GeneralSymbolicLinearEquationSolverFactory<storm::dd::DdType::CUDD, double>;
-template class SymbolicLinearEquationSolver<storm::dd::DdType::Sylvan, double>;
-template class SymbolicLinearEquationSolverFactory<storm::dd::DdType::Sylvan, double>;
-template class GeneralSymbolicLinearEquationSolverFactory<storm::dd::DdType::Sylvan, double>;
-template class SymbolicLinearEquationSolver<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class SymbolicLinearEquationSolverFactory<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class GeneralSymbolicLinearEquationSolverFactory<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class SymbolicLinearEquationSolver<storm::dd::DdType::Sylvan, storm::RationalFunction>;
-template class SymbolicLinearEquationSolverFactory<storm::dd::DdType::Sylvan, storm::RationalFunction>;
-template class GeneralSymbolicLinearEquationSolverFactory<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class SymbolicLinearEquationSolver<double>;
+template class SymbolicLinearEquationSolverFactory<double>;
+template class GeneralSymbolicLinearEquationSolverFactory<double>;
+template class SymbolicLinearEquationSolver<storm::RationalNumber>;
+template class SymbolicLinearEquationSolverFactory<storm::RationalNumber>;
+template class GeneralSymbolicLinearEquationSolverFactory<storm::RationalNumber>;
+template class SymbolicLinearEquationSolver<storm::RationalFunction>;
+template class SymbolicLinearEquationSolverFactory<storm::RationalFunction>;
+template class GeneralSymbolicLinearEquationSolverFactory<storm::RationalFunction>;
 }  // namespace solver
 }  // namespace storm

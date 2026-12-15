@@ -346,16 +346,16 @@ std::unique_ptr<storm::modelchecker::CheckResult> computeExpectedVisitingTimesWi
 //
 // Verifying with Hybrid engine
 //
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(storm::Environment const& env,
-                                                                         std::shared_ptr<storm::models::symbolic::Dtmc<DdType, ValueType>> const& dtmc,
+                                                                         std::shared_ptr<storm::models::symbolic::Dtmc<ValueType>> const& dtmc,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     if constexpr (storm::IsIntervalType<ValueType>) {
         STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "Hybrid engine cannot verify DTMC with this data type.");
     } else {
         std::unique_ptr<storm::modelchecker::CheckResult> result;
         dtmc->getManager().execute([&]() {
-            storm::modelchecker::HybridDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<DdType, ValueType>> modelchecker(*dtmc);
+            storm::modelchecker::HybridDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<ValueType>> modelchecker(*dtmc);
             if (modelchecker.canHandle(task)) {
                 result = modelchecker.check(env, task);
             }
@@ -364,23 +364,23 @@ std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(storm::
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Dtmc<DdType, ValueType>> const& dtmc,
+template<typename ValueType>
+std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Dtmc<ValueType>> const& dtmc,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     Environment env;
     return verifyWithHybridEngine(env, dtmc, task);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(storm::Environment const& env,
-                                                                         std::shared_ptr<storm::models::symbolic::Ctmc<DdType, ValueType>> const& ctmc,
+                                                                         std::shared_ptr<storm::models::symbolic::Ctmc<ValueType>> const& ctmc,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     if constexpr (storm::IsIntervalType<ValueType>) {
         STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "Hybrid engine cannot verify CTMC with this data type.");
     } else {
         std::unique_ptr<storm::modelchecker::CheckResult> result;
         ctmc->getManager().execute([&]() {
-            storm::modelchecker::HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<DdType, ValueType>> modelchecker(*ctmc);
+            storm::modelchecker::HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<ValueType>> modelchecker(*ctmc);
             if (modelchecker.canHandle(task)) {
                 result = modelchecker.check(env, task);
             }
@@ -389,23 +389,23 @@ std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(storm::
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Ctmc<DdType, ValueType>> const& ctmc,
+template<typename ValueType>
+std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Ctmc<ValueType>> const& ctmc,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     Environment env;
     return verifyWithHybridEngine(env, ctmc, task);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(storm::Environment const& env,
-                                                                         std::shared_ptr<storm::models::symbolic::Mdp<DdType, ValueType>> const& mdp,
+                                                                         std::shared_ptr<storm::models::symbolic::Mdp<ValueType>> const& mdp,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     if constexpr (std::is_same_v<ValueType, storm::RationalFunction> || storm::IsIntervalType<ValueType>) {
         STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "Hybrid engine cannot verify MDPs with this data type.");
     } else {
         std::unique_ptr<storm::modelchecker::CheckResult> result;
         mdp->getManager().execute([&]() {
-            storm::modelchecker::HybridMdpPrctlModelChecker<storm::models::symbolic::Mdp<DdType, ValueType>> modelchecker(*mdp);
+            storm::modelchecker::HybridMdpPrctlModelChecker<storm::models::symbolic::Mdp<ValueType>> modelchecker(*mdp);
             if (modelchecker.canHandle(task)) {
                 result = modelchecker.check(env, task);
             }
@@ -414,23 +414,23 @@ std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(storm::
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Mdp<DdType, ValueType>> const& mdp,
+template<typename ValueType>
+std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Mdp<ValueType>> const& mdp,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     Environment env;
     return verifyWithHybridEngine(env, mdp, task);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(storm::Environment const& env,
-                                                                         std::shared_ptr<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>> const& ma,
+                                                                         std::shared_ptr<storm::models::symbolic::MarkovAutomaton<ValueType>> const& ma,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     if constexpr (std::is_same_v<ValueType, storm::RationalFunction> || storm::IsIntervalType<ValueType>) {
         STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "Hybrid engine cannot verify MDPs with this data type.");
     } else {
         std::unique_ptr<storm::modelchecker::CheckResult> result;
         ma->getManager().execute([&]() {
-            storm::modelchecker::HybridMarkovAutomatonCslModelChecker<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>> modelchecker(*ma);
+            storm::modelchecker::HybridMarkovAutomatonCslModelChecker<storm::models::symbolic::MarkovAutomaton<ValueType>> modelchecker(*ma);
             if (modelchecker.canHandle(task)) {
                 result = modelchecker.check(env, task);
             }
@@ -439,34 +439,34 @@ std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(storm::
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>> const& ma,
+template<typename ValueType>
+std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::MarkovAutomaton<ValueType>> const& ma,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     Environment env;
     return verifyWithHybridEngine(env, ma, task);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(storm::Environment const& env,
-                                                                         std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model,
+                                                                         std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     std::unique_ptr<storm::modelchecker::CheckResult> result;
     if (model->getType() == storm::models::ModelType::Dtmc) {
-        result = verifyWithHybridEngine(env, model->template as<storm::models::symbolic::Dtmc<DdType, ValueType>>(), task);
+        result = verifyWithHybridEngine(env, model->template as<storm::models::symbolic::Dtmc<ValueType>>(), task);
     } else if (model->getType() == storm::models::ModelType::Ctmc) {
-        result = verifyWithHybridEngine(env, model->template as<storm::models::symbolic::Ctmc<DdType, ValueType>>(), task);
+        result = verifyWithHybridEngine(env, model->template as<storm::models::symbolic::Ctmc<ValueType>>(), task);
     } else if (model->getType() == storm::models::ModelType::Mdp) {
-        result = verifyWithHybridEngine(env, model->template as<storm::models::symbolic::Mdp<DdType, ValueType>>(), task);
+        result = verifyWithHybridEngine(env, model->template as<storm::models::symbolic::Mdp<ValueType>>(), task);
     } else if (model->getType() == storm::models::ModelType::MarkovAutomaton) {
-        result = verifyWithHybridEngine(env, model->template as<storm::models::symbolic::MarkovAutomaton<DdType, ValueType>>(), task);
+        result = verifyWithHybridEngine(env, model->template as<storm::models::symbolic::MarkovAutomaton<ValueType>>(), task);
     } else {
         STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "The model type " << model->getType() << " is not supported by the hybrid engine.");
     }
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model,
+template<typename ValueType>
+std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model,
                                                                          storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     Environment env;
     return verifyWithHybridEngine(env, model, task);
@@ -475,16 +475,16 @@ std::unique_ptr<storm::modelchecker::CheckResult> verifyWithHybridEngine(std::sh
 //
 // Verifying with DD engine
 //
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(storm::Environment const& env,
-                                                                     std::shared_ptr<storm::models::symbolic::Dtmc<DdType, ValueType>> const& dtmc,
+                                                                     std::shared_ptr<storm::models::symbolic::Dtmc<ValueType>> const& dtmc,
                                                                      storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     if constexpr (storm::IsIntervalType<ValueType>) {
         STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "Dd engine cannot verify DTMC with this data type.");
     } else {
         std::unique_ptr<storm::modelchecker::CheckResult> result;
         dtmc->getManager().execute([&]() {
-            storm::modelchecker::SymbolicDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<DdType, ValueType>> modelchecker(*dtmc);
+            storm::modelchecker::SymbolicDtmcPrctlModelChecker<storm::models::symbolic::Dtmc<ValueType>> modelchecker(*dtmc);
             if (modelchecker.canHandle(task)) {
                 result = modelchecker.check(env, task);
             }
@@ -493,23 +493,23 @@ std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(storm::Envi
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Dtmc<DdType, ValueType>> const& dtmc,
+template<typename ValueType>
+std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Dtmc<ValueType>> const& dtmc,
                                                                      storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     Environment env;
     return verifyWithDdEngine(env, dtmc, task);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(storm::Environment const& env,
-                                                                     std::shared_ptr<storm::models::symbolic::Mdp<DdType, ValueType>> const& mdp,
+                                                                     std::shared_ptr<storm::models::symbolic::Mdp<ValueType>> const& mdp,
                                                                      storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     if constexpr (std::is_same_v<ValueType, storm::RationalFunction> || storm::IsIntervalType<ValueType>) {
         STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "Dd engine cannot verify MDPs with this data type.");
     } else {
         std::unique_ptr<storm::modelchecker::CheckResult> result;
         mdp->getManager().execute([&]() {
-            storm::modelchecker::SymbolicMdpPrctlModelChecker<storm::models::symbolic::Mdp<DdType, ValueType>> modelchecker(*mdp);
+            storm::modelchecker::SymbolicMdpPrctlModelChecker<storm::models::symbolic::Mdp<ValueType>> modelchecker(*mdp);
             if (modelchecker.canHandle(task)) {
                 result = modelchecker.check(env, task);
             }
@@ -518,30 +518,30 @@ std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(storm::Envi
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Mdp<DdType, ValueType>> const& mdp,
+template<typename ValueType>
+std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Mdp<ValueType>> const& mdp,
                                                                      storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     Environment env;
     return verifyWithDdEngine(env, mdp, task);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(storm::Environment const& env,
-                                                                     std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model,
+                                                                     std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model,
                                                                      storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     std::unique_ptr<storm::modelchecker::CheckResult> result;
     if (model->getType() == storm::models::ModelType::Dtmc) {
-        result = verifyWithDdEngine(env, model->template as<storm::models::symbolic::Dtmc<DdType, ValueType>>(), task);
+        result = verifyWithDdEngine(env, model->template as<storm::models::symbolic::Dtmc<ValueType>>(), task);
     } else if (model->getType() == storm::models::ModelType::Mdp) {
-        result = verifyWithDdEngine(env, model->template as<storm::models::symbolic::Mdp<DdType, ValueType>>(), task);
+        result = verifyWithDdEngine(env, model->template as<storm::models::symbolic::Mdp<ValueType>>(), task);
     } else {
         STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "The model type " << model->getType() << " is not supported by the dd engine.");
     }
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model,
+template<typename ValueType>
+std::unique_ptr<storm::modelchecker::CheckResult> verifyWithDdEngine(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model,
                                                                      storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> const& task) {
     Environment env;
     return verifyWithDdEngine(env, model, task);

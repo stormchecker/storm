@@ -11,8 +11,8 @@ namespace io {
  * @param filename       File path
  * @param symbolicModel  Model to export
  */
-template<storm::dd::DdType Type, typename ValueType>
-void explicitExportSymbolicModel(std::string const& filename, std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> symbolicModel);
+template<typename ValueType>
+void explicitExportSymbolicModel(std::string const& filename, std::shared_ptr<storm::models::symbolic::Model<ValueType>> symbolicModel);
 
 }  // namespace io
 }  // namespace storm

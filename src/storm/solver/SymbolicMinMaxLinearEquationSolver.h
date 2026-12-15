@@ -14,7 +14,6 @@
 #include "storm/utility/NumberTraits.h"
 
 #include "SolverSelectionOptions.h"
-#include "storm/dd/DdType.h"
 #include "storm/expressions/Variable.h"
 
 namespace storm {
@@ -22,10 +21,9 @@ namespace storm {
 class Environment;
 
 namespace dd {
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class Add;
 
-template<storm::dd::DdType T>
 class Bdd;
 }  // namespace dd
 
@@ -34,8 +32,8 @@ namespace solver {
  * An interface that represents an abstract symbolic linear equation solver. In addition to solving a system of
  * linear equations, the functionality to repeatedly multiply a matrix with a given vector is provided.
  */
-template<storm::dd::DdType DdType, typename ValueType>
-class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType, ValueType> {
+template<typename ValueType>
+class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<ValueType> {
    public:
     SymbolicMinMaxLinearEquationSolver();
     virtual ~SymbolicMinMaxLinearEquationSolver() = default;
@@ -54,12 +52,12 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
      * variables.
      * @param settings The settings to use.
      */
-    SymbolicMinMaxLinearEquationSolver(storm::dd::Add<DdType, ValueType> const& A, storm::dd::Bdd<DdType> const& allRows,
-                                       storm::dd::Bdd<DdType> const& illegalMask, std::set<storm::expressions::Variable> const& rowMetaVariables,
+    SymbolicMinMaxLinearEquationSolver(storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows, storm::dd::Bdd const& illegalMask,
+                                       std::set<storm::expressions::Variable> const& rowMetaVariables,
                                        std::set<storm::expressions::Variable> const& columnMetaVariables,
                                        std::set<storm::expressions::Variable> const& choiceVariables,
                                        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-                                       std::unique_ptr<SymbolicLinearEquationSolverFactory<DdType, ValueType>>&& linearEquationSolverFactory);
+                                       std::unique_ptr<SymbolicLinearEquationSolverFactory<ValueType>>&& linearEquationSolverFactory);
 
     /*!
      * Solves the equation system A*x = b. The matrix A is required to be square and have a unique solution.
@@ -73,8 +71,8 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
      * of A.
      * @return The solution of the equation system.
      */
-    virtual storm::dd::Add<DdType, ValueType> solveEquations(Environment const& env, storm::solver::OptimizationDirection const& dir,
-                                                             storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
+    virtual storm::dd::Add<ValueType> solveEquations(Environment const& env, storm::solver::OptimizationDirection const& dir,
+                                                     storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
 
     /*!
      * Performs repeated matrix-vector multiplication, using x[0] = x and x[i + 1] = A*x[i] + b. After
@@ -88,18 +86,18 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
      * to the number of row groups of A.
      * @return The solution of the equation system.
      */
-    virtual storm::dd::Add<DdType, ValueType> multiply(storm::solver::OptimizationDirection const& dir, storm::dd::Add<DdType, ValueType> const& x,
-                                                       storm::dd::Add<DdType, ValueType> const* b = nullptr, uint_fast64_t n = 1) const;
+    virtual storm::dd::Add<ValueType> multiply(storm::solver::OptimizationDirection const& dir, storm::dd::Add<ValueType> const& x,
+                                               storm::dd::Add<ValueType> const* b = nullptr, uint_fast64_t n = 1) const;
 
     /*!
      * Sets an initial scheduler that is required by some solvers (see requirements).
      */
-    void setInitialScheduler(storm::dd::Bdd<DdType> const& scheduler);
+    void setInitialScheduler(storm::dd::Bdd const& scheduler);
 
     /*!
      * Retrieves the initial scheduler (if there is any).
      */
-    storm::dd::Bdd<DdType> const& getInitialScheduler() const;
+    storm::dd::Bdd const& getInitialScheduler() const;
 
     /*!
      * Retrieves whether an initial scheduler was set.
@@ -136,81 +134,74 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
     /*!
      * Determines whether the given vector x satisfies x = min/max Ax + b.
      */
-    bool isSolution(OptimizationDirection dir, storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
+    bool isSolution(OptimizationDirection dir, storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
 
    private:
     MinMaxMethod getMethod(Environment const& env, bool isExactMode) const;
 
-    storm::dd::Add<DdType, ValueType> solveEquationsWithScheduler(Environment const& env, storm::dd::Bdd<DdType> const& scheduler,
-                                                                  storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
-    storm::dd::Add<DdType, ValueType> solveEquationsWithScheduler(Environment const& env, SymbolicLinearEquationSolver<DdType, ValueType>& solver,
-                                                                  storm::dd::Bdd<DdType> const& scheduler, storm::dd::Add<DdType, ValueType> const& x,
-                                                                  storm::dd::Add<DdType, ValueType> const& b,
-                                                                  storm::dd::Add<DdType, ValueType> const& diagonal) const;
+    storm::dd::Add<ValueType> solveEquationsWithScheduler(Environment const& env, storm::dd::Bdd const& scheduler, storm::dd::Add<ValueType> const& x,
+                                                          storm::dd::Add<ValueType> const& b) const;
+    storm::dd::Add<ValueType> solveEquationsWithScheduler(Environment const& env, SymbolicLinearEquationSolver<ValueType>& solver,
+                                                          storm::dd::Bdd const& scheduler, storm::dd::Add<ValueType> const& x,
+                                                          storm::dd::Add<ValueType> const& b, storm::dd::Add<ValueType> const& diagonal) const;
 
-    storm::dd::Add<DdType, ValueType> solveEquationsValueIteration(Environment const& env, storm::solver::OptimizationDirection const& dir,
-                                                                   storm::dd::Add<DdType, ValueType> const& x,
-                                                                   storm::dd::Add<DdType, ValueType> const& b) const;
-    storm::dd::Add<DdType, ValueType> solveEquationsPolicyIteration(Environment const& env, storm::solver::OptimizationDirection const& dir,
-                                                                    storm::dd::Add<DdType, ValueType> const& x,
-                                                                    storm::dd::Add<DdType, ValueType> const& b) const;
-    storm::dd::Add<DdType, ValueType> solveEquationsRationalSearch(Environment const& env, storm::solver::OptimizationDirection const& dir,
-                                                                   storm::dd::Add<DdType, ValueType> const& x,
-                                                                   storm::dd::Add<DdType, ValueType> const& b) const;
+    storm::dd::Add<ValueType> solveEquationsValueIteration(Environment const& env, storm::solver::OptimizationDirection const& dir,
+                                                           storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
+    storm::dd::Add<ValueType> solveEquationsPolicyIteration(Environment const& env, storm::solver::OptimizationDirection const& dir,
+                                                            storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
+    storm::dd::Add<ValueType> solveEquationsRationalSearch(Environment const& env, storm::solver::OptimizationDirection const& dir,
+                                                           storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
 
     template<typename RationalType, typename ImpreciseType>
-    static storm::dd::Add<DdType, RationalType> sharpen(OptimizationDirection dir, uint64_t precision,
-                                                        SymbolicMinMaxLinearEquationSolver<DdType, RationalType> const& rationalSolver,
-                                                        storm::dd::Add<DdType, ImpreciseType> const& x, storm::dd::Add<DdType, RationalType> const& rationalB,
-                                                        bool& isSolution);
+    static storm::dd::Add<RationalType> sharpen(OptimizationDirection dir, uint64_t precision,
+                                                SymbolicMinMaxLinearEquationSolver<RationalType> const& rationalSolver, storm::dd::Add<ImpreciseType> const& x,
+                                                storm::dd::Add<RationalType> const& rationalB, bool& isSolution);
 
     template<typename RationalType, typename ImpreciseType>
-    storm::dd::Add<DdType, RationalType> solveEquationsRationalSearchHelper(Environment const& env, OptimizationDirection dir,
-                                                                            SymbolicMinMaxLinearEquationSolver<DdType, RationalType> const& rationalSolver,
-                                                                            SymbolicMinMaxLinearEquationSolver<DdType, ImpreciseType> const& impreciseSolver,
-                                                                            storm::dd::Add<DdType, RationalType> const& rationalB,
-                                                                            storm::dd::Add<DdType, ImpreciseType> const& x,
-                                                                            storm::dd::Add<DdType, ImpreciseType> const& b) const;
+    storm::dd::Add<RationalType> solveEquationsRationalSearchHelper(Environment const& env, OptimizationDirection dir,
+                                                                    SymbolicMinMaxLinearEquationSolver<RationalType> const& rationalSolver,
+                                                                    SymbolicMinMaxLinearEquationSolver<ImpreciseType> const& impreciseSolver,
+                                                                    storm::dd::Add<RationalType> const& rationalB, storm::dd::Add<ImpreciseType> const& x,
+                                                                    storm::dd::Add<ImpreciseType> const& b) const;
     template<typename ImpreciseType>
-    typename std::enable_if<std::is_same<ValueType, ImpreciseType>::value && storm::NumberTraits<ValueType>::IsExact, storm::dd::Add<DdType, ValueType>>::type
-    solveEquationsRationalSearchHelper(Environment const& env, storm::solver::OptimizationDirection const& dir, storm::dd::Add<DdType, ValueType> const& x,
-                                       storm::dd::Add<DdType, ValueType> const& b) const;
+    typename std::enable_if<std::is_same<ValueType, ImpreciseType>::value && storm::NumberTraits<ValueType>::IsExact, storm::dd::Add<ValueType>>::type
+    solveEquationsRationalSearchHelper(Environment const& env, storm::solver::OptimizationDirection const& dir, storm::dd::Add<ValueType> const& x,
+                                       storm::dd::Add<ValueType> const& b) const;
     template<typename ImpreciseType>
-    typename std::enable_if<std::is_same<ValueType, ImpreciseType>::value && !storm::NumberTraits<ValueType>::IsExact, storm::dd::Add<DdType, ValueType>>::type
-    solveEquationsRationalSearchHelper(Environment const& env, storm::solver::OptimizationDirection const& dir, storm::dd::Add<DdType, ValueType> const& x,
-                                       storm::dd::Add<DdType, ValueType> const& b) const;
+    typename std::enable_if<std::is_same<ValueType, ImpreciseType>::value && !storm::NumberTraits<ValueType>::IsExact, storm::dd::Add<ValueType>>::type
+    solveEquationsRationalSearchHelper(Environment const& env, storm::solver::OptimizationDirection const& dir, storm::dd::Add<ValueType> const& x,
+                                       storm::dd::Add<ValueType> const& b) const;
     template<typename ImpreciseType>
-    typename std::enable_if<!std::is_same<ValueType, ImpreciseType>::value, storm::dd::Add<DdType, ValueType>>::type solveEquationsRationalSearchHelper(
-        Environment const& env, storm::solver::OptimizationDirection const& dir, storm::dd::Add<DdType, ValueType> const& x,
-        storm::dd::Add<DdType, ValueType> const& b) const;
+    typename std::enable_if<!std::is_same<ValueType, ImpreciseType>::value, storm::dd::Add<ValueType>>::type solveEquationsRationalSearchHelper(
+        Environment const& env, storm::solver::OptimizationDirection const& dir, storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const;
 
-    template<storm::dd::DdType DdTypePrime, typename ValueTypePrime>
+    template<typename ValueTypePrime>
     friend class SymbolicMinMaxLinearEquationSolver;
 
     struct ValueIterationResult {
-        ValueIterationResult(SolverStatus status, uint64_t iterations, storm::dd::Add<DdType, ValueType> const& values)
+        ValueIterationResult(SolverStatus status, uint64_t iterations, storm::dd::Add<ValueType> const& values)
             : status(status), iterations(iterations), values(values) {
             // Intentionally left empty.
         }
 
         SolverStatus status;
         uint64_t iterations;
-        storm::dd::Add<DdType, ValueType> values;
+        storm::dd::Add<ValueType> values;
     };
 
-    ValueIterationResult performValueIteration(storm::solver::OptimizationDirection const& dir, storm::dd::Add<DdType, ValueType> const& x,
-                                               storm::dd::Add<DdType, ValueType> const& b, ValueType const& precision, bool relativeTerminationCriterion,
+    ValueIterationResult performValueIteration(storm::solver::OptimizationDirection const& dir, storm::dd::Add<ValueType> const& x,
+                                               storm::dd::Add<ValueType> const& b, ValueType const& precision, bool relativeTerminationCriterion,
                                                uint64_t maximalIterations) const;
 
    protected:
     // The matrix defining the coefficients of the linear equation system.
-    storm::dd::Add<DdType, ValueType> A;
+    storm::dd::Add<ValueType> A;
 
     // A BDD characterizing the illegal choices.
-    storm::dd::Bdd<DdType> illegalMask;
+    storm::dd::Bdd illegalMask;
 
     // An ADD characterizing the illegal choices.
-    storm::dd::Add<DdType, ValueType> illegalMaskAdd;
+    storm::dd::Add<ValueType> illegalMaskAdd;
 
     // The row variables.
     std::set<storm::expressions::Variable> rowMetaVariables;
@@ -225,7 +216,7 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> rowColumnMetaVariablePairs;
 
     // A factory for creating linear equation solvers when needed.
-    std::unique_ptr<SymbolicLinearEquationSolverFactory<DdType, ValueType>> linearEquationSolverFactory;
+    std::unique_ptr<SymbolicLinearEquationSolverFactory<ValueType>> linearEquationSolverFactory;
 
     // Whether the solver can assume that the min-max equation system has a unique solution
     bool uniqueSolution;
@@ -234,22 +225,22 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
     bool requirementsChecked;
 
     // A scheduler that specifies with which schedulers to start.
-    boost::optional<storm::dd::Bdd<DdType>> initialScheduler;
+    boost::optional<storm::dd::Bdd> initialScheduler;
 
    private:
     /*!
      * Forwards the known bounds of this solver to the given linear equation solver.
      */
-    void forwardBounds(storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>& solver) const;
+    void forwardBounds(storm::solver::SymbolicLinearEquationSolver<ValueType>& solver) const;
 };
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class SymbolicMinMaxLinearEquationSolverFactory {
    public:
     virtual ~SymbolicMinMaxLinearEquationSolverFactory() = default;
 
-    virtual std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<DdType, ValueType>> create(
-        storm::dd::Add<DdType, ValueType> const& A, storm::dd::Bdd<DdType> const& allRows, storm::dd::Bdd<DdType> const& illegalMask,
+    virtual std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<ValueType>> create(
+        storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows, storm::dd::Bdd const& illegalMask,
         std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
         std::set<storm::expressions::Variable> const& choiceVariables,
         std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs) const = 0;
@@ -262,20 +253,20 @@ class SymbolicMinMaxLinearEquationSolverFactory {
                                                            boost::optional<storm::solver::OptimizationDirection> const& direction = boost::none) const;
 
    private:
-    virtual std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<DdType, ValueType>> create() const = 0;
+    virtual std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<ValueType>> create() const = 0;
 };
 
-template<storm::dd::DdType DdType, typename ValueType>
-class GeneralSymbolicMinMaxLinearEquationSolverFactory : public SymbolicMinMaxLinearEquationSolverFactory<DdType, ValueType> {
+template<typename ValueType>
+class GeneralSymbolicMinMaxLinearEquationSolverFactory : public SymbolicMinMaxLinearEquationSolverFactory<ValueType> {
    public:
-    virtual std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<DdType, ValueType>> create(
-        storm::dd::Add<DdType, ValueType> const& A, storm::dd::Bdd<DdType> const& allRows, storm::dd::Bdd<DdType> const& illegalMask,
+    virtual std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<ValueType>> create(
+        storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows, storm::dd::Bdd const& illegalMask,
         std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
         std::set<storm::expressions::Variable> const& choiceVariables,
         std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs) const override;
 
    private:
-    virtual std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<DdType, ValueType>> create() const override;
+    virtual std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<ValueType>> create() const override;
 };
 
 }  // namespace solver

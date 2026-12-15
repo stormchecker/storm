@@ -14,8 +14,6 @@
 #include "storm/expressions/Expression.h"
 #include "storm/expressions/FullPredicateSplitter.h"
 
-#include "storm/dd/DdType.h"
-
 #include "storm-gamebased-ar/abstraction/AbstractionOptions.h"
 
 #include "storm/utility/solver.h"
@@ -34,10 +32,10 @@ class ExplicitGameStrategyPair;
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class MenuGameAbstractor;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class MenuGame;
 
 class RefinementPredicates {
@@ -56,23 +54,23 @@ class RefinementPredicates {
     std::vector<storm::expressions::Expression> predicates;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 struct SymbolicMostProbablePathsResult {
     SymbolicMostProbablePathsResult() = default;
-    SymbolicMostProbablePathsResult(storm::dd::Add<Type, ValueType> const& maxProbabilities, storm::dd::Bdd<Type> const& spanningTree);
+    SymbolicMostProbablePathsResult(storm::dd::Add<ValueType> const& maxProbabilities, storm::dd::Bdd const& spanningTree);
 
-    storm::dd::Add<Type, ValueType> maxProbabilities;
-    storm::dd::Bdd<Type> spanningTree;
+    storm::dd::Add<ValueType> maxProbabilities;
+    storm::dd::Bdd spanningTree;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 struct SymbolicPivotStateResult {
-    SymbolicPivotStateResult(storm::dd::Bdd<Type> const& pivotState, storm::OptimizationDirection fromDirection,
-                             boost::optional<SymbolicMostProbablePathsResult<Type, ValueType>> const& symbolicMostProbablePathsResult = boost::none);
+    SymbolicPivotStateResult(storm::dd::Bdd const& pivotState, storm::OptimizationDirection fromDirection,
+                             boost::optional<SymbolicMostProbablePathsResult<ValueType>> const& symbolicMostProbablePathsResult = boost::none);
 
-    storm::dd::Bdd<Type> pivotState;
+    storm::dd::Bdd pivotState;
     storm::OptimizationDirection fromDirection;
-    boost::optional<SymbolicMostProbablePathsResult<Type, ValueType>> symbolicMostProbablePathsResult;
+    boost::optional<SymbolicMostProbablePathsResult<ValueType>> symbolicMostProbablePathsResult;
 };
 
 template<typename ValueType>
@@ -100,13 +98,13 @@ class ExplicitQualitativeGameResultMinMax;
 template<typename ValueType>
 class ExplicitQuantitativeResultMinMax;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class MenuGameRefiner {
    public:
     /*!
      * Creates a refiner for the provided abstractor.
      */
-    MenuGameRefiner(MenuGameAbstractor<Type, ValueType>& abstractor, std::unique_ptr<storm::solver::SmtSolver>&& smtSolver,
+    MenuGameRefiner(MenuGameAbstractor<ValueType>& abstractor, std::unique_ptr<storm::solver::SmtSolver>&& smtSolver,
                     AbstractionOptions const& options = AbstractionOptions());
 
     /*!
@@ -123,15 +121,15 @@ class MenuGameRefiner {
      *
      * @param True if predicates for refinement could be derived, false otherwise.
      */
-    bool refine(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Bdd<Type> const& transitionMatrixBdd,
-                SymbolicQualitativeGameResultMinMax<Type> const& qualitativeResult) const;
+    bool refine(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Bdd const& transitionMatrixBdd,
+                SymbolicQualitativeGameResultMinMax const& qualitativeResult) const;
 
     /*!
      * Refines the abstractor based on the qualitative result by trying to derive suitable predicates.
      *
      * @param True if predicates for refinement could be derived, false otherwise.
      */
-    bool refine(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Odd const& odd,
+    bool refine(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Odd const& odd,
                 storm::storage::SparseMatrix<ValueType> const& transitionMatrix, std::vector<uint64_t> const& player1Grouping,
                 std::vector<uint64_t> const& player1Labeling, std::vector<uint64_t> const& player2Labeling, storm::storage::BitVector const& initialStates,
                 storm::storage::BitVector const& constraintStates, storm::storage::BitVector const& targetStates,
@@ -143,7 +141,7 @@ class MenuGameRefiner {
      *
      * @param True if predicates for refinement could be derived, false otherwise.
      */
-    bool refine(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Odd const& odd,
+    bool refine(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Odd const& odd,
                 storm::storage::SparseMatrix<ValueType> const& transitionMatrix, std::vector<uint64_t> const& player1Grouping,
                 std::vector<uint64_t> const& player1Labeling, std::vector<uint64_t> const& player2Labeling, storm::storage::BitVector const& initialStates,
                 storm::storage::BitVector const& constraintStates, storm::storage::BitVector const& targetStates,
@@ -155,8 +153,8 @@ class MenuGameRefiner {
      *
      * @param True if predicates for refinement could be derived, false otherwise.
      */
-    bool refine(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Bdd<Type> const& transitionMatrixBdd,
-                SymbolicQuantitativeGameResultMinMax<Type, ValueType> const& quantitativeResult) const;
+    bool refine(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Bdd const& transitionMatrixBdd,
+                SymbolicQuantitativeGameResultMinMax<ValueType> const& quantitativeResult) const;
 
     /*!
      * Retrieves whether all guards were added.
@@ -164,14 +162,14 @@ class MenuGameRefiner {
     bool addedAllGuards() const;
 
    private:
-    RefinementPredicates derivePredicatesFromDifferingChoices(storm::dd::Bdd<Type> const& player1Choice, storm::dd::Bdd<Type> const& lowerChoice,
-                                                              storm::dd::Bdd<Type> const& upperChoice) const;
-    RefinementPredicates derivePredicatesFromChoice(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Bdd<Type> const& pivotState,
-                                                    storm::dd::Bdd<Type> const& player1Choice, storm::dd::Bdd<Type> const& choice,
-                                                    storm::dd::Bdd<Type> const& choiceSuccessors) const;
-    RefinementPredicates derivePredicatesFromPivotState(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Bdd<Type> const& pivotState,
-                                                        storm::dd::Bdd<Type> const& minPlayer1Strategy, storm::dd::Bdd<Type> const& minPlayer2Strategy,
-                                                        storm::dd::Bdd<Type> const& maxPlayer1Strategy, storm::dd::Bdd<Type> const& maxPlayer2Strategy) const;
+    RefinementPredicates derivePredicatesFromDifferingChoices(storm::dd::Bdd const& player1Choice, storm::dd::Bdd const& lowerChoice,
+                                                              storm::dd::Bdd const& upperChoice) const;
+    RefinementPredicates derivePredicatesFromChoice(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Bdd const& pivotState,
+                                                    storm::dd::Bdd const& player1Choice, storm::dd::Bdd const& choice,
+                                                    storm::dd::Bdd const& choiceSuccessors) const;
+    RefinementPredicates derivePredicatesFromPivotState(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Bdd const& pivotState,
+                                                        storm::dd::Bdd const& minPlayer1Strategy, storm::dd::Bdd const& minPlayer2Strategy,
+                                                        storm::dd::Bdd const& maxPlayer1Strategy, storm::dd::Bdd const& maxPlayer2Strategy) const;
 
     /*!
      * Preprocesses the predicates.
@@ -188,22 +186,21 @@ class MenuGameRefiner {
         storm::expressions::ExpressionManager& interpolationManager, std::vector<std::vector<storm::expressions::Expression>> const& trace,
         std::map<storm::expressions::Variable, storm::expressions::Expression> const& variableSubstitution) const;
 
-    boost::optional<RefinementPredicates> derivePredicatesFromInterpolation(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game,
-                                                                            SymbolicPivotStateResult<Type, ValueType> const& symbolicPivotStateResult,
-                                                                            storm::dd::Bdd<Type> const& minPlayer1Strategy,
-                                                                            storm::dd::Bdd<Type> const& minPlayer2Strategy,
-                                                                            storm::dd::Bdd<Type> const& maxPlayer1Strategy,
-                                                                            storm::dd::Bdd<Type> const& maxPlayer2Strategy) const;
+    boost::optional<RefinementPredicates> derivePredicatesFromInterpolation(storm::gbar::abstraction::MenuGame<ValueType> const& game,
+                                                                            SymbolicPivotStateResult<ValueType> const& symbolicPivotStateResult,
+                                                                            storm::dd::Bdd const& minPlayer1Strategy, storm::dd::Bdd const& minPlayer2Strategy,
+                                                                            storm::dd::Bdd const& maxPlayer1Strategy,
+                                                                            storm::dd::Bdd const& maxPlayer2Strategy) const;
     std::pair<std::vector<std::vector<storm::expressions::Expression>>, std::map<storm::expressions::Variable, storm::expressions::Expression>> buildTrace(
-        storm::expressions::ExpressionManager& expressionManager, storm::gbar::abstraction::MenuGame<Type, ValueType> const& game,
-        storm::dd::Bdd<Type> const& spanningTree, storm::dd::Bdd<Type> const& pivotState) const;
+        storm::expressions::ExpressionManager& expressionManager, storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Bdd const& spanningTree,
+        storm::dd::Bdd const& pivotState) const;
 
     std::pair<std::vector<uint64_t>, std::vector<uint64_t>> buildReversedLabeledPath(ExplicitPivotStateResult<ValueType> const& pivotStateResult) const;
     std::pair<std::vector<std::vector<storm::expressions::Expression>>, std::map<storm::expressions::Variable, storm::expressions::Expression>>
     buildTraceFromReversedLabeledPath(storm::expressions::ExpressionManager& expressionManager, std::vector<uint64_t> const& reversedPath,
                                       std::vector<uint64_t> const& reversedLabels, storm::dd::Odd const& odd,
                                       std::vector<uint64_t> const* stateToOffset = nullptr) const;
-    boost::optional<RefinementPredicates> derivePredicatesFromInterpolation(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game,
+    boost::optional<RefinementPredicates> derivePredicatesFromInterpolation(storm::gbar::abstraction::MenuGame<ValueType> const& game,
                                                                             ExplicitPivotStateResult<ValueType> const& pivotStateResult,
                                                                             storm::dd::Odd const& odd) const;
 
@@ -216,7 +213,7 @@ class MenuGameRefiner {
     void performRefinement(std::vector<RefinementCommand> const& refinementCommands, bool allowInjection = true) const;
 
     /// The underlying abstractor to refine.
-    std::reference_wrapper<MenuGameAbstractor<Type, ValueType>> abstractor;
+    std::reference_wrapper<MenuGameAbstractor<ValueType>> abstractor;
 
     /// A flag indicating whether interpolation shall be used to rule out spurious pivot blocks.
     bool useInterpolation;

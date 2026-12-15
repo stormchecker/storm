@@ -9,16 +9,16 @@ namespace symbolic {
 /*!
  * This class represents a discrete-time Markov decision process.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-class Mdp : public NondeterministicModel<Type, ValueType> {
+template<typename ValueType = double>
+class Mdp : public NondeterministicModel<ValueType> {
    public:
-    typedef typename NondeterministicModel<Type, ValueType>::RewardModelType RewardModelType;
+    typedef typename NondeterministicModel<ValueType>::RewardModelType RewardModelType;
 
-    Mdp(Mdp<Type, ValueType> const& other) = default;
-    Mdp& operator=(Mdp<Type, ValueType> const& other) = default;
+    Mdp(Mdp<ValueType> const& other) = default;
+    Mdp& operator=(Mdp<ValueType> const& other) = default;
 
-    Mdp(Mdp<Type, ValueType>&& other) = default;
-    Mdp& operator=(Mdp<Type, ValueType>&& other) = default;
+    Mdp(Mdp<ValueType>&& other) = default;
+    Mdp& operator=(Mdp<ValueType>&& other) = default;
 
     /*!
      * Constructs a model from the given data.
@@ -38,10 +38,9 @@ class Mdp : public NondeterministicModel<Type, ValueType> {
      * @param labelToExpressionMap A mapping from label names to their defining expressions.
      * @param rewardModels The reward models associated with the model.
      */
-    Mdp(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-        storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
-        std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
-        std::set<storm::expressions::Variable> const& columnVariables,
+    Mdp(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+        storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+        std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter, std::set<storm::expressions::Variable> const& columnVariables,
         std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
         std::set<storm::expressions::Variable> const& nondeterminismVariables,
         std::map<std::string, storm::expressions::Expression> labelToExpressionMap = std::map<std::string, storm::expressions::Expression>(),
@@ -63,16 +62,16 @@ class Mdp : public NondeterministicModel<Type, ValueType> {
      * @param labelToBddMap A mapping from label names to their defining BDDs.
      * @param rewardModels The reward models associated with the model.
      */
-    Mdp(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-        storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+    Mdp(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+        storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
         std::set<storm::expressions::Variable> const& columnVariables,
         std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
         std::set<storm::expressions::Variable> const& nondeterminismVariables,
-        std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap = std::map<std::string, storm::dd::Bdd<Type>>(),
+        std::map<std::string, storm::dd::Bdd> labelToBddMap = std::map<std::string, storm::dd::Bdd>(),
         std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>());
 
     template<typename NewValueType>
-    std::shared_ptr<Mdp<Type, NewValueType>> toValueType() const;
+    std::shared_ptr<Mdp<NewValueType>> toValueType() const;
 };
 
 }  // namespace symbolic

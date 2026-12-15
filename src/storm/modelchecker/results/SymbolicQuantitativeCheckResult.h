@@ -1,30 +1,28 @@
 #pragma once
 
 #include "storm/dd/Add.h"
-#include "storm/dd/DdType.h"
 #include "storm/modelchecker/results/QuantitativeCheckResult.h"
 
 namespace storm {
 namespace modelchecker {
 // fwd
-template<storm::dd::DdType Type>
+
 class SymbolicQualitativeCheckResult;
 
-template<storm::dd::DdType Type, typename ValueType = double>
+template<typename ValueType = double>
 class SymbolicQuantitativeCheckResult : public QuantitativeCheckResult<ValueType> {
    public:
     using ExtendedValueType = typename QuantitativeCheckResult<ValueType>::ExtendedValueType;
 
     SymbolicQuantitativeCheckResult() = default;
-    SymbolicQuantitativeCheckResult(storm::dd::Bdd<Type> const& reachableStates, storm::dd::Add<Type, ValueType> const& values);
-    SymbolicQuantitativeCheckResult(storm::dd::Bdd<Type> const& reachableStates, storm::dd::Bdd<Type> const& states,
-                                    storm::dd::Add<Type, ValueType> const& values);
+    SymbolicQuantitativeCheckResult(storm::dd::Bdd const& reachableStates, storm::dd::Add<ValueType> const& values);
+    SymbolicQuantitativeCheckResult(storm::dd::Bdd const& reachableStates, storm::dd::Bdd const& states, storm::dd::Add<ValueType> const& values);
 
     SymbolicQuantitativeCheckResult(SymbolicQuantitativeCheckResult const& other) = default;
     SymbolicQuantitativeCheckResult& operator=(SymbolicQuantitativeCheckResult const& other) = default;
     SymbolicQuantitativeCheckResult(SymbolicQuantitativeCheckResult&& other) = default;
     SymbolicQuantitativeCheckResult& operator=(SymbolicQuantitativeCheckResult&& other) = default;
-    SymbolicQuantitativeCheckResult(SymbolicQualitativeCheckResult<Type> const& other);
+    SymbolicQuantitativeCheckResult(SymbolicQualitativeCheckResult const& other);
 
     virtual std::unique_ptr<CheckResult> clone() const override;
 
@@ -35,9 +33,9 @@ class SymbolicQuantitativeCheckResult : public QuantitativeCheckResult<ValueType
 
     virtual bool isSymbolicQuantitativeCheckResult() const override;
 
-    storm::dd::Add<Type, ValueType> const& getValueVector() const;
-    storm::dd::Bdd<Type> const& getStates() const;
-    storm::dd::Bdd<Type> const& getReachableStates() const;
+    storm::dd::Add<ValueType> const& getValueVector() const;
+    storm::dd::Bdd const& getStates() const;
+    storm::dd::Bdd const& getReachableStates() const;
 
     virtual std::ostream& writeToStream(std::ostream& out) const override;
 
@@ -57,13 +55,13 @@ class SymbolicQuantitativeCheckResult : public QuantitativeCheckResult<ValueType
     }
 
     // The set of all reachable states.
-    storm::dd::Bdd<Type> reachableStates;
+    storm::dd::Bdd reachableStates;
 
     // The set of states for which this check result contains values.
-    storm::dd::Bdd<Type> states;
+    storm::dd::Bdd states;
 
     // The values of the quantitative check result.
-    storm::dd::Add<Type, ValueType> values;
+    storm::dd::Add<ValueType> values;
 };
 }  // namespace modelchecker
 }  // namespace storm

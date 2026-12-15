@@ -1,56 +1,139 @@
 #pragma once
 
 #include <map>
+#include <ostream>
+#include <set>
+#include <vector>
 
-#include "storm/dd/Dd.h"
-#include "storm/dd/DdType.h"
-#include "storm/dd/InternalAdd.h"
-#include "storm/dd/InternalDdManager.h"
-#include "storm/dd/Odd.h"
-#include "storm/dd/backend/BackendTraits.h"
-#include "storm/dd/cudd/CuddAddIterator.h"
-#include "storm/dd/cudd/InternalCuddAdd.h"
-#include "storm/dd/sylvan/InternalSylvanAdd.h"
-#include "storm/dd/sylvan/SylvanAddIterator.h"
+#include "storm/dd/AddIterator.h"
+#include "storm/dd/Bdd.h"
+#include "storm/dd/Handle.h"
+#include "storm/dd/impl/AddImpl.h"
 #include "storm/storage/SparseMatrix.h"
 
 namespace storm {
 namespace dd {
-template<DdType LibraryType>
-class Bdd;
-
-template<DdType LibraryType, typename ValueType>
-class AddIterator;
-
-namespace bisimulation {
-template<DdType LibraryType, typename ValueType>
-class InternalSignatureRefiner;
-}
+class Odd;
 
 /*!
- * Whether the Kwek-Mehlhorn sharpening is available: the backend has to support rational numbers and the ADD has to be over doubles or rational numbers.
+ * An ADD over the given value type of a backend that is chosen at runtime. Handles of different backends must not be mixed.
+ * Every method forwards to the implementation (AddImpl) of the backend the handle holds.
  */
-template<DdType LibraryType, typename ValueType>
-inline constexpr bool SupportsSharpening = BackendTraits<LibraryType>::template supportsValueType<storm::RationalNumber> &&
-                                           (std::is_same_v<ValueType, double> || std::is_same_v<ValueType, storm::RationalNumber>);
-
-template<DdType LibraryType, typename ValueType = double>
-class Add : public Dd<LibraryType> {
+template<typename ValueType>
+class Add {
    public:
-    friend class DdManager<LibraryType>;
-    friend class Bdd<LibraryType>;
-
-    template<DdType LibraryTypePrime, typename ValueTypePrime>
-    friend class Add;
-
-    friend class bisimulation::InternalSignatureRefiner<LibraryType, ValueType>;
-
     // Instantiate all copy/move constructors/assignments with the default implementation.
     Add() = default;
-    Add(Add<LibraryType, ValueType> const& other) = default;
-    Add& operator=(Add<LibraryType, ValueType> const& other) = default;
-    Add(Add<LibraryType, ValueType>&& other) = default;
-    Add& operator=(Add<LibraryType, ValueType>&& other) = default;
+    Add(Add<ValueType> const& other) = default;
+    Add& operator=(Add<ValueType> const& other) = default;
+    Add(Add<ValueType>&& other) = default;
+    Add& operator=(Add<ValueType>&& other) = default;
+
+    /*!
+     * Creates a handle for the given implementation ADD.
+     *
+     * @param impl The implementation ADD of one of the backends.
+     * @param manager The manager responsible for this DD.
+     */
+    template<DdType T>
+    Add(storm::dd::AddImpl<T, ValueType> impl, DdManager const* manager) : manager_(manager), impl_(std::move(impl)) {
+        // Intentionally left empty.
+    }
+
+    /*!
+     * Creates an ADD from the given internal ADD of the manager's backend. For code that is specific to one backend.
+     *
+     * @param ddManager The manager responsible for this DD.
+     * @param internalAdd The internal ADD to store.
+     * @param containedMetaVariables The meta variables that appear in the DD.
+     */
+    template<DdType T>
+    Add(DdManager const& ddManager, InternalAdd<T, ValueType> const& internalAdd, std::set<storm::expressions::Variable> const& containedMetaVariables);
+
+    /*!
+     * Retrieves the backend of this DD.
+     *
+     * @return The DD library of the backend.
+     */
+    DdType getDdType() const;
+
+    /*!
+     * Retrieves the implementation ADD of the given backend.
+     * Throws if the handle belongs to another backend.
+     *
+     * @return The implementation ADD.
+     */
+    template<DdType T>
+    storm::dd::AddImpl<T, ValueType> const& get() const {
+        auto const* result = std::get_if<storm::dd::AddImpl<T, ValueType>>(&impl_);
+        STORM_LOG_THROW(result != nullptr, storm::exceptions::InvalidArgumentException, "The ADD belongs to a different DD library.");
+        return *result;
+    }
+
+    /*!
+     * Retrieves the manager that is responsible for this DD.
+     *
+     * A pointer to the manager that is responsible for this DD.
+     */
+    DdManager& getDdManager() const;
+
+    /*!
+     * Retrieves whether the given meta variable is contained in the DD.
+     *
+     * @param metaVariable The meta variable for which to query membership.
+     * @return True iff the meta variable is contained in the DD.
+     */
+    bool containsMetaVariable(storm::expressions::Variable const& metaVariable) const;
+
+    /*!
+     * Retrieves whether the given meta variables are all contained in the DD.
+     *
+     * @param metaVariables The meta variables for which to query membership.
+     * @return True iff all meta variables are contained in the DD.
+     */
+    bool containsMetaVariables(std::set<storm::expressions::Variable> const& metaVariables) const;
+
+    /*!
+     * Retrieves the set of all meta variables contained in the DD.
+     *
+     * @return The set of all meta variables contained in the DD.
+     */
+    std::set<storm::expressions::Variable> const& getContainedMetaVariables() const;
+
+    /*!
+     * Retrieves the set of all meta variables contained in the DD.
+     *
+     * @return The set of all meta variables contained in the DD.
+     */
+    std::set<storm::expressions::Variable>& getContainedMetaVariables();
+
+    /*!
+     * Adds the given set of meta variables to the DD.
+     *
+     * @param metaVariables The set of meta variables to add.
+     */
+    void addMetaVariables(std::set<storm::expressions::Variable> const& metaVariables);
+
+    /*!
+     * Adds the given meta variable to the set of meta variables that are contained in this DD.
+     *
+     * @param metaVariable The name of the meta variable to add.
+     */
+    void addMetaVariable(storm::expressions::Variable const& metaVariable);
+
+    /*!
+     * Removes the given meta variable to the set of meta variables that are contained in this DD.
+     *
+     * @param metaVariable The name of the meta variable to remove.
+     */
+    void removeMetaVariable(storm::expressions::Variable const& metaVariable);
+
+    /*!
+     * Removes the given set of meta variables from the DD.
+     *
+     * @param metaVariables The set of meta variables to remove.
+     */
+    void removeMetaVariables(std::set<storm::expressions::Variable> const& metaVariables);
 
     /*!
      * Builds an ADD representing the given vector.
@@ -61,8 +144,8 @@ class Add : public Dd<LibraryType> {
      * @param metaVariables The meta variables used for the translation.
      * @return The resulting ADD.
      */
-    static Add<LibraryType, ValueType> fromVector(DdManager<LibraryType> const& ddManager, std::vector<ValueType> const& values, Odd const& odd,
-                                                  std::set<storm::expressions::Variable> const& metaVariables);
+    static Add<ValueType> fromVector(DdManager const& ddManager, std::vector<ValueType> const& values, Odd const& odd,
+                                     std::set<storm::expressions::Variable> const& metaVariables);
 
     /*!
      * Retrieves whether the two DDs represent the same function.
@@ -70,7 +153,7 @@ class Add : public Dd<LibraryType> {
      * @param other The DD that is to be compared with the current one.
      * @return True if the DDs represent the same function.
      */
-    bool operator==(Add<LibraryType, ValueType> const& other) const;
+    bool operator==(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves whether the two DDs represent different functions.
@@ -78,7 +161,7 @@ class Add : public Dd<LibraryType> {
      * @param other The DD that is to be compared with the current one.
      * @return True if the DDs represent the different functions.
      */
-    bool operator!=(Add<LibraryType, ValueType> const& other) const;
+    bool operator!=(Add<ValueType> const& other) const;
 
     /*!
      * Adds the two ADDs.
@@ -86,7 +169,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD to add to the current one.
      * @return The result of the addition.
      */
-    Add<LibraryType, ValueType> operator+(Add<LibraryType, ValueType> const& other) const;
+    Add<ValueType> operator+(Add<ValueType> const& other) const;
 
     /*!
      * Adds the given ADD to the current one.
@@ -94,7 +177,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD to add to the current one.
      * @return A reference to the current ADD after the operation.
      */
-    Add<LibraryType, ValueType>& operator+=(Add<LibraryType, ValueType> const& other);
+    Add<ValueType>& operator+=(Add<ValueType> const& other);
 
     /*!
      * Multiplies the two ADDs.
@@ -102,7 +185,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD to multiply with the current one.
      * @return The result of the multiplication.
      */
-    Add<LibraryType, ValueType> operator*(Add<LibraryType, ValueType> const& other) const;
+    Add<ValueType> operator*(Add<ValueType> const& other) const;
 
     /*!
      * Multiplies the given ADD with the current one and assigns the result to the current ADD.
@@ -110,7 +193,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD to multiply with the current one.
      * @return A reference to the current ADD after the operation.
      */
-    Add<LibraryType, ValueType>& operator*=(Add<LibraryType, ValueType> const& other);
+    Add<ValueType>& operator*=(Add<ValueType> const& other);
 
     /*!
      * Subtracts the given ADD from the current one.
@@ -118,14 +201,14 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD to subtract from the current one.
      * @return The result of the subtraction.
      */
-    Add<LibraryType, ValueType> operator-(Add<LibraryType, ValueType> const& other) const;
+    Add<ValueType> operator-(Add<ValueType> const& other) const;
 
     /*!
      * Subtracts the ADD from the constant zero function.
      *
      * @return The resulting function represented as an ADD.
      */
-    Add<LibraryType, ValueType> operator-() const;
+    Add<ValueType> operator-() const;
 
     /*!
      * Subtracts the given ADD from the current one and assigns the result to the current ADD.
@@ -133,7 +216,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD to subtract from the current one.
      * @return A reference to the current ADD after the operation.
      */
-    Add<LibraryType, ValueType>& operator-=(Add<LibraryType, ValueType> const& other);
+    Add<ValueType>& operator-=(Add<ValueType> const& other);
 
     /*!
      * Divides the current ADD by the given one.
@@ -141,7 +224,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD by which to divide the current one.
      * @return The result of the division.
      */
-    Add<LibraryType, ValueType> operator/(Add<LibraryType, ValueType> const& other) const;
+    Add<ValueType> operator/(Add<ValueType> const& other) const;
 
     /*!
      * Divides the current ADD by the given one and assigns the result to the current ADD.
@@ -149,7 +232,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD by which to divide the current one.
      * @return A reference to the current ADD after the operation.
      */
-    Add<LibraryType, ValueType>& operator/=(Add<LibraryType, ValueType> const& other);
+    Add<ValueType>& operator/=(Add<ValueType> const& other);
 
     /*!
      * Retrieves the function that maps all evaluations to one that have identical function values.
@@ -157,7 +240,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD with which to perform the operation.
      * @return The resulting function represented as an ADD.
      */
-    Bdd<LibraryType> equals(Add<LibraryType, ValueType> const& other) const;
+    Bdd equals(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that maps all evaluations to one that have distinct function values.
@@ -165,7 +248,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD with which to perform the operation.
      * @return The resulting function represented as an ADD.
      */
-    Bdd<LibraryType> notEquals(Add<LibraryType, ValueType> const& other) const;
+    Bdd notEquals(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that maps all evaluations to one whose function value in the first ADD are less
@@ -174,7 +257,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD with which to perform the operation.
      * @return The resulting function represented as an ADD.
      */
-    Bdd<LibraryType> less(Add<LibraryType, ValueType> const& other) const;
+    Bdd less(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that maps all evaluations to one whose function value in the first ADD are less or
@@ -183,7 +266,7 @@ class Add : public Dd<LibraryType> {
      * @param other The DD with which to perform the operation.
      * @return The resulting function represented as an ADD.
      */
-    Bdd<LibraryType> lessOrEqual(Add<LibraryType, ValueType> const& other) const;
+    Bdd lessOrEqual(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that maps all evaluations to one whose function value in the first ADD are greater
@@ -192,7 +275,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD with which to perform the operation.
      * @return The resulting function represented as an ADD.
      */
-    Bdd<LibraryType> greater(Add<LibraryType, ValueType> const& other) const;
+    Bdd greater(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that maps all evaluations to one whose function value in the first ADD are greater
@@ -201,7 +284,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD with which to perform the operation.
      * @return The resulting function represented as an ADD.
      */
-    Bdd<LibraryType> greaterOrEqual(Add<LibraryType, ValueType> const& other) const;
+    Bdd greaterOrEqual(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that represents the current ADD to the power of the given ADD.
@@ -209,7 +292,7 @@ class Add : public Dd<LibraryType> {
      * @other The exponent function (given as an ADD).
      * @retur The resulting ADD.
      */
-    Add<LibraryType, ValueType> pow(Add<LibraryType, ValueType> const& other) const;
+    Add<ValueType> pow(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that represents the current ADD modulo the given ADD.
@@ -217,7 +300,7 @@ class Add : public Dd<LibraryType> {
      * @other The modul function (given as an ADD).
      * @retur The resulting ADD.
      */
-    Add<LibraryType, ValueType> mod(Add<LibraryType, ValueType> const& other) const;
+    Add<ValueType> mod(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that represents the logarithm of the current ADD to the bases given by the second
@@ -226,30 +309,29 @@ class Add : public Dd<LibraryType> {
      * @other The base function (given as an ADD).
      * @retur The resulting ADD.
      */
-    Add<LibraryType, ValueType> logxy(Add<LibraryType, ValueType> const& other) const;
+    Add<ValueType> logxy(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that floors all values in the current ADD.
      *
      * @retur The resulting ADD.
      */
-    Add<LibraryType, ValueType> floor() const;
+    Add<ValueType> floor() const;
 
     /*!
      * Retrieves the function that ceils all values in the current ADD.
      *
      * @retur The resulting ADD.
      */
-    Add<LibraryType, ValueType> ceil() const;
+    Add<ValueType> ceil() const;
 
     /*!
      * Retrieves the function that sharpens all values in the current ADD with the Kwek-Mehlhorn algorithm.
-     * Only available if SupportsSharpening holds.
+     * Only available for backends that support rational numbers and ADDs over doubles or rational numbers (throws otherwise).
      *
      * @return The resulting ADD.
      */
-    Add<LibraryType, storm::RationalNumber> sharpenKwekMehlhorn(uint64_t precision) const
-        requires(SupportsSharpening<LibraryType, ValueType>);
+    Add<storm::RationalNumber> sharpenKwekMehlhorn(uint64_t precision) const;
 
     /*!
      * Retrieves the function that maps all evaluations to the minimum of the function values of the two ADDs.
@@ -257,7 +339,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD with which to perform the operation.
      * @return The resulting function represented as an ADD.
      */
-    Add<LibraryType, ValueType> minimum(Add<LibraryType, ValueType> const& other) const;
+    Add<ValueType> minimum(Add<ValueType> const& other) const;
 
     /*!
      * Retrieves the function that maps all evaluations to the maximum of the function values of the two ADDs.
@@ -265,7 +347,7 @@ class Add : public Dd<LibraryType> {
      * @param other The ADD with which to perform the operation.
      * @return The resulting function represented as an ADD.
      */
-    Add<LibraryType, ValueType> maximum(Add<LibraryType, ValueType> const& other) const;
+    Add<ValueType> maximum(Add<ValueType> const& other) const;
 
     /*!
      * Replaces the leaves in this MTBDD, converting them to double if possible, and -1.0 else.
@@ -273,23 +355,21 @@ class Add : public Dd<LibraryType> {
      * @return The resulting function represented as an ADD.
      */
     template<typename TargetValueType>
-    typename std::enable_if_t<std::is_same_v<TargetValueType, ValueType>, Add<LibraryType, TargetValueType>> toValueType() const;
-    template<typename TargetValueType>
-    typename std::enable_if_t<!std::is_same_v<TargetValueType, ValueType>, Add<LibraryType, TargetValueType>> toValueType() const;
+    Add<TargetValueType> toValueType() const;
 
     /*!
      * Sum-abstracts from the given meta variables.
      *
      * @param metaVariables The meta variables from which to abstract.
      */
-    Add<LibraryType, ValueType> sumAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
+    Add<ValueType> sumAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
 
     /*!
      * Min-abstracts from the given meta variables.
      *
      * @param metaVariables The meta variables from which to abstract.
      */
-    Add<LibraryType, ValueType> minAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
+    Add<ValueType> minAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
 
     /*!
      * Similar to <code>minAbstract</code>, but does not abstract from the variables but rather picks a
@@ -298,14 +378,14 @@ class Add : public Dd<LibraryType> {
      *
      * @param metaVariables The meta variables from which to abstract.
      */
-    Bdd<LibraryType> minAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const;
+    Bdd minAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const;
 
     /*!
      * Max-abstracts from the given meta variables.
      *
      * @param metaVariables The meta variables from which to abstract.
      */
-    Add<LibraryType, ValueType> maxAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
+    Add<ValueType> maxAbstract(std::set<storm::expressions::Variable> const& metaVariables) const;
 
     /*!
      * Similar to <code>maxAbstract</code>, but does not abstract from the variables but rather picks a
@@ -314,7 +394,7 @@ class Add : public Dd<LibraryType> {
      *
      * @param metaVariables The meta variables from which to abstract.
      */
-    Bdd<LibraryType> maxAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const;
+    Bdd maxAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const;
 
     /*!
      * Checks whether the current and the given ADD represent the same function modulo some given precision.
@@ -325,7 +405,7 @@ class Add : public Dd<LibraryType> {
      * @param relative If set to true, not the absolute values have to be within the precision, but the relative
      * values.
      */
-    bool equalModuloPrecision(Add<LibraryType, ValueType> const& other, ValueType const& precision, bool relative = true) const;
+    bool equalModuloPrecision(Add<ValueType> const& other, ValueType const& precision, bool relative = true) const;
 
     /*!
      * Renames the given meta variables in the ADD. The number of the underlying DD variables of the both meta
@@ -336,7 +416,7 @@ class Add : public Dd<LibraryType> {
      * any of these meta variables.
      * @return The resulting ADD.
      */
-    Add<LibraryType, ValueType> renameVariables(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const;
+    Add<ValueType> renameVariables(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const;
 
     /*!
      * Renames the given meta variables in the ADD. The number of the underlying DD variables of the meta
@@ -349,8 +429,7 @@ class Add : public Dd<LibraryType> {
      * any of these meta variables.
      * @return The resulting ADD.
      */
-    Add<LibraryType, ValueType> renameVariablesAbstract(std::set<storm::expressions::Variable> const& from,
-                                                        std::set<storm::expressions::Variable> const& to) const;
+    Add<ValueType> renameVariablesAbstract(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const;
 
     /*!
      * Swaps the given pairs of meta variables in the ADD. The pairs of meta variables must be guaranteed to have
@@ -359,8 +438,7 @@ class Add : public Dd<LibraryType> {
      * @param metaVariablePairs A vector of meta variable pairs that are to be swapped for one another.
      * @return The resulting ADD.
      */
-    Add<LibraryType, ValueType> swapVariables(
-        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const;
+    Add<ValueType> swapVariables(std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const;
 
     /*!
      * Permutes the given pairs of meta variables in the ADD. The pairs of meta variables must be guaranteed to have
@@ -369,8 +447,7 @@ class Add : public Dd<LibraryType> {
      * @param metaVariablePairs A vector of meta variable pairs that are to be permuted.
      * @return The resulting ADD.
      */
-    Add<LibraryType, ValueType> permuteVariables(
-        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const;
+    Add<ValueType> permuteVariables(std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const;
 
     /*!
      * Multiplies the current ADD (representing a matrix) with the given matrix by summing over the given meta
@@ -380,8 +457,7 @@ class Add : public Dd<LibraryType> {
      * @param summationMetaVariables The names of the meta variables over which to sum during the matrix-matrix multiplication.
      * @return An ADD representing the result of the matrix-matrix multiplication.
      */
-    Add<LibraryType, ValueType> multiplyMatrix(Add<LibraryType, ValueType> const& otherMatrix,
-                                               std::set<storm::expressions::Variable> const& summationMetaVariables) const;
+    Add<ValueType> multiplyMatrix(Add<ValueType> const& otherMatrix, std::set<storm::expressions::Variable> const& summationMetaVariables) const;
 
     /*!
      * Multiplies the current ADD (representing a matrix) with the given matrix (given by a BDD) by summing over
@@ -391,7 +467,7 @@ class Add : public Dd<LibraryType> {
      * @param summationMetaVariables The names of the meta variables over which to sum during the matrix-matrix multiplication.
      * @return An ADD representing the result of the matrix-matrix multiplication.
      */
-    Add<LibraryType, ValueType> multiplyMatrix(Bdd<LibraryType> const& otherMatrix, std::set<storm::expressions::Variable> const& summationMetaVariables) const;
+    Add<ValueType> multiplyMatrix(Bdd const& otherMatrix, std::set<storm::expressions::Variable> const& summationMetaVariables) const;
 
     /*!
      * Computes a BDD that represents the function in which all assignments with a function value strictly
@@ -400,7 +476,7 @@ class Add : public Dd<LibraryType> {
      * @param value The value used for the comparison.
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> greater(ValueType const& value) const;
+    Bdd greater(ValueType const& value) const;
 
     /*!
      * Computes a BDD that represents the function in which all assignments with a function value larger or equal
@@ -409,7 +485,7 @@ class Add : public Dd<LibraryType> {
      * @param value The value used for the comparison.
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> greaterOrEqual(ValueType const& value) const;
+    Bdd greaterOrEqual(ValueType const& value) const;
 
     /*!
      * Computes a BDD that represents the function in which all assignments with a function value strictly
@@ -418,7 +494,7 @@ class Add : public Dd<LibraryType> {
      * @param value The value used for the comparison.
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> less(ValueType const& value) const;
+    Bdd less(ValueType const& value) const;
 
     /*!
      * Computes a BDD that represents the function in which all assignments with a function value less or equal
@@ -427,7 +503,7 @@ class Add : public Dd<LibraryType> {
      * @param value The value used for the comparison.
      * @return The resulting BDD.
      */
-    Bdd<LibraryType> lessOrEqual(ValueType const& value) const;
+    Bdd lessOrEqual(ValueType const& value) const;
 
     /*!
      * Computes a BDD that represents the function in which all assignments with a function value unequal to
@@ -435,7 +511,7 @@ class Add : public Dd<LibraryType> {
      *
      * @return The resulting DD.
      */
-    Bdd<LibraryType> notZero() const;
+    Bdd notZero() const;
 
     /*!
      * Computes the constraint of the current ADD with the given constraint. That is, the function value of the
@@ -445,7 +521,7 @@ class Add : public Dd<LibraryType> {
      * @param constraint The constraint to use for the operation.
      * @return The resulting ADD.
      */
-    Add<LibraryType, ValueType> constrain(Add<LibraryType, ValueType> const& constraint) const;
+    Add<ValueType> constrain(Add<ValueType> const& constraint) const;
 
     /*!
      * Computes the restriction of the current ADD with the given constraint. That is, the function value of the
@@ -455,35 +531,35 @@ class Add : public Dd<LibraryType> {
      * @param constraint The constraint to use for the operation.
      * @return The resulting ADD.
      */
-    Add<LibraryType, ValueType> restrict(Add<LibraryType, ValueType> const& constraint) const;
+    Add<ValueType> restrict(Add<ValueType> const& constraint) const;
 
     /*!
      * Retrieves the support of the current ADD.
      *
      * @return The support represented as a BDD.
      */
-    Bdd<LibraryType> getSupport() const override;
+    Bdd getSupport() const;
 
     /*!
      * Retrieves the number of encodings that are mapped to a non-zero value.
      *
      * @return The number of encodings that are mapped to a non-zero value.
      */
-    virtual uint_fast64_t getNonZeroCount() const override;
+    uint_fast64_t getNonZeroCount() const;
 
     /*!
      * Retrieves the number of leaves of the ADD.
      *
      * @return The number of leaves of the ADD.
      */
-    virtual uint_fast64_t getLeafCount() const override;
+    uint_fast64_t getLeafCount() const;
 
     /*!
      * Retrieves the number of nodes necessary to represent the DD.
      *
      * @return The number of nodes in this DD.
      */
-    virtual uint_fast64_t getNodeCount() const override;
+    uint_fast64_t getNodeCount() const;
 
     /*!
      * Retrieves the lowest function value of any encoding.
@@ -569,9 +645,9 @@ class Add : public Dd<LibraryType> {
      */
     bool isConstant() const;
 
-    virtual uint_fast64_t getIndex() const override;
+    uint_fast64_t getIndex() const;
 
-    virtual uint_fast64_t getLevel() const override;
+    uint_fast64_t getLevel() const;
 
     /*!
      * Converts the ADD to a vector.
@@ -607,7 +683,7 @@ class Add : public Dd<LibraryType> {
      * (if it was given).
      * @return The vector that is represented by this ADD.
      */
-    std::vector<ValueType> toVector(storm::dd::Add<LibraryType, ValueType> const& matrix, std::vector<uint_fast64_t> const& rowGroupIndices,
+    std::vector<ValueType> toVector(storm::dd::Add<ValueType> const& matrix, std::vector<uint_fast64_t> const& rowGroupIndices,
                                     std::set<storm::expressions::Variable> const& rowMetaVariables,
                                     std::set<storm::expressions::Variable> const& columnMetaVariables,
                                     std::set<storm::expressions::Variable> const& groupMetaVariables, storm::dd::Odd const& rowOdd) const;
@@ -708,14 +784,14 @@ class Add : public Dd<LibraryType> {
      * @param columnOdd The ODD used for determining the correct column.
      * @return The matrix that is represented by this ADD.
      */
-    std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> toMatrixVector(storm::dd::Add<LibraryType, ValueType> const& vector,
+    std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> toMatrixVector(storm::dd::Add<ValueType> const& vector,
                                                                                               std::set<storm::expressions::Variable> const& groupMetaVariables,
                                                                                               storm::dd::Odd const& rowOdd,
                                                                                               storm::dd::Odd const& columnOdd) const;
     std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> toMatrixVector(
-        std::vector<uint_fast64_t>&& rowGroupSizes, storm::dd::Add<LibraryType, ValueType> const& vector,
-        std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
-        std::set<storm::expressions::Variable> const& groupMetaVariables, storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const;
+        std::vector<uint_fast64_t>&& rowGroupSizes, storm::dd::Add<ValueType> const& vector, std::set<storm::expressions::Variable> const& rowMetaVariables,
+        std::set<storm::expressions::Variable> const& columnMetaVariables, std::set<storm::expressions::Variable> const& groupMetaVariables,
+        storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const;
 
     /*!
      * Converts the ADD to a row-grouped (sparse) matrix and the given vectors to row-grouped vectors.
@@ -731,10 +807,10 @@ class Add : public Dd<LibraryType> {
      * @return The matrix that is represented by this ADD.
      */
     std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<std::vector<ValueType>>> toMatrixVectors(
-        std::vector<storm::dd::Add<LibraryType, ValueType>> const& vectors, std::set<storm::expressions::Variable> const& groupMetaVariables,
-        storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const;
+        std::vector<storm::dd::Add<ValueType>> const& vectors, std::set<storm::expressions::Variable> const& groupMetaVariables, storm::dd::Odd const& rowOdd,
+        storm::dd::Odd const& columnOdd) const;
     std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<std::vector<ValueType>>> toMatrixVectors(
-        std::vector<uint_fast64_t>&& rowGroupSizes, std::vector<storm::dd::Add<LibraryType, ValueType>> const& vectors,
+        std::vector<uint_fast64_t>&& rowGroupSizes, std::vector<storm::dd::Add<ValueType>> const& vectors,
         std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
         std::set<storm::expressions::Variable> const& groupMetaVariables, storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const;
 
@@ -743,9 +819,9 @@ class Add : public Dd<LibraryType> {
      *
      * @param filename The name of the file to which the DD is to be exported.
      */
-    void exportToDot(std::string const& filename, bool showVariablesIfPossible = true) const override;
+    void exportToDot(std::string const& filename, bool showVariablesIfPossible = true) const;
 
-    virtual void exportToText(std::string const& filename) const override;
+    void exportToText(std::string const& filename) const;
 
     /*!
      * Retrieves an iterator that points to the first meta variable assignment with a non-zero function value.
@@ -754,17 +830,17 @@ class Add : public Dd<LibraryType> {
      * if a meta variable does not at all influence the function value.
      * @return An iterator that points to the first meta variable assignment with a non-zero function value.
      */
-    AddIterator<LibraryType, ValueType> begin(bool enumerateDontCareMetaVariables = true) const;
+    AddIterator<ValueType> begin(bool enumerateDontCareMetaVariables = true) const;
 
     /*!
      * Retrieves an iterator that points past the end of the container.
      *
      * @return An iterator that points past the end of the container.
      */
-    AddIterator<LibraryType, ValueType> end() const;
+    AddIterator<ValueType> end() const;
 
-    template<DdType LibraryTypePrime, typename ValueTypePrime>
-    friend std::ostream& operator<<(std::ostream& out, Add<LibraryTypePrime, ValueTypePrime> const& add);
+    template<typename ValueTypePrime>
+    friend std::ostream& operator<<(std::ostream& out, Add<ValueTypePrime> const& add);
 
     /*!
      * Converts the ADD to a BDD by mapping all values unequal to zero to 1. This effectively does the same as
@@ -772,7 +848,7 @@ class Add : public Dd<LibraryType> {
      *
      * @return The corresponding BDD.
      */
-    Bdd<LibraryType> toBdd() const;
+    Bdd toBdd() const;
 
     /*!
      * Creates an ODD based on the current ADD.
@@ -782,55 +858,49 @@ class Add : public Dd<LibraryType> {
     Odd createOdd() const;
 
     /*!
-     * Retrieves the internal ADD.
+     * Retrieves the internal ADD of the given backend. For code that is specific to one backend.
+     * Throws if the handle belongs to another backend.
      */
-    InternalAdd<LibraryType, ValueType> const& getInternalAdd() const;
-
-    /*!
-     * Retrieves the internal ADD.
-     */
-    InternalDdManager<LibraryType> const& getInternalDdManager() const;
+    template<DdType T>
+    InternalAdd<T, ValueType> const& getInternalAdd() const {
+        return get<T>().getInternalAdd();
+    }
 
    private:
-    /*!
-     * Creates an ADD from the given internal ADD.
-     *
-     * @param ddManager The manager responsible for this DD.
-     * @param internalAdd The internal ADD to store.
-     * @param containedMetaVariables The meta variables that appear in the DD.
-     */
-    Add(DdManager<LibraryType> const& ddManager, InternalAdd<LibraryType, ValueType> const& internalAdd,
-        std::set<storm::expressions::Variable> const& containedMetaVariables = std::set<storm::expressions::Variable>());
+    friend struct detail::Access;
 
-    /*!
-     * We provide a conversion operator from the BDD to its internal type to ease calling the internal functions.
-     */
-    operator InternalAdd<LibraryType, ValueType>() const;
+    // The manager responsible for this DD.
+    DdManager const* manager_ = nullptr;
 
-    /*!
-     * Converts the ADD to a row-grouped (sparse) double matrix and the given vector to an equally row-grouped
-     * explicit vector. The given offset-labeled DDs are used to determine the correct row and column,
-     * respectively, for each entry. Note: this function assumes that the meta variables used to distinguish
-     * different row groups are at the very top of the ADD.
-     *
-     * @param vector The vector that is to be transformed to an equally grouped explicit vector.
-     * @param rowMetaVariables The meta variables that encode the rows of the matrix.
-     * @param columnMetaVariables The meta variables that encode the columns of the matrix.
-     * @param groupMetaVariables The meta variables that are used to distinguish different row groups.
-     * @param rowOdd The ODD used for determining the correct row.
-     * @param columnOdd The ODD used for determining the correct column.
-     * @return The matrix that is represented by this ADD and a vector corresponding to the symbolic vector
-     * (if it was given).
-     */
-    std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> toMatrixVector(storm::dd::Add<LibraryType, ValueType> const& vector,
-                                                                                              std::set<storm::expressions::Variable> const& rowMetaVariables,
-                                                                                              std::set<storm::expressions::Variable> const& columnMetaVariables,
-                                                                                              std::set<storm::expressions::Variable> const& groupMetaVariables,
-                                                                                              storm::dd::Odd const& rowOdd,
-                                                                                              storm::dd::Odd const& columnOdd) const;
-
-    // The internal ADD that depends on the chosen library.
-    InternalAdd<LibraryType, ValueType> internalAdd;
+    // The implementation ADD that depends on the chosen library.
+    detail::AddVariant<ValueType> impl_;
 };
+
+namespace detail {
+template<DdType T, typename ValueType>
+storm::dd::AddImpl<T, ValueType> const& unwrap(Add<ValueType> const& add) {
+    return add.template get<T>();
+}
+
+template<DdType T, typename ValueType>
+std::vector<storm::dd::AddImpl<T, ValueType>> unwrap(std::vector<Add<ValueType>> const& adds) {
+    std::vector<storm::dd::AddImpl<T, ValueType>> result;
+    result.reserve(adds.size());
+    for (auto const& add : adds) {
+        result.push_back(add.template get<T>());
+    }
+    return result;
+}
+
+template<DdType T, typename ValueType>
+struct Lift<storm::dd::AddImpl<T, ValueType>> {
+    static Add<ValueType> apply(storm::dd::AddImpl<T, ValueType>&& add, DdManager const* manager) {
+        return Add<ValueType>(std::move(add), manager);
+    }
+    static Add<ValueType> apply(storm::dd::AddImpl<T, ValueType> const& add, DdManager const* manager) {
+        return Add<ValueType>(add, manager);
+    }
+};
+}  // namespace detail
 }  // namespace dd
 }  // namespace storm

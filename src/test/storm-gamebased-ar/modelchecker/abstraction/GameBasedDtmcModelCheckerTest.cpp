@@ -25,7 +25,7 @@ class Cudd {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::CUDD;
+    static const storm::dd::DdType ddType = storm::dd::DdType::CUDD;
     typedef double ValueType;
 };
 
@@ -37,7 +37,7 @@ class Sylvan {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::Sylvan;
+    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;
     typedef double ValueType;
 };
 
@@ -49,14 +49,14 @@ class SylvanExact {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::Sylvan;
+    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;
     typedef storm::RationalNumber ValueType;
 };
 
 template<typename TestType>
 class GameBasedDtmcModelCheckerTest : public ::testing::Test {
    public:
-    static const storm::dd::DdType DdType = TestType::DdType;
+    static const storm::dd::DdType ddType = TestType::ddType;
     typedef typename TestType::ValueType ValueType;
 
    protected:
@@ -72,10 +72,12 @@ typedef ::testing::Types<Cudd, Sylvan, SylvanExact> TestingTypes;
 TYPED_TEST_SUITE(GameBasedDtmcModelCheckerTest, TestingTypes, );
 
 TYPED_TEST(GameBasedDtmcModelCheckerTest, Die) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     typedef typename TestFixture::ValueType ValueType;
     storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/die.pm");
-    auto checker = std::make_shared<storm::gbar::modelchecker::GameBasedMdpModelChecker<DdType, storm::models::symbolic::Dtmc<DdType, ValueType>>>(program);
+    storm::gbar::abstraction::AbstractionOptions abstractionOptions;
+    abstractionOptions.ddType = ddType;
+    auto checker = std::make_shared<storm::gbar::modelchecker::GameBasedMdpModelChecker<storm::models::symbolic::Dtmc<ValueType>>>(program, abstractionOptions);
 
     // A parser that we use for conveniently constructing the formulas.
     storm::parser::FormulaParser formulaParser;
@@ -109,7 +111,7 @@ TYPED_TEST(GameBasedDtmcModelCheckerTest, Die) {
 }
 
 TYPED_TEST(GameBasedDtmcModelCheckerTest, SynchronousLeader) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     typedef typename TestFixture::ValueType ValueType;
     storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/leader-3-5.pm");
     program = program.substituteConstantsFormulas();
@@ -117,7 +119,9 @@ TYPED_TEST(GameBasedDtmcModelCheckerTest, SynchronousLeader) {
     // A parser that we use for conveniently constructing the formulas.
     storm::parser::FormulaParser formulaParser;
 
-    auto checker = std::make_shared<storm::gbar::modelchecker::GameBasedMdpModelChecker<DdType, storm::models::symbolic::Dtmc<DdType, ValueType>>>(program);
+    storm::gbar::abstraction::AbstractionOptions abstractionOptions;
+    abstractionOptions.ddType = ddType;
+    auto checker = std::make_shared<storm::gbar::modelchecker::GameBasedMdpModelChecker<storm::models::symbolic::Dtmc<ValueType>>>(program, abstractionOptions);
 
     std::shared_ptr<storm::logic::Formula const> formula = formulaParser.parseSingleFormulaFromString("P=? [F \"elected\"]");
     storm::modelchecker::CheckTask<storm::logic::Formula, ValueType> task(*formula, true);

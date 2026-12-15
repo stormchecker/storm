@@ -12,7 +12,6 @@ template<typename ModelType>
 class HybridCtmcCslModelChecker : public SymbolicPropositionalModelChecker<ModelType> {
    public:
     typedef typename ModelType::ValueType ValueType;
-    static const storm::dd::DdType DdType = ModelType::DdType;
 
     explicit HybridCtmcCslModelChecker(ModelType const& model);
 

@@ -9,16 +9,16 @@ namespace symbolic {
 /*!
  * Base class for all nondeterministic symbolic models.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-class NondeterministicModel : public Model<Type, ValueType> {
+template<typename ValueType = double>
+class NondeterministicModel : public Model<ValueType> {
    public:
-    typedef typename Model<Type, ValueType>::RewardModelType RewardModelType;
+    typedef typename Model<ValueType>::RewardModelType RewardModelType;
 
-    NondeterministicModel(NondeterministicModel<Type, ValueType> const& other) = default;
-    NondeterministicModel& operator=(NondeterministicModel<Type, ValueType> const& other) = default;
+    NondeterministicModel(NondeterministicModel<ValueType> const& other) = default;
+    NondeterministicModel& operator=(NondeterministicModel<ValueType> const& other) = default;
 
-    NondeterministicModel(NondeterministicModel<Type, ValueType>&& other) = default;
-    NondeterministicModel& operator=(NondeterministicModel<Type, ValueType>&& other) = default;
+    NondeterministicModel(NondeterministicModel<ValueType>&& other) = default;
+    NondeterministicModel& operator=(NondeterministicModel<ValueType>&& other) = default;
 
     /*!
      * Constructs a model from the given data.
@@ -38,10 +38,10 @@ class NondeterministicModel : public Model<Type, ValueType> {
      * @param labelToExpressionMap A mapping from label names to their defining expressions.
      * @param rewardModels The reward models associated with the model.
      */
-    NondeterministicModel(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates,
-                          storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
+    NondeterministicModel(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates,
+                          storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix,
                           std::set<storm::expressions::Variable> const& rowVariables,
-                          std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
+                          std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter,
                           std::set<storm::expressions::Variable> const& columnVariables,
                           std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
                           std::set<storm::expressions::Variable> const& nondeterminismVariables,
@@ -64,12 +64,12 @@ class NondeterministicModel : public Model<Type, ValueType> {
      * @param labelToBddMap A mapping from label names to their defining BDDs.
      * @param rewardModels The reward models associated with the model.
      */
-    NondeterministicModel(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates,
-                          storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
+    NondeterministicModel(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates,
+                          storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix,
                           std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
                           std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
                           std::set<storm::expressions::Variable> const& nondeterminismVariables,
-                          std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap = std::map<std::string, storm::dd::Bdd<Type>>(),
+                          std::map<std::string, storm::dd::Bdd> labelToBddMap = std::map<std::string, storm::dd::Bdd>(),
                           std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>());
 
     /*!
@@ -91,14 +91,14 @@ class NondeterministicModel : public Model<Type, ValueType> {
      *
      * @return A BDD characterizing all illegal nondeterminism encodings in the model.
      */
-    storm::dd::Bdd<Type> const& getIllegalMask() const;
+    storm::dd::Bdd const& getIllegalMask() const;
 
     /*!
      * Retrieves a BDD characterizing the illegal successors for each choice.
      *
      * @return A BDD characterizing the illegal successors for each choice.
      */
-    storm::dd::Bdd<Type> getIllegalSuccessorMask() const;
+    storm::dd::Bdd getIllegalSuccessorMask() const;
 
     /*!
      * Retrieves the matrix qualitatively (i.e. without probabilities) representing the transitions of the
@@ -107,7 +107,7 @@ class NondeterministicModel : public Model<Type, ValueType> {
      * @param keepNondeterminism If false, the matrix will abstract from the nondeterminism variables.
      * @return A matrix representing the qualitative transitions of the model.
      */
-    virtual storm::dd::Bdd<Type> getQualitativeTransitionMatrix(bool keepNondeterminism = true) const override;
+    virtual storm::dd::Bdd getQualitativeTransitionMatrix(bool keepNondeterminism = true) const override;
 
     virtual void printModelInformationToStream(std::ostream& out) const override;
 
@@ -117,7 +117,7 @@ class NondeterministicModel : public Model<Type, ValueType> {
     virtual void printDdVariableInformationToStream(std::ostream& out) const override;
 
     // A mask that characterizes all illegal nondeterministic choices.
-    storm::dd::Bdd<Type> illegalMask;
+    storm::dd::Bdd illegalMask;
 
    private:
     void createIllegalMask();

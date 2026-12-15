@@ -11,7 +11,6 @@
 
 #include "storm/expressions/ExpressionEvaluator.h"
 
-#include "storm/dd/DdType.h"
 #include "storm/expressions/Expression.h"
 
 #include "storm/solver/SmtSolver.h"
@@ -24,10 +23,10 @@ class SmtSolverFactory;
 }  // namespace utility
 
 namespace dd {
-template<storm::dd::DdType DdType>
+
 class Bdd;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Add;
 }  // namespace dd
 
@@ -41,14 +40,13 @@ class OrderedAssignments;
 
 namespace storm::gbar {
 namespace abstraction {
-template<storm::dd::DdType DdType>
+
 class AbstractionInformation;
 
-template<storm::dd::DdType DdType>
 struct BottomStateResult;
 
 namespace jani {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class EdgeAbstractor {
    public:
     /*!
@@ -60,7 +58,7 @@ class EdgeAbstractor {
      * @param smtSolverFactory A factory that is to be used for creating new SMT solvers.
      * @param useDecomposition A flag indicating whether to use an edge decomposition during abstraction.
      */
-    EdgeAbstractor(uint64_t edgeId, storm::jani::Edge const& edge, AbstractionInformation<DdType>& abstractionInformation,
+    EdgeAbstractor(uint64_t edgeId, storm::jani::Edge const& edge, AbstractionInformation& abstractionInformation,
                    std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory, bool useDecomposition, bool addPredicatesForValidBlocks,
                    bool debug);
 
@@ -98,7 +96,7 @@ class EdgeAbstractor {
      * @return The abstraction of the edge in the form of a BDD together with the number of DD variables
      * used to encode the choices of player 2.
      */
-    GameBddResult<DdType> abstract();
+    GameBddResult abstract();
 
     /*!
      * Retrieves the transitions to bottom states of this edge.
@@ -107,8 +105,8 @@ class EdgeAbstractor {
      * @param numberOfPlayer2Variables The number of variables used to encode the choices of player 2.
      * @return The bottom state transitions in the form of a BDD.
      */
-    BottomStateResult<DdType> getBottomStateTransitions(
-        storm::dd::Bdd<DdType> const& reachableStates, uint_fast64_t numberOfPlayer2Variables,
+    BottomStateResult getBottomStateTransitions(
+        storm::dd::Bdd const& reachableStates, uint_fast64_t numberOfPlayer2Variables,
         boost::optional<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& locationVariables);
 
     /*!
@@ -118,7 +116,7 @@ class EdgeAbstractor {
      * and its destinations.
      * @return The decorator ADD.
      */
-    storm::dd::Add<DdType, ValueType> getEdgeDecoratorAdd(
+    storm::dd::Add<ValueType> getEdgeDecoratorAdd(
         boost::optional<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& locationVariables) const;
 
     /*!
@@ -170,8 +168,8 @@ class EdgeAbstractor {
      * @param model The model to translate.
      * @return The source state encoded as a DD.
      */
-    storm::dd::Bdd<DdType> getSourceStateBdd(storm::solver::SmtSolver::ModelReference const& model,
-                                             std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> const& variablePredicates) const;
+    storm::dd::Bdd getSourceStateBdd(storm::solver::SmtSolver::ModelReference const& model,
+                                     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> const& variablePredicates) const;
 
     /*!
      * Translates the given model to a distribution over successor states.
@@ -179,8 +177,8 @@ class EdgeAbstractor {
      * @param model The model to translate.
      * @return The source state encoded as a DD.
      */
-    storm::dd::Bdd<DdType> getDistributionBdd(storm::solver::SmtSolver::ModelReference const& model,
-                                              std::vector<std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>>> const& variablePredicates) const;
+    storm::dd::Bdd getDistributionBdd(storm::solver::SmtSolver::ModelReference const& model,
+                                      std::vector<std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>>> const& variablePredicates) const;
 
     /*!
      * Recomputes the cached BDD. This needs to be triggered if any relevant predicates change.
@@ -203,27 +201,27 @@ class EdgeAbstractor {
      * @return A BDD that represents the state identities for predicates that are irrelevant for the
      * successor states.
      */
-    storm::dd::Bdd<DdType> computeMissingDestinationIdentities() const;
+    storm::dd::Bdd computeMissingDestinationIdentities() const;
 
     /*!
      * Retrieves the abstraction information object.
      *
      * @return The abstraction information object.
      */
-    AbstractionInformation<DdType> const& getAbstractionInformation() const;
+    AbstractionInformation const& getAbstractionInformation() const;
 
     /*!
      * Retrieves the abstraction information object.
      *
      * @return The abstraction information object.
      */
-    AbstractionInformation<DdType>& getAbstractionInformation();
+    AbstractionInformation& getAbstractionInformation();
 
     // An SMT responsible for this abstract command.
     std::unique_ptr<storm::solver::SmtSolver> smtSolver;
 
     // The abstraction-related information.
-    std::reference_wrapper<AbstractionInformation<DdType>> abstractionInformation;
+    std::reference_wrapper<AbstractionInformation> abstractionInformation;
 
     // The ID of the edge.
     uint64_t edgeId;
@@ -235,7 +233,7 @@ class EdgeAbstractor {
     std::set<storm::expressions::Variable> assignedVariables;
 
     // The local expression-related information.
-    LocalExpressionInformation<DdType> localExpressionInformation;
+    LocalExpressionInformation localExpressionInformation;
 
     // The evaluator used to translate the probability expressions.
     storm::expressions::ExpressionEvaluator<ValueType> evaluator;
@@ -250,7 +248,7 @@ class EdgeAbstractor {
 
     // The most recent result of a call to computeDd. If nothing has changed regarding the relevant
     // predicates, this result may be reused.
-    GameBddResult<DdType> cachedDd;
+    GameBddResult cachedDd;
 
     // All relevant decision variables over which to perform AllSat.
     std::vector<storm::expressions::Variable> decisionVariables;
@@ -270,10 +268,10 @@ class EdgeAbstractor {
 
     // The abstract guard of the edge. This is only used if the guard is not a predicate, because it can
     // then be used to constrain the bottom state abstractor.
-    storm::dd::Bdd<DdType> abstractGuard;
+    storm::dd::Bdd abstractGuard;
 
     // A state-set abstractor used to determine the bottom states if not all guards were added.
-    StateSetAbstractor<DdType, ValueType> bottomStateAbstractor;
+    StateSetAbstractor<ValueType> bottomStateAbstractor;
 
     // A flag that indicates whether or not debug mode is enabled.
     bool debug;

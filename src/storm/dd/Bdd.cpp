@@ -1,642 +1,313 @@
 #include "storm/dd/Bdd.h"
 
-#include <algorithm>
-
-#include "storm/adapters/RationalFunctionAdapter.h"
 #include "storm/dd/Add.h"
 #include "storm/dd/DdManager.h"
-#include "storm/dd/DdMetaVariable.h"
+#include "storm/dd/ImplForwarding.h"
 #include "storm/dd/Odd.h"
-#include "storm/exceptions/InvalidArgumentException.h"
-#include "storm/exceptions/InvalidOperationException.h"
+#include "storm/dd/impl/AddImpl.h"
+#include "storm/dd/impl/DdManagerImpl.h"
 #include "storm/logic/ComparisonType.h"
-#include "storm/storage/BitVector.h"
-#include "storm/utility/macros.h"
 
 namespace storm {
 namespace dd {
 
-template<DdType LibraryType>
-Bdd<LibraryType>::Bdd(DdManager<LibraryType> const& ddManager, InternalBdd<LibraryType> const& internalBdd,
-                      std::set<storm::expressions::Variable> const& containedMetaVariables)
-    : Dd<LibraryType>(ddManager, containedMetaVariables), internalBdd(internalBdd) {
-    // Intentionally left empty.
+DdManager& Bdd::getDdManager() const {
+    return const_cast<DdManager&>(*manager_);
 }
 
-template<DdType LibraryType, typename ValueType>
-struct FromVectorHelper {
-    static Bdd<LibraryType> fromVector(DdManager<LibraryType> const& ddManager, std::vector<ValueType> const& explicitValues, storm::dd::Odd const& odd,
-                                       std::set<storm::expressions::Variable> const& metaVariables, storm::logic::ComparisonType comparisonType,
-                                       ValueType value) {
-        switch (comparisonType) {
-            case storm::logic::ComparisonType::Less:
-                return Bdd<LibraryType>(
-                    ddManager,
-                    InternalBdd<LibraryType>::fromVector(&ddManager.getInternalDdManager(), odd, ddManager.getSortedVariableIndices(metaVariables),
-                                                         [&value, &explicitValues](uint64_t offset) { return explicitValues[offset] < value; }),
-                    metaVariables);
-            case storm::logic::ComparisonType::LessEqual:
-                return Bdd<LibraryType>(
-                    ddManager,
-                    InternalBdd<LibraryType>::fromVector(&ddManager.getInternalDdManager(), odd, ddManager.getSortedVariableIndices(metaVariables),
-                                                         [&value, &explicitValues](uint64_t offset) { return explicitValues[offset] <= value; }),
-                    metaVariables);
-            case storm::logic::ComparisonType::Greater:
-                return Bdd<LibraryType>(
-                    ddManager,
-                    InternalBdd<LibraryType>::fromVector(&ddManager.getInternalDdManager(), odd, ddManager.getSortedVariableIndices(metaVariables),
-                                                         [&value, &explicitValues](uint64_t offset) { return explicitValues[offset] > value; }),
-                    metaVariables);
-            case storm::logic::ComparisonType::GreaterEqual:
-                return Bdd<LibraryType>(
-                    ddManager,
-                    InternalBdd<LibraryType>::fromVector(&ddManager.getInternalDdManager(), odd, ddManager.getSortedVariableIndices(metaVariables),
-                                                         [&value, &explicitValues](uint64_t offset) { return explicitValues[offset] >= value; }),
-                    metaVariables);
-        }
-        return Bdd<LibraryType>();
-    }
-};
+DdType Bdd::getDdType() const {
+    return std::visit([]<typename Alt>(Alt const&) { return detail::altDdType<Alt>; }, impl_);
+}
 
-template<DdType LibraryType>
-struct FromVectorHelper<LibraryType, storm::RationalFunction> {
-    static Bdd<LibraryType> fromVector(DdManager<LibraryType> const&, std::vector<storm::RationalFunction> const&, storm::dd::Odd const&,
-                                       std::set<storm::expressions::Variable> const&, storm::logic::ComparisonType, storm::RationalFunction) {
-        STORM_LOG_THROW(false, storm::exceptions::InvalidOperationException, "Cannot compare rational functions to bound.");
-        return Bdd<LibraryType>();
-    }
-};
+bool Bdd::containsMetaVariable(storm::expressions::Variable const& metaVariable) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(containsMetaVariable), metaVariable);
+}
 
-template<DdType LibraryType>
+bool Bdd::containsMetaVariables(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(containsMetaVariables), metaVariables);
+}
+
+std::set<storm::expressions::Variable> const& Bdd::getContainedMetaVariables() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getContainedMetaVariables));
+}
+
+std::set<storm::expressions::Variable>& Bdd::getContainedMetaVariables() {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getContainedMetaVariables));
+}
+
+void Bdd::addMetaVariables(std::set<storm::expressions::Variable> const& metaVariables) {
+    detail::call(impl_, STORM_DD_CALL(addMetaVariables), metaVariables);
+}
+
+void Bdd::addMetaVariable(storm::expressions::Variable const& metaVariable) {
+    detail::call(impl_, STORM_DD_CALL(addMetaVariable), metaVariable);
+}
+
+void Bdd::removeMetaVariable(storm::expressions::Variable const& metaVariable) {
+    detail::call(impl_, STORM_DD_CALL(removeMetaVariable), metaVariable);
+}
+
+void Bdd::removeMetaVariables(std::set<storm::expressions::Variable> const& metaVariables) {
+    detail::call(impl_, STORM_DD_CALL(removeMetaVariables), metaVariables);
+}
+
+Bdd Bdd::getEncoding(DdManager const& ddManager, uint64_t targetOffset, Odd const& odd, std::set<storm::expressions::Variable> const& metaVariables) {
+    return std::visit(
+        [&]<DdType T>(std::unique_ptr<storm::dd::DdManagerImpl<T>> const& ptr_) -> Bdd {
+            return detail::lift(
+                storm::dd::BddImpl<T>::getEncoding(*ptr_, detail::unwrap<T>(targetOffset), detail::unwrap<T>(odd), detail::unwrap<T>(metaVariables)),
+                &ddManager);
+        },
+        detail::Access::impl(ddManager));
+}
+
+Bdd Bdd::fromVector(DdManager const& ddManager, storm::storage::BitVector const& truthValues, Odd const& odd,
+                    std::set<storm::expressions::Variable> const& metaVariables) {
+    return std::visit(
+        [&]<DdType T>(std::unique_ptr<storm::dd::DdManagerImpl<T>> const& ptr_) -> Bdd {
+            return detail::lift(
+                storm::dd::BddImpl<T>::fromVector(*ptr_, detail::unwrap<T>(truthValues), detail::unwrap<T>(odd), detail::unwrap<T>(metaVariables)), &ddManager);
+        },
+        detail::Access::impl(ddManager));
+}
+
 template<typename ValueType>
-Bdd<LibraryType> Bdd<LibraryType>::fromVector(DdManager<LibraryType> const& ddManager, std::vector<ValueType> const& explicitValues, storm::dd::Odd const& odd,
-                                              std::set<storm::expressions::Variable> const& metaVariables, storm::logic::ComparisonType comparisonType,
-                                              ValueType value) {
-    return FromVectorHelper<LibraryType, ValueType>::fromVector(ddManager, explicitValues, odd, metaVariables, comparisonType, value);
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::fromVector(DdManager<LibraryType> const& ddManager, storm::storage::BitVector const& truthValues, storm::dd::Odd const& odd,
-                                              std::set<storm::expressions::Variable> const& metaVariables) {
-    return Bdd<LibraryType>(ddManager,
-                            InternalBdd<LibraryType>::fromVector(&ddManager.getInternalDdManager(), odd, ddManager.getSortedVariableIndices(metaVariables),
-                                                                 [&truthValues](uint64_t offset) { return truthValues[offset]; }),
-                            metaVariables);
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::getEncoding(DdManager<LibraryType> const& ddManager, uint64_t targetOffset, storm::dd::Odd const& odd,
-                                               std::set<storm::expressions::Variable> const& metaVariables) {
-    return Bdd<LibraryType>(ddManager,
-                            InternalBdd<LibraryType>::fromVector(&ddManager.getInternalDdManager(), odd, ddManager.getSortedVariableIndices(metaVariables),
-                                                                 [targetOffset](uint64_t offset) { return offset == targetOffset; }),
-                            metaVariables);
-}
-
-template<DdType LibraryType>
-bool Bdd<LibraryType>::operator==(Bdd<LibraryType> const& other) const {
-    return internalBdd == other.internalBdd;
-}
-
-template<DdType LibraryType>
-bool Bdd<LibraryType>::operator!=(Bdd<LibraryType> const& other) const {
-    return internalBdd != other.internalBdd;
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::ite(Bdd<LibraryType> const& thenBdd, Bdd<LibraryType> const& elseBdd) const {
-    std::set<storm::expressions::Variable> metaVariables = Dd<LibraryType>::joinMetaVariables(thenBdd, elseBdd);
-    metaVariables.insert(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end());
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.ite(thenBdd.internalBdd, elseBdd.internalBdd), metaVariables);
-}
-
-template<DdType LibraryType>
-template<typename ValueType>
-Add<LibraryType, ValueType> Bdd<LibraryType>::ite(Add<LibraryType, ValueType> const& thenAdd, Add<LibraryType, ValueType> const& elseAdd) const {
-    std::set<storm::expressions::Variable> metaVariables = Dd<LibraryType>::joinMetaVariables(thenAdd, elseAdd);
-    metaVariables.insert(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end());
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalBdd.ite(thenAdd.internalAdd, elseAdd.internalAdd), metaVariables);
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::operator||(Bdd<LibraryType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd || other.internalBdd, Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType>& Bdd<LibraryType>::operator|=(Bdd<LibraryType> const& other) {
-    this->addMetaVariables(other.getContainedMetaVariables());
-    internalBdd |= other.internalBdd;
-    return *this;
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::operator&&(Bdd<LibraryType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd && other.internalBdd, Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType>& Bdd<LibraryType>::operator&=(Bdd<LibraryType> const& other) {
-    this->addMetaVariables(other.getContainedMetaVariables());
-    internalBdd &= other.internalBdd;
-    return *this;
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::iff(Bdd<LibraryType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.iff(other.internalBdd), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::exclusiveOr(Bdd<LibraryType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.exclusiveOr(other.internalBdd), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::implies(Bdd<LibraryType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.implies(other.internalBdd), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::operator!() const {
-    return Bdd<LibraryType>(this->getDdManager(), !internalBdd, this->getContainedMetaVariables());
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType>& Bdd<LibraryType>::complement() {
-    internalBdd.complement();
-    return *this;
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::existsAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
-    Bdd<LibraryType> cube = getCube(this->getDdManager(), metaVariables);
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.existsAbstract(cube.getInternalBdd()), Dd<LibraryType>::subtractMetaVariables(*this, cube));
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::existsAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const {
-    Bdd<LibraryType> cube = getCube(this->getDdManager(), metaVariables);
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.existsAbstractRepresentative(cube.getInternalBdd()), this->getContainedMetaVariables());
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::universalAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
-    Bdd<LibraryType> cube = getCube(this->getDdManager(), metaVariables);
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.universalAbstract(cube.getInternalBdd()), Dd<LibraryType>::subtractMetaVariables(*this, cube));
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::andExists(Bdd<LibraryType> const& other, std::set<storm::expressions::Variable> const& existentialVariables) const {
-    Bdd<LibraryType> cube = getCube(this->getDdManager(), existentialVariables);
-
-    std::set<storm::expressions::Variable> unionOfMetaVariables;
-    std::set_union(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), other.getContainedMetaVariables().begin(),
-                   other.getContainedMetaVariables().end(), std::inserter(unionOfMetaVariables, unionOfMetaVariables.begin()));
-    std::set<storm::expressions::Variable> containedMetaVariables;
-    std::set_difference(unionOfMetaVariables.begin(), unionOfMetaVariables.end(), existentialVariables.begin(), existentialVariables.end(),
-                        std::inserter(containedMetaVariables, containedMetaVariables.begin()));
-
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.andExists(other.getInternalBdd(), cube.getInternalBdd()), containedMetaVariables);
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::constrain(Bdd<LibraryType> const& constraint) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.constrain(constraint.getInternalBdd()), Dd<LibraryType>::joinMetaVariables(*this, constraint));
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::restrict(Bdd<LibraryType> const& constraint) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.restrict(constraint.getInternalBdd()), Dd<LibraryType>::joinMetaVariables(*this, constraint));
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::relationalProduct(Bdd<LibraryType> const& relation, std::set<storm::expressions::Variable> const& rowMetaVariables,
-                                                     std::set<storm::expressions::Variable> const& columnMetaVariables) const {
-    std::set<storm::expressions::Variable> newMetaVariables;
-    std::set_difference(relation.getContainedMetaVariables().begin(), relation.getContainedMetaVariables().end(), columnMetaVariables.begin(),
-                        columnMetaVariables.end(), std::inserter(newMetaVariables, newMetaVariables.begin()));
-
-    std::vector<InternalBdd<LibraryType>> rowVariables;
-    for (auto const& metaVariable : rowMetaVariables) {
-        DdMetaVariable<LibraryType> const& variable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : variable.getDdVariables()) {
-            rowVariables.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::vector<InternalBdd<LibraryType>> columnVariables;
-    for (auto const& metaVariable : columnMetaVariables) {
-        DdMetaVariable<LibraryType> const& variable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : variable.getDdVariables()) {
-            columnVariables.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.relationalProduct(relation.getInternalBdd(), rowVariables, columnVariables), newMetaVariables);
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::inverseRelationalProduct(Bdd<LibraryType> const& relation, std::set<storm::expressions::Variable> const& rowMetaVariables,
-                                                            std::set<storm::expressions::Variable> const& columnMetaVariables) const {
-    std::set<storm::expressions::Variable> newMetaVariables;
-    std::set_difference(relation.getContainedMetaVariables().begin(), relation.getContainedMetaVariables().end(), columnMetaVariables.begin(),
-                        columnMetaVariables.end(), std::inserter(newMetaVariables, newMetaVariables.begin()));
-
-    std::vector<InternalBdd<LibraryType>> rowVariables;
-    for (auto const& metaVariable : rowMetaVariables) {
-        DdMetaVariable<LibraryType> const& variable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : variable.getDdVariables()) {
-            rowVariables.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::vector<InternalBdd<LibraryType>> columnVariables;
-    for (auto const& metaVariable : columnMetaVariables) {
-        DdMetaVariable<LibraryType> const& variable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : variable.getDdVariables()) {
-            columnVariables.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.inverseRelationalProduct(relation.getInternalBdd(), rowVariables, columnVariables),
-                            newMetaVariables);
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::inverseRelationalProductWithExtendedRelation(Bdd<LibraryType> const& relation,
-                                                                                std::set<storm::expressions::Variable> const& rowMetaVariables,
-                                                                                std::set<storm::expressions::Variable> const& columnMetaVariables) const {
-    std::set<storm::expressions::Variable> newMetaVariables;
-    std::set_difference(relation.getContainedMetaVariables().begin(), relation.getContainedMetaVariables().end(), columnMetaVariables.begin(),
-                        columnMetaVariables.end(), std::inserter(newMetaVariables, newMetaVariables.begin()));
-
-    std::vector<InternalBdd<LibraryType>> rowVariables;
-    for (auto const& metaVariable : rowMetaVariables) {
-        DdMetaVariable<LibraryType> const& variable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : variable.getDdVariables()) {
-            rowVariables.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::vector<InternalBdd<LibraryType>> columnVariables;
-    for (auto const& metaVariable : columnMetaVariables) {
-        DdMetaVariable<LibraryType> const& variable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : variable.getDdVariables()) {
-            columnVariables.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    return Bdd<LibraryType>(this->getDdManager(),
-                            internalBdd.inverseRelationalProductWithExtendedRelation(relation.getInternalBdd(), rowVariables, columnVariables),
-                            newMetaVariables);
-}
-
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::swapVariables(
-    std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const {
-    std::set<storm::expressions::Variable> newContainedMetaVariables;
-    std::set<storm::expressions::Variable> deletedMetaVariables;
-    std::vector<InternalBdd<LibraryType>> from;
-    std::vector<InternalBdd<LibraryType>> to;
-    for (auto const& metaVariablePair : metaVariablePairs) {
-        DdMetaVariable<LibraryType> const& variable1 = this->getDdManager().getMetaVariable(metaVariablePair.first);
-        DdMetaVariable<LibraryType> const& variable2 = this->getDdManager().getMetaVariable(metaVariablePair.second);
-
-        // Keep track of the contained meta variables in the DD.
-        if (this->containsMetaVariable(metaVariablePair.first)) {
-            if (this->containsMetaVariable(metaVariablePair.second)) {
-                // Nothing to do here.
+Bdd Bdd::fromVector(DdManager const& ddManager, std::vector<ValueType> const& explicitValues, Odd const& odd,
+                    std::set<storm::expressions::Variable> const& metaVariables, storm::logic::ComparisonType comparisonType, ValueType value) {
+    return std::visit(
+        [&]<DdType T>(std::unique_ptr<storm::dd::DdManagerImpl<T>> const& ptr_) -> Bdd {
+            if constexpr (BackendTraits<T>::template supportsValueType<ValueType>) {
+                return detail::lift(storm::dd::BddImpl<T>::template fromVector<ValueType>(*ptr_, detail::unwrap<T>(explicitValues), detail::unwrap<T>(odd),
+                                                                                          detail::unwrap<T>(metaVariables), detail::unwrap<T>(comparisonType),
+                                                                                          detail::unwrap<T>(value)),
+                                    &ddManager);
             } else {
-                newContainedMetaVariables.insert(metaVariablePair.second);
-                deletedMetaVariables.insert(metaVariablePair.first);
+                STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::NotSupportedException, "The selected DD library does not support the requested value type.");
             }
-        } else {
-            if (!this->containsMetaVariable(metaVariablePair.second)) {
-                // Nothing to do here.
-            } else {
-                newContainedMetaVariables.insert(metaVariablePair.first);
-                deletedMetaVariables.insert(metaVariablePair.second);
-            }
-        }
-
-        for (auto const& ddVariable : variable1.getDdVariables()) {
-            from.emplace_back(ddVariable.getInternalBdd());
-        }
-        for (auto const& ddVariable : variable2.getDdVariables()) {
-            to.emplace_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::set<storm::expressions::Variable> tmp;
-    std::set_difference(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), deletedMetaVariables.begin(),
-                        deletedMetaVariables.end(), std::inserter(tmp, tmp.begin()));
-    std::set<storm::expressions::Variable> containedMetaVariables;
-    std::set_union(tmp.begin(), tmp.end(), newContainedMetaVariables.begin(), newContainedMetaVariables.end(),
-                   std::inserter(containedMetaVariables, containedMetaVariables.begin()));
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.swapVariables(from, to), containedMetaVariables);
+        },
+        detail::Access::impl(ddManager));
 }
 
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::renameVariables(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const {
-    std::vector<InternalBdd<LibraryType>> fromBdds;
-    std::vector<InternalBdd<LibraryType>> toBdds;
-
-    for (auto const& metaVariable : from) {
-        STORM_LOG_THROW(this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename variable '" << metaVariable.getName() << "' that is not present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            fromBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-    for (auto const& metaVariable : to) {
-        STORM_LOG_THROW(!this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename to variable '" << metaVariable.getName() << "' that is already present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            toBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::set<storm::expressions::Variable> newContainedMetaVariables = to;
-    std::set_difference(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), from.begin(), from.end(),
-                        std::inserter(newContainedMetaVariables, newContainedMetaVariables.begin()));
-
-    STORM_LOG_THROW(fromBdds.size() == toBdds.size(), storm::exceptions::InvalidArgumentException, "Unable to rename mismatching meta variables.");
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.swapVariables(fromBdds, toBdds), newContainedMetaVariables);
+bool Bdd::operator==(Bdd const& other) const {
+    return std::visit([&]<DdType T>(storm::dd::BddImpl<T> const& self_) -> bool { return detail::lift(self_.operator==(detail::unwrap<T>(other)), manager_); },
+                      impl_);
 }
 
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::renameVariablesAbstract(std::set<storm::expressions::Variable> const& from,
-                                                           std::set<storm::expressions::Variable> const& to) const {
-    std::vector<InternalBdd<LibraryType>> fromBdds;
-    std::vector<InternalBdd<LibraryType>> toBdds;
-
-    for (auto const& metaVariable : from) {
-        STORM_LOG_THROW(this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename variable '" << metaVariable.getName() << "' that is not present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            fromBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-    std::sort(fromBdds.begin(), fromBdds.end(),
-              [](InternalBdd<LibraryType> const& a, InternalBdd<LibraryType> const& b) { return a.getLevel() < b.getLevel(); });
-    for (auto const& metaVariable : to) {
-        STORM_LOG_THROW(!this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename to variable '" << metaVariable.getName() << "' that is already present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            toBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-    std::sort(toBdds.begin(), toBdds.end(), [](InternalBdd<LibraryType> const& a, InternalBdd<LibraryType> const& b) { return a.getLevel() < b.getLevel(); });
-
-    std::set<storm::expressions::Variable> newContainedMetaVariables = to;
-    std::set_difference(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), from.begin(), from.end(),
-                        std::inserter(newContainedMetaVariables, newContainedMetaVariables.begin()));
-
-    STORM_LOG_ASSERT(fromBdds.size() >= toBdds.size(), "Unable to perform rename-abstract with mismatching sizes.");
-
-    if (fromBdds.size() == toBdds.size()) {
-        return Bdd<LibraryType>(this->getDdManager(), internalBdd.swapVariables(fromBdds, toBdds), newContainedMetaVariables);
-    } else {
-        InternalBdd<LibraryType> cube = this->getDdManager().getBddOne().getInternalBdd();
-        for (uint64_t index = toBdds.size(); index < fromBdds.size(); ++index) {
-            cube &= fromBdds[index];
-        }
-        fromBdds.resize(toBdds.size());
-
-        return Bdd<LibraryType>(this->getDdManager(), internalBdd.existsAbstract(cube).swapVariables(fromBdds, toBdds), newContainedMetaVariables);
-    }
+bool Bdd::operator!=(Bdd const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator!=), other);
 }
 
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::renameVariablesConcretize(std::set<storm::expressions::Variable> const& from,
-                                                             std::set<storm::expressions::Variable> const& to) const {
-    std::vector<InternalBdd<LibraryType>> fromBdds;
-    std::vector<InternalBdd<LibraryType>> toBdds;
-
-    for (auto const& metaVariable : from) {
-        STORM_LOG_THROW(this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename variable '" << metaVariable.getName() << "' that is not present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            fromBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-    std::sort(fromBdds.begin(), fromBdds.end(),
-              [](InternalBdd<LibraryType> const& a, InternalBdd<LibraryType> const& b) { return a.getLevel() < b.getLevel(); });
-    for (auto const& metaVariable : to) {
-        STORM_LOG_THROW(!this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename to variable '" << metaVariable.getName() << "' that is already present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            toBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-    std::sort(toBdds.begin(), toBdds.end(), [](InternalBdd<LibraryType> const& a, InternalBdd<LibraryType> const& b) { return a.getLevel() < b.getLevel(); });
-
-    std::set<storm::expressions::Variable> newContainedMetaVariables = to;
-    std::set_difference(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), from.begin(), from.end(),
-                        std::inserter(newContainedMetaVariables, newContainedMetaVariables.begin()));
-
-    STORM_LOG_ASSERT(toBdds.size() >= fromBdds.size(), "Unable to perform rename-concretize with mismatching sizes.");
-
-    if (fromBdds.size() == toBdds.size()) {
-        return Bdd<LibraryType>(this->getDdManager(), internalBdd.swapVariables(fromBdds, toBdds), newContainedMetaVariables);
-    } else {
-        InternalBdd<LibraryType> negatedCube = this->getDdManager().getBddOne().getInternalBdd();
-        for (uint64_t index = fromBdds.size(); index < toBdds.size(); ++index) {
-            negatedCube &= !toBdds[index];
-        }
-        toBdds.resize(fromBdds.size());
-
-        return Bdd<LibraryType>(this->getDdManager(), (internalBdd && negatedCube).swapVariables(fromBdds, toBdds), newContainedMetaVariables);
-    }
+Bdd Bdd::ite(Bdd const& thenBdd, Bdd const& elseBdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(ite), thenBdd, elseBdd);
 }
 
-template<DdType LibraryType>
 template<typename ValueType>
-Add<LibraryType, ValueType> Bdd<LibraryType>::toAdd() const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalBdd.template toAdd<ValueType>(), this->getContainedMetaVariables());
+Add<ValueType> Bdd::ite(Add<ValueType> const& thenAdd, Add<ValueType> const& elseAdd) const {
+    return detail::forwardSupporting<Add<ValueType>, ValueType>(manager_, impl_, STORM_DD_CALL_T(ite, ValueType), thenAdd, elseAdd);
 }
 
-template<DdType LibraryType>
-std::vector<Bdd<LibraryType>> Bdd<LibraryType>::split(std::set<storm::expressions::Variable> const& variables) const {
-    std::set<storm::expressions::Variable> remainingMetaVariables;
-    std::set_difference(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), variables.begin(), variables.end(),
-                        std::inserter(remainingMetaVariables, remainingMetaVariables.begin()));
-
-    std::vector<uint_fast64_t> ddGroupVariableIndices;
-    for (auto const& variable : variables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddGroupVariableIndices.push_back(ddVariable.getIndex());
-        }
-    }
-    std::ranges::sort(ddGroupVariableIndices);
-
-    std::vector<InternalBdd<LibraryType>> internalBddGroups = this->internalBdd.splitIntoGroups(ddGroupVariableIndices);
-    std::vector<Bdd<LibraryType>> groups;
-    for (auto const& internalBdd : internalBddGroups) {
-        groups.emplace_back(Bdd<LibraryType>(this->getDdManager(), internalBdd, remainingMetaVariables));
-    }
-
-    return groups;
+Bdd Bdd::operator||(Bdd const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator||), other);
 }
 
-template<DdType LibraryType>
-storm::storage::BitVector Bdd<LibraryType>::toVector(storm::dd::Odd const& rowOdd) const {
-    return internalBdd.toVector(rowOdd, this->getSortedVariableIndices());
+Bdd& Bdd::operator|=(Bdd const& other) {
+    detail::call(impl_, STORM_DD_CALL(operator|=), other);
+    return *this;
 }
 
-template<DdType LibraryType>
-std::pair<std::vector<storm::expressions::Expression>, std::unordered_map<uint_fast64_t, storm::expressions::Variable>> Bdd<LibraryType>::toExpression(
+Bdd Bdd::operator&&(Bdd const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator&&), other);
+}
+
+Bdd& Bdd::operator&=(Bdd const& other) {
+    detail::call(impl_, STORM_DD_CALL(operator&=), other);
+    return *this;
+}
+
+Bdd Bdd::iff(Bdd const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(iff), other);
+}
+
+Bdd Bdd::exclusiveOr(Bdd const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(exclusiveOr), other);
+}
+
+Bdd Bdd::implies(Bdd const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(implies), other);
+}
+
+Bdd Bdd::operator!() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator!));
+}
+
+Bdd& Bdd::complement() {
+    detail::call(impl_, STORM_DD_CALL(complement));
+    return *this;
+}
+
+Bdd Bdd::existsAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(existsAbstract), metaVariables);
+}
+
+Bdd Bdd::existsAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(existsAbstractRepresentative), metaVariables);
+}
+
+Bdd Bdd::universalAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(universalAbstract), metaVariables);
+}
+
+Bdd Bdd::andExists(Bdd const& other, std::set<storm::expressions::Variable> const& existentialVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(andExists), other, existentialVariables);
+}
+
+Bdd Bdd::constrain(Bdd const& constraint) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(constrain), constraint);
+}
+
+Bdd Bdd::restrict(Bdd const& constraint) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(restrict), constraint);
+}
+
+Bdd Bdd::relationalProduct(Bdd const& relation, std::set<storm::expressions::Variable> const& rowMetaVariables,
+                           std::set<storm::expressions::Variable> const& columnMetaVariables) const {
+    return std::visit(
+        [&]<DdType T>(storm::dd::BddImpl<T> const& self_) -> Bdd {
+            return detail::lift(
+                self_.relationalProduct(detail::unwrap<T>(relation), detail::unwrap<T>(rowMetaVariables), detail::unwrap<T>(columnMetaVariables)), manager_);
+        },
+        impl_);
+}
+
+Bdd Bdd::inverseRelationalProduct(Bdd const& relation, std::set<storm::expressions::Variable> const& rowMetaVariables,
+                                  std::set<storm::expressions::Variable> const& columnMetaVariables) const {
+    return std::visit(
+        [&]<DdType T>(storm::dd::BddImpl<T> const& self_) -> Bdd {
+            return detail::lift(
+                self_.inverseRelationalProduct(detail::unwrap<T>(relation), detail::unwrap<T>(rowMetaVariables), detail::unwrap<T>(columnMetaVariables)),
+                manager_);
+        },
+        impl_);
+}
+
+Bdd Bdd::inverseRelationalProductWithExtendedRelation(Bdd const& relation, std::set<storm::expressions::Variable> const& rowMetaVariables,
+                                                      std::set<storm::expressions::Variable> const& columnMetaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(inverseRelationalProductWithExtendedRelation), relation, rowMetaVariables, columnMetaVariables);
+}
+
+Bdd Bdd::swapVariables(std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(swapVariables), metaVariablePairs);
+}
+
+Bdd Bdd::renameVariables(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(renameVariables), from, to);
+}
+
+Bdd Bdd::renameVariablesAbstract(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(renameVariablesAbstract), from, to);
+}
+
+Bdd Bdd::renameVariablesConcretize(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(renameVariablesConcretize), from, to);
+}
+
+bool Bdd::isOne() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(isOne));
+}
+
+bool Bdd::isZero() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(isZero));
+}
+
+template<typename ValueType>
+Add<ValueType> Bdd::toAdd() const {
+    return detail::forwardSupporting<Add<ValueType>, ValueType>(manager_, impl_, STORM_DD_CALL_T(toAdd, ValueType));
+}
+
+std::vector<Bdd> Bdd::split(std::set<storm::expressions::Variable> const& variables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(split), variables);
+}
+
+storm::storage::BitVector Bdd::toVector(Odd const& rowOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toVector), rowOdd);
+}
+
+std::pair<std::vector<storm::expressions::Expression>, std::unordered_map<uint_fast64_t, storm::expressions::Variable>> Bdd::toExpression(
     storm::expressions::ExpressionManager& manager) const {
-    return internalBdd.toExpression(manager);
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toExpression), manager);
 }
 
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::getSupport() const {
-    return Bdd<LibraryType>(this->getDdManager(), internalBdd.getSupport(), this->getContainedMetaVariables());
+Bdd Bdd::getSupport() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getSupport));
 }
 
-template<DdType LibraryType>
-uint_fast64_t Bdd<LibraryType>::getNonZeroCount() const {
-    std::size_t numberOfDdVariables = 0;
-    for (auto const& metaVariable : this->getContainedMetaVariables()) {
-        numberOfDdVariables += this->getDdManager().getMetaVariable(metaVariable).getNumberOfDdVariables();
-    }
-    return internalBdd.getNonZeroCount(numberOfDdVariables);
+uint_fast64_t Bdd::getNonZeroCount() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getNonZeroCount));
 }
 
-template<DdType LibraryType>
-uint_fast64_t Bdd<LibraryType>::getLeafCount() const {
-    return internalBdd.getLeafCount();
+uint_fast64_t Bdd::getLeafCount() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getLeafCount));
 }
 
-template<DdType LibraryType>
-uint_fast64_t Bdd<LibraryType>::getNodeCount() const {
-    return internalBdd.getNodeCount();
+uint_fast64_t Bdd::getNodeCount() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getNodeCount));
 }
 
-template<DdType LibraryType>
-uint_fast64_t Bdd<LibraryType>::getIndex() const {
-    return internalBdd.getIndex();
+uint_fast64_t Bdd::getIndex() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getIndex));
 }
 
-template<DdType LibraryType>
-uint_fast64_t Bdd<LibraryType>::getLevel() const {
-    return internalBdd.getLevel();
+uint_fast64_t Bdd::getLevel() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getLevel));
 }
 
-template<DdType LibraryType>
-bool Bdd<LibraryType>::isOne() const {
-    return internalBdd.isOne();
+void Bdd::exportToDot(std::string const& filename, bool showVariablesIfPossible) const {
+    detail::call(impl_, STORM_DD_CALL(exportToDot), filename, showVariablesIfPossible);
 }
 
-template<DdType LibraryType>
-bool Bdd<LibraryType>::isZero() const {
-    return internalBdd.isZero();
+void Bdd::exportToText(std::string const& filename) const {
+    detail::call(impl_, STORM_DD_CALL(exportToText), filename);
 }
 
-template<DdType LibraryType>
-void Bdd<LibraryType>::exportToDot(std::string const& filename, bool showVariablesIfPossible) const {
-    internalBdd.exportToDot(filename, this->getDdManager().getDdVariableNames(), showVariablesIfPossible);
+Bdd Bdd::getCube(DdManager const& manager, std::set<storm::expressions::Variable> const& metaVariables) {
+    return std::visit(
+        [&]<DdType T>(std::unique_ptr<storm::dd::DdManagerImpl<T>> const& ptr_) -> Bdd {
+            return detail::lift(storm::dd::BddImpl<T>::getCube(*ptr_, detail::unwrap<T>(metaVariables)), &manager);
+        },
+        detail::Access::impl(manager));
 }
 
-template<DdType LibraryType>
-void Bdd<LibraryType>::exportToText(std::string const& filename) const {
-    internalBdd.exportToText(filename);
+Odd Bdd::createOdd() const {
+    return std::visit([&]<DdType T>(storm::dd::BddImpl<T> const& self_) -> Odd { return detail::lift(self_.createOdd(), manager_); }, impl_);
 }
 
-template<DdType LibraryType>
-Bdd<LibraryType> Bdd<LibraryType>::getCube(DdManager<LibraryType> const& manager, std::set<storm::expressions::Variable> const& metaVariables) {
-    Bdd<LibraryType> cube = manager.getBddOne();
-    for (auto const& metaVariable : metaVariables) {
-        cube &= manager.getMetaVariable(metaVariable).getCube();
-    }
-    return cube;
-}
-
-template<DdType LibraryType>
-Odd Bdd<LibraryType>::createOdd() const {
-    return internalBdd.createOdd(this->getSortedVariableIndices());
-}
-
-template<DdType LibraryType>
-InternalBdd<LibraryType> const& Bdd<LibraryType>::getInternalBdd() const {
-    return internalBdd;
-}
-
-template<DdType LibraryType>
 template<typename ValueType>
-std::vector<ValueType> Bdd<LibraryType>::filterExplicitVector(Odd const& odd, std::vector<ValueType> const& values) const {
-    std::vector<ValueType> result(this->getNonZeroCount());
-    internalBdd.filterExplicitVector(odd, this->getSortedVariableIndices(), values, result);
-    return result;
+std::vector<ValueType> Bdd::filterExplicitVector(Odd const& odd, std::vector<ValueType> const& values) const {
+    return detail::forwardSupporting<std::vector<ValueType>, ValueType>(manager_, impl_, STORM_DD_CALL_T(filterExplicitVector, ValueType), odd, values);
 }
 
-template<DdType LibraryType>
-storm::storage::BitVector Bdd<LibraryType>::filterExplicitVector(Odd const& odd, storm::storage::BitVector const& values) const {
-    storm::storage::BitVector result(this->getNonZeroCount());
-    internalBdd.filterExplicitVector(odd, this->getSortedVariableIndices(), values, result);
-    return result;
+storm::storage::BitVector Bdd::filterExplicitVector(Odd const& odd, storm::storage::BitVector const& values) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(filterExplicitVector), odd, values);
 }
 
-template class Bdd<DdType::CUDD>;
+template Bdd Bdd::fromVector<double>(DdManager const&, std::vector<double> const&, Odd const&, std::set<storm::expressions::Variable> const&,
+                                     storm::logic::ComparisonType, double);
+template Bdd Bdd::fromVector<storm::RationalNumber>(DdManager const&, std::vector<storm::RationalNumber> const&, Odd const&,
+                                                    std::set<storm::expressions::Variable> const&, storm::logic::ComparisonType, storm::RationalNumber);
+template Bdd Bdd::fromVector<storm::RationalFunction>(DdManager const&, std::vector<storm::RationalFunction> const&, Odd const&,
+                                                      std::set<storm::expressions::Variable> const&, storm::logic::ComparisonType, storm::RationalFunction);
+template Add<double> Bdd::ite<double>(Add<double> const&, Add<double> const&) const;
+template Add<uint_fast64_t> Bdd::ite<uint_fast64_t>(Add<uint_fast64_t> const&, Add<uint_fast64_t> const&) const;
+template Add<storm::RationalNumber> Bdd::ite<storm::RationalNumber>(Add<storm::RationalNumber> const&, Add<storm::RationalNumber> const&) const;
+template Add<storm::RationalFunction> Bdd::ite<storm::RationalFunction>(Add<storm::RationalFunction> const&, Add<storm::RationalFunction> const&) const;
+template Add<double> Bdd::toAdd<double>() const;
+template Add<uint_fast64_t> Bdd::toAdd<uint_fast64_t>() const;
+template Add<storm::RationalNumber> Bdd::toAdd<storm::RationalNumber>() const;
+template Add<storm::RationalFunction> Bdd::toAdd<storm::RationalFunction>() const;
+template std::vector<double> Bdd::filterExplicitVector<double>(Odd const&, std::vector<double> const&) const;
+template std::vector<uint_fast64_t> Bdd::filterExplicitVector<uint_fast64_t>(Odd const&, std::vector<uint_fast64_t> const&) const;
+template std::vector<storm::RationalNumber> Bdd::filterExplicitVector<storm::RationalNumber>(Odd const&, std::vector<storm::RationalNumber> const&) const;
+template std::vector<storm::RationalFunction> Bdd::filterExplicitVector<storm::RationalFunction>(Odd const&, std::vector<storm::RationalFunction> const&) const;
 
-template Bdd<DdType::CUDD> Bdd<DdType::CUDD>::fromVector(DdManager<DdType::CUDD> const& ddManager, std::vector<double> const& explicitValues,
-                                                         storm::dd::Odd const& odd, std::set<storm::expressions::Variable> const& metaVariables,
-                                                         storm::logic::ComparisonType comparisonType, double value);
-
-template Add<DdType::CUDD, double> Bdd<DdType::CUDD>::toAdd() const;
-template Add<DdType::CUDD, uint_fast64_t> Bdd<DdType::CUDD>::toAdd() const;
-
-template std::vector<double> Bdd<DdType::CUDD>::filterExplicitVector(Odd const& odd, std::vector<double> const& values) const;
-template std::vector<uint_fast64_t> Bdd<DdType::CUDD>::filterExplicitVector(Odd const& odd, std::vector<uint_fast64_t> const& values) const;
-
-template Add<DdType::CUDD, double> Bdd<DdType::CUDD>::ite(Add<DdType::CUDD, double> const& thenAdd, Add<DdType::CUDD, double> const& elseAdd) const;
-template Add<DdType::CUDD, uint_fast64_t> Bdd<DdType::CUDD>::ite(Add<DdType::CUDD, uint_fast64_t> const& thenAdd,
-                                                                 Add<DdType::CUDD, uint_fast64_t> const& elseAdd) const;
-
-template class Bdd<DdType::Sylvan>;
-
-template Bdd<DdType::Sylvan> Bdd<DdType::Sylvan>::fromVector(DdManager<DdType::Sylvan> const& ddManager, std::vector<double> const& explicitValues,
-                                                             storm::dd::Odd const& odd, std::set<storm::expressions::Variable> const& metaVariables,
-                                                             storm::logic::ComparisonType comparisonType, double value);
-
-template Bdd<DdType::Sylvan> Bdd<DdType::Sylvan>::fromVector(DdManager<DdType::Sylvan> const& ddManager,
-                                                             std::vector<storm::RationalNumber> const& explicitValues, storm::dd::Odd const& odd,
-                                                             std::set<storm::expressions::Variable> const& metaVariables,
-                                                             storm::logic::ComparisonType comparisonType, storm::RationalNumber value);
-template Bdd<DdType::Sylvan> Bdd<DdType::Sylvan>::fromVector(DdManager<DdType::Sylvan> const& ddManager,
-                                                             std::vector<storm::RationalFunction> const& explicitValues, storm::dd::Odd const& odd,
-                                                             std::set<storm::expressions::Variable> const& metaVariables,
-                                                             storm::logic::ComparisonType comparisonType, storm::RationalFunction value);
-
-template Add<DdType::Sylvan, double> Bdd<DdType::Sylvan>::toAdd() const;
-template Add<DdType::Sylvan, uint_fast64_t> Bdd<DdType::Sylvan>::toAdd() const;
-
-template Add<DdType::Sylvan, storm::RationalNumber> Bdd<DdType::Sylvan>::toAdd() const;
-template Add<DdType::Sylvan, storm::RationalFunction> Bdd<DdType::Sylvan>::toAdd() const;
-
-template std::vector<double> Bdd<DdType::Sylvan>::filterExplicitVector(Odd const& odd, std::vector<double> const& values) const;
-template std::vector<uint_fast64_t> Bdd<DdType::Sylvan>::filterExplicitVector(Odd const& odd, std::vector<uint_fast64_t> const& values) const;
-
-template std::vector<storm::RationalNumber> Bdd<DdType::Sylvan>::filterExplicitVector(Odd const& odd, std::vector<storm::RationalNumber> const& values) const;
-template std::vector<storm::RationalFunction> Bdd<DdType::Sylvan>::filterExplicitVector(Odd const& odd,
-                                                                                        std::vector<storm::RationalFunction> const& values) const;
-
-template Add<DdType::Sylvan, double> Bdd<DdType::Sylvan>::ite(Add<DdType::Sylvan, double> const& thenAdd, Add<DdType::Sylvan, double> const& elseAdd) const;
-template Add<DdType::Sylvan, uint_fast64_t> Bdd<DdType::Sylvan>::ite(Add<DdType::Sylvan, uint_fast64_t> const& thenAdd,
-                                                                     Add<DdType::Sylvan, uint_fast64_t> const& elseAdd) const;
-
-template Add<DdType::Sylvan, storm::RationalNumber> Bdd<DdType::Sylvan>::ite(Add<DdType::Sylvan, storm::RationalNumber> const& thenAdd,
-                                                                             Add<DdType::Sylvan, storm::RationalNumber> const& elseAdd) const;
-template Add<DdType::Sylvan, storm::RationalFunction> Bdd<DdType::Sylvan>::ite(Add<DdType::Sylvan, storm::RationalFunction> const& thenAdd,
-                                                                               Add<DdType::Sylvan, storm::RationalFunction> const& elseAdd) const;
 }  // namespace dd
 }  // namespace storm

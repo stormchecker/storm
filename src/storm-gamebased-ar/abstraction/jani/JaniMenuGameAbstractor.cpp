@@ -22,15 +22,15 @@ namespace storm::gbar {
 namespace abstraction {
 namespace jani {
 
-template<storm::dd::DdType DdType, typename ValueType>
-JaniMenuGameAbstractor<DdType, ValueType>::JaniMenuGameAbstractor(storm::Environment const& env, storm::jani::Model const& model,
-                                                                  std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory,
-                                                                  AbstractionOptions const& options)
-    : MenuGameAbstractor<DdType, ValueType>(options),
+template<typename ValueType>
+JaniMenuGameAbstractor<ValueType>::JaniMenuGameAbstractor(storm::Environment const& env, storm::jani::Model const& model,
+                                                          std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory,
+                                                          AbstractionOptions const& options)
+    : MenuGameAbstractor<ValueType>(options),
       model(model),
       smtSolverFactory(smtSolverFactory),
       abstractionInformation(env, model.getManager(), model.getAllExpressionVariables(), smtSolverFactory->create(model.getManager()),
-                             AbstractionInformationOptions(options.constraints)),
+                             AbstractionInformationOptions(options.constraints, options.ddType)),
       automata(),
       initialStateAbstractor(abstractionInformation, {model.getInitialStatesExpression()}, this->smtSolverFactory),
       restrictToValidBlocks(false),
@@ -83,13 +83,13 @@ JaniMenuGameAbstractor<DdType, ValueType>::JaniMenuGameAbstractor(storm::Environ
     edgeDecoratorAdd = automata.front().getEdgeDecoratorAdd();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::DdManager<DdType> const& JaniMenuGameAbstractor<DdType, ValueType>::getDdManager() const {
+template<typename ValueType>
+storm::dd::DdManager const& JaniMenuGameAbstractor<ValueType>::getDdManager() const {
     return abstractionInformation.getDdManager();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void JaniMenuGameAbstractor<DdType, ValueType>::refine(RefinementCommand const& command) {
+template<typename ValueType>
+void JaniMenuGameAbstractor<ValueType>::refine(RefinementCommand const& command) {
     // Add the predicates to the global list of predicates and gather their indices.
     std::vector<uint_fast64_t> predicateIndices;
     for (auto const& predicate : command.getPredicates()) {
@@ -113,8 +113,8 @@ void JaniMenuGameAbstractor<DdType, ValueType>::refine(RefinementCommand const& 
     refinementPerformed |= !command.getPredicates().empty();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-MenuGame<DdType, ValueType> JaniMenuGameAbstractor<DdType, ValueType>::abstract() {
+template<typename ValueType>
+MenuGame<ValueType> JaniMenuGameAbstractor<ValueType>::abstract() {
     if (refinementPerformed) {
         currentGame = buildGame();
         refinementPerformed = false;
@@ -122,53 +122,52 @@ MenuGame<DdType, ValueType> JaniMenuGameAbstractor<DdType, ValueType>::abstract(
     return *currentGame;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-AbstractionInformation<DdType> const& JaniMenuGameAbstractor<DdType, ValueType>::getAbstractionInformation() const {
+template<typename ValueType>
+AbstractionInformation const& JaniMenuGameAbstractor<ValueType>::getAbstractionInformation() const {
     return abstractionInformation;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::expressions::Expression const& JaniMenuGameAbstractor<DdType, ValueType>::getGuard(uint64_t player1Choice) const {
+template<typename ValueType>
+storm::expressions::Expression const& JaniMenuGameAbstractor<ValueType>::getGuard(uint64_t player1Choice) const {
     return automata.front().getGuard(player1Choice);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-uint64_t JaniMenuGameAbstractor<DdType, ValueType>::getNumberOfUpdates(uint64_t player1Choice) const {
+template<typename ValueType>
+uint64_t JaniMenuGameAbstractor<ValueType>::getNumberOfUpdates(uint64_t player1Choice) const {
     return automata.front().getNumberOfUpdates(player1Choice);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::map<storm::expressions::Variable, storm::expressions::Expression> JaniMenuGameAbstractor<DdType, ValueType>::getVariableUpdates(
-    uint64_t player1Choice, uint64_t auxiliaryChoice) const {
+template<typename ValueType>
+std::map<storm::expressions::Variable, storm::expressions::Expression> JaniMenuGameAbstractor<ValueType>::getVariableUpdates(uint64_t player1Choice,
+                                                                                                                             uint64_t auxiliaryChoice) const {
     return automata.front().getVariableUpdates(player1Choice, auxiliaryChoice);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::set<storm::expressions::Variable> const& JaniMenuGameAbstractor<DdType, ValueType>::getAssignedVariables(uint64_t player1Choice) const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& JaniMenuGameAbstractor<ValueType>::getAssignedVariables(uint64_t player1Choice) const {
     return automata.front().getAssignedVariables(player1Choice);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<uint64_t, uint64_t> JaniMenuGameAbstractor<DdType, ValueType>::getPlayer1ChoiceRange() const {
+template<typename ValueType>
+std::pair<uint64_t, uint64_t> JaniMenuGameAbstractor<ValueType>::getPlayer1ChoiceRange() const {
     return std::make_pair(0, automata.front().getNumberOfEdges());
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::expressions::Expression JaniMenuGameAbstractor<DdType, ValueType>::getInitialExpression() const {
+template<typename ValueType>
+storm::expressions::Expression JaniMenuGameAbstractor<ValueType>::getInitialExpression() const {
     return model.get().getInitialStatesExpression({model.get().getAutomaton(0)});
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> JaniMenuGameAbstractor<DdType, ValueType>::getStates(storm::expressions::Expression const& expression) {
-    storm::gbar::abstraction::ExpressionTranslator<DdType> translator(abstractionInformation,
-                                                                      smtSolverFactory->create(abstractionInformation.getExpressionManager()));
+template<typename ValueType>
+storm::dd::Bdd JaniMenuGameAbstractor<ValueType>::getStates(storm::expressions::Expression const& expression) {
+    storm::gbar::abstraction::ExpressionTranslator translator(abstractionInformation, smtSolverFactory->create(abstractionInformation.getExpressionManager()));
     return translator.translate(expression);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::unique_ptr<MenuGame<DdType, ValueType>> JaniMenuGameAbstractor<DdType, ValueType>::buildGame() {
+template<typename ValueType>
+std::unique_ptr<MenuGame<ValueType>> JaniMenuGameAbstractor<ValueType>::buildGame() {
     // As long as there is only one automaton, we only build its game representation.
-    GameBddResult<DdType> game = automata.front().abstract();
+    GameBddResult game = automata.front().abstract();
 
     // Add the locations to the transitions.
     game.bdd &= edgeDecoratorAdd.notZero();
@@ -183,7 +182,7 @@ std::unique_ptr<MenuGame<DdType, ValueType>> JaniMenuGameAbstractor<DdType, Valu
     successorAndAuxVariables.insert(auxVariables.begin(), auxVariables.end());
 
     storm::utility::Stopwatch relevantStatesWatch(true);
-    storm::dd::Bdd<DdType> nonTerminalStates = this->abstractionInformation.getDdManager().getBddOne();
+    storm::dd::Bdd nonTerminalStates = this->abstractionInformation.getDdManager().getBddOne();
     if (this->isRestrictToRelevantStatesSet()) {
         // Compute which states are non-terminal.
         for (auto const& expression : this->terminalStateExpressions) {
@@ -195,11 +194,11 @@ std::unique_ptr<MenuGame<DdType, ValueType>> JaniMenuGameAbstractor<DdType, Valu
     }
     relevantStatesWatch.stop();
 
-    storm::dd::Bdd<DdType> extendedTransitionRelation = nonTerminalStates && game.bdd;
-    storm::dd::Bdd<DdType> initialStates = initialLocationsBdd && initialStateAbstractor.getAbstractStates();
+    storm::dd::Bdd extendedTransitionRelation = nonTerminalStates && game.bdd;
+    storm::dd::Bdd initialStates = initialLocationsBdd && initialStateAbstractor.getAbstractStates();
     if (this->restrictToValidBlocks) {
         STORM_LOG_DEBUG("Restricting to valid blocks.");
-        storm::dd::Bdd<DdType> validBlocks = validBlockAbstractor.getValidBlocks();
+        storm::dd::Bdd validBlocks = validBlockAbstractor.getValidBlocks();
 
         // Compute the choices with only valid successors so we can restrict the game to these.
         auto choicesWithOnlyValidSuccessors =
@@ -212,17 +211,16 @@ std::unique_ptr<MenuGame<DdType, ValueType>> JaniMenuGameAbstractor<DdType, Valu
     }
 
     // Do a reachability analysis on the raw transition relation.
-    storm::dd::Bdd<DdType> transitionRelation = extendedTransitionRelation.existsAbstract(variablesToAbstract);
+    storm::dd::Bdd transitionRelation = extendedTransitionRelation.existsAbstract(variablesToAbstract);
     initialStates.addMetaVariables(abstractionInformation.getSourcePredicateVariables());
-    storm::dd::Bdd<DdType> reachableStates =
-        storm::utility::dd::computeReachableStates(initialStates, transitionRelation, abstractionInformation.getSourceVariables(),
-                                                   abstractionInformation.getSuccessorVariables())
-            .first;
+    storm::dd::Bdd reachableStates = storm::utility::dd::computeReachableStates(initialStates, transitionRelation, abstractionInformation.getSourceVariables(),
+                                                                                abstractionInformation.getSuccessorVariables())
+                                         .first;
 
     relevantStatesWatch.start();
     if (this->isRestrictToRelevantStatesSet() && this->hasTargetStateExpression()) {
         // Get the target state BDD.
-        storm::dd::Bdd<DdType> targetStates = reachableStates && this->getStates(this->getTargetStateExpression());
+        storm::dd::Bdd targetStates = reachableStates && this->getStates(this->getTargetStateExpression());
 
         // In the presence of target states, we keep only states that can reach the target states.
         reachableStates = storm::utility::dd::computeBackwardsReachableStates(
@@ -243,11 +241,11 @@ std::unique_ptr<MenuGame<DdType, ValueType>> JaniMenuGameAbstractor<DdType, Valu
 
     // Find the deadlock states in the model. Note that this does not find the 'deadlocks' in bottom states,
     // as the bottom states are not contained in the reachable states.
-    storm::dd::Bdd<DdType> deadlockStates = transitionRelation.existsAbstract(abstractionInformation.getSuccessorVariables());
+    storm::dd::Bdd deadlockStates = transitionRelation.existsAbstract(abstractionInformation.getSuccessorVariables());
     deadlockStates = reachableStates && !deadlockStates;
 
     // If there are deadlock states, we fix them now.
-    storm::dd::Add<DdType, ValueType> deadlockTransitions = abstractionInformation.getDdManager().template getAddZero<ValueType>();
+    storm::dd::Add<ValueType> deadlockTransitions = abstractionInformation.getDdManager().template getAddZero<ValueType>();
     if (!deadlockStates.isZero()) {
         deadlockTransitions = (deadlockStates && abstractionInformation.getAllPredicateIdentities() && abstractionInformation.getAllLocationIdentities() &&
                                abstractionInformation.encodePlayer1Choice(0, abstractionInformation.getPlayer1VariableCount()) &&
@@ -257,14 +255,14 @@ std::unique_ptr<MenuGame<DdType, ValueType>> JaniMenuGameAbstractor<DdType, Valu
     }
 
     // Compute bottom states and the appropriate transitions if necessary.
-    BottomStateResult<DdType> bottomStateResult(abstractionInformation.getDdManager().getBddZero(), abstractionInformation.getDdManager().getBddZero());
+    BottomStateResult bottomStateResult(abstractionInformation.getDdManager().getBddZero(), abstractionInformation.getDdManager().getBddZero());
     bottomStateResult = automata.front().getBottomStateTransitions(reachableStates, game.numberOfPlayer2Variables);
     bool hasBottomStates = !bottomStateResult.states.isZero();
 
     // Construct the transition matrix by cutting away the transitions of unreachable states.
     // Note that we also restrict the successor states of transitions, because there might be successors
     // that are not in the set of relevant states we restrict to.
-    storm::dd::Add<DdType, ValueType> transitionMatrix =
+    storm::dd::Add<ValueType> transitionMatrix =
         (extendedTransitionRelation && reachableStates && reachableStates.swapVariables(abstractionInformation.getExtendedSourceSuccessorVariablePairs()))
             .template toAdd<ValueType>();
     transitionMatrix *= edgeDecoratorAdd;
@@ -290,40 +288,38 @@ std::unique_ptr<MenuGame<DdType, ValueType>> JaniMenuGameAbstractor<DdType, Valu
     std::set<storm::expressions::Variable> allSuccessorVariables(abstractionInformation.getSuccessorVariables());
     allSuccessorVariables.insert(abstractionInformation.getBottomStateVariable(false));
 
-    return std::make_unique<MenuGame<DdType, ValueType>>(
+    return std::make_unique<MenuGame<ValueType>>(
         abstractionInformation.getDdManagerAsSharedPointer(), reachableStates, initialStates, abstractionInformation.getDdManager().getBddZero(),
         transitionMatrix, bottomStateResult.states, allSourceVariables, allSuccessorVariables, abstractionInformation.getExtendedSourceSuccessorVariablePairs(),
         std::set<storm::expressions::Variable>(abstractionInformation.getPlayer1Variables().begin(), abstractionInformation.getPlayer1Variables().end()),
         player2Variables, allNondeterminismVariables, auxVariables, abstractionInformation.getPredicateToBddMap());
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void JaniMenuGameAbstractor<DdType, ValueType>::exportToDot(std::string const& filename, storm::dd::Bdd<DdType> const& highlightStates,
-                                                            storm::dd::Bdd<DdType> const& filter) const {
+template<typename ValueType>
+void JaniMenuGameAbstractor<ValueType>::exportToDot(std::string const& filename, storm::dd::Bdd const& highlightStates, storm::dd::Bdd const& filter) const {
     this->exportToDot(*currentGame, filename, highlightStates, filter);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-uint64_t JaniMenuGameAbstractor<DdType, ValueType>::getNumberOfPredicates() const {
+template<typename ValueType>
+uint64_t JaniMenuGameAbstractor<ValueType>::getNumberOfPredicates() const {
     return abstractionInformation.getNumberOfPredicates();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void JaniMenuGameAbstractor<DdType, ValueType>::addTerminalStates(storm::expressions::Expression const& expression) {
+template<typename ValueType>
+void JaniMenuGameAbstractor<ValueType>::addTerminalStates(storm::expressions::Expression const& expression) {
     terminalStateExpressions.emplace_back(expression);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void JaniMenuGameAbstractor<DdType, ValueType>::notifyGuardsArePredicates() {
+template<typename ValueType>
+void JaniMenuGameAbstractor<ValueType>::notifyGuardsArePredicates() {
     for (auto& automaton : automata) {
         automaton.notifyGuardsArePredicates();
     }
 }
 
 // Explicitly instantiate the class.
-template class JaniMenuGameAbstractor<storm::dd::DdType::CUDD, double>;
-template class JaniMenuGameAbstractor<storm::dd::DdType::Sylvan, double>;
-template class JaniMenuGameAbstractor<storm::dd::DdType::Sylvan, storm::RationalNumber>;
+template class JaniMenuGameAbstractor<double>;
+template class JaniMenuGameAbstractor<storm::RationalNumber>;
 }  // namespace jani
 }  // namespace abstraction
 }  // namespace storm::gbar

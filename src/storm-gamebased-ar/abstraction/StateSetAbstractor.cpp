@@ -9,10 +9,10 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType, typename ValueType>
-StateSetAbstractor<DdType, ValueType>::StateSetAbstractor(AbstractionInformation<DdType>& abstractionInformation,
-                                                          std::vector<storm::expressions::Expression> const& statePredicates,
-                                                          std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory)
+template<typename ValueType>
+StateSetAbstractor<ValueType>::StateSetAbstractor(AbstractionInformation& abstractionInformation,
+                                                  std::vector<storm::expressions::Expression> const& statePredicates,
+                                                  std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory)
     : smtSolver(smtSolverFactory->create(abstractionInformation.getExpressionManager())),
       abstractionInformation(abstractionInformation),
       localExpressionInformation(abstractionInformation),
@@ -36,8 +36,8 @@ StateSetAbstractor<DdType, ValueType>::StateSetAbstractor(AbstractionInformation
     localExpressionInformation.relate(concretePredicateVariables);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void StateSetAbstractor<DdType, ValueType>::addMissingPredicates(std::set<uint_fast64_t> const& newRelevantPredicateIndices) {
+template<typename ValueType>
+void StateSetAbstractor<ValueType>::addMissingPredicates(std::set<uint_fast64_t> const& newRelevantPredicateIndices) {
     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> newPredicateVariables =
         this->getAbstractionInformation().declareNewVariables(relevantPredicatesAndVariables, newRelevantPredicateIndices);
 
@@ -52,8 +52,8 @@ void StateSetAbstractor<DdType, ValueType>::addMissingPredicates(std::set<uint_f
                  std::pair<storm::expressions::Variable, uint_fast64_t> const& secondPair) { return firstPair.second < secondPair.second; });
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void StateSetAbstractor<DdType, ValueType>::refine(std::vector<uint_fast64_t> const& newPredicates) {
+template<typename ValueType>
+void StateSetAbstractor<ValueType>::refine(std::vector<uint_fast64_t> const& newPredicates) {
     // Make the partition aware of the new predicates, which may make more predicates relevant to the abstraction.
     for (auto const& predicateIndex : newPredicates) {
         localExpressionInformation.addExpression(predicateIndex);
@@ -77,13 +77,13 @@ void StateSetAbstractor<DdType, ValueType>::refine(std::vector<uint_fast64_t> co
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void StateSetAbstractor<DdType, ValueType>::constrain(storm::expressions::Expression const& constraint) {
+template<typename ValueType>
+void StateSetAbstractor<ValueType>::constrain(storm::expressions::Expression const& constraint) {
     smtSolver->add(constraint);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void StateSetAbstractor<DdType, ValueType>::constrain(storm::dd::Bdd<DdType> const& newConstraint) {
+template<typename ValueType>
+void StateSetAbstractor<ValueType>::constrain(storm::dd::Bdd const& newConstraint) {
     // If the constraint is different from the last one, we add it to the solver.
     if (newConstraint != this->constraint) {
         constraint = newConstraint;
@@ -91,9 +91,9 @@ void StateSetAbstractor<DdType, ValueType>::constrain(storm::dd::Bdd<DdType> con
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> StateSetAbstractor<DdType, ValueType>::getStateBdd(storm::solver::SmtSolver::ModelReference const& model) const {
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddOne();
+template<typename ValueType>
+storm::dd::Bdd StateSetAbstractor<ValueType>::getStateBdd(storm::solver::SmtSolver::ModelReference const& model) const {
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddOne();
     for (auto const& variableIndexPair : relevantPredicatesAndVariables) {
         if (model.getBooleanValue(variableIndexPair.first)) {
             result &= this->getAbstractionInformation().encodePredicateAsSource(variableIndexPair.second);
@@ -104,11 +104,11 @@ storm::dd::Bdd<DdType> StateSetAbstractor<DdType, ValueType>::getStateBdd(storm:
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void StateSetAbstractor<DdType, ValueType>::recomputeCachedBdd() {
+template<typename ValueType>
+void StateSetAbstractor<ValueType>::recomputeCachedBdd() {
     STORM_LOG_TRACE("Recomputing BDD for state set abstraction.");
 
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddZero();
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddZero();
     smtSolver->allSat(decisionVariables, [&result, this](storm::solver::SmtSolver::ModelReference const& model) {
         result |= getStateBdd(model);
         return true;
@@ -117,8 +117,8 @@ void StateSetAbstractor<DdType, ValueType>::recomputeCachedBdd() {
     cachedBdd = result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void StateSetAbstractor<DdType, ValueType>::popConstraintBdd() {
+template<typename ValueType>
+void StateSetAbstractor<ValueType>::popConstraintBdd() {
     // If the last constraint was not the constant one BDD, we need to pop the constraint from the solver.
     if (this->constraint.isOne()) {
         return;
@@ -126,8 +126,8 @@ void StateSetAbstractor<DdType, ValueType>::popConstraintBdd() {
     smtSolver->pop();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void StateSetAbstractor<DdType, ValueType>::pushConstraintBdd() {
+template<typename ValueType>
+void StateSetAbstractor<ValueType>::pushConstraintBdd() {
     if (this->constraint.isOne()) {
         return;
     }
@@ -151,26 +151,25 @@ void StateSetAbstractor<DdType, ValueType>::pushConstraintBdd() {
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> StateSetAbstractor<DdType, ValueType>::getAbstractStates() {
+template<typename ValueType>
+storm::dd::Bdd StateSetAbstractor<ValueType>::getAbstractStates() {
     if (forceRecomputation) {
         this->recomputeCachedBdd();
     }
     return cachedBdd;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-AbstractionInformation<DdType>& StateSetAbstractor<DdType, ValueType>::getAbstractionInformation() {
+template<typename ValueType>
+AbstractionInformation& StateSetAbstractor<ValueType>::getAbstractionInformation() {
     return abstractionInformation.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-AbstractionInformation<DdType> const& StateSetAbstractor<DdType, ValueType>::getAbstractionInformation() const {
+template<typename ValueType>
+AbstractionInformation const& StateSetAbstractor<ValueType>::getAbstractionInformation() const {
     return abstractionInformation.get();
 }
 
-template class StateSetAbstractor<storm::dd::DdType::CUDD, double>;
-template class StateSetAbstractor<storm::dd::DdType::Sylvan, double>;
-template class StateSetAbstractor<storm::dd::DdType::Sylvan, storm::RationalNumber>;
+template class StateSetAbstractor<double>;
+template class StateSetAbstractor<storm::RationalNumber>;
 }  // namespace abstraction
 }  // namespace storm::gbar

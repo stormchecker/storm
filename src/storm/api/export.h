@@ -42,8 +42,8 @@ void exportSparseModelAsDrn(std::shared_ptr<storm::models::sparse::Model<ValueTy
     storm::io::explicitExportSparseModel(filename, model, parameterNames, options);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void exportSymbolicModelAsDrdd(std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> const& model, std::string const& filename) {
+template<typename ValueType>
+void exportSymbolicModelAsDrdd(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model, std::string const& filename) {
     storm::io::explicitExportSymbolicModel(filename, model);
 }
 
@@ -73,8 +73,8 @@ void exportSparseModelAsUmb(std::shared_ptr<storm::models::sparse::Model<ValueTy
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void exportSymbolicModelAsDot(std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> const& model, std::string const& filename) {
+template<typename ValueType>
+void exportSymbolicModelAsDot(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model, std::string const& filename) {
     model->writeDotToFile(filename);
 }
 

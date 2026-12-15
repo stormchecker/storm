@@ -4,21 +4,19 @@ namespace storm {
 namespace dd {
 namespace bisimulation {
 
-template<storm::dd::DdType DdType, typename ValueType>
-Signature<DdType, ValueType>::Signature(storm::dd::Add<DdType, ValueType> const& signatureAdd) : signatureAdd(signatureAdd) {
+template<typename ValueType>
+Signature<ValueType>::Signature(storm::dd::Add<ValueType> const& signatureAdd) : signatureAdd(signatureAdd) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> const& Signature<DdType, ValueType>::getSignatureAdd() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& Signature<ValueType>::getSignatureAdd() const {
     return signatureAdd;
 }
 
-template class Signature<storm::dd::DdType::CUDD, double>;
-
-template class Signature<storm::dd::DdType::Sylvan, double>;
-template class Signature<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class Signature<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class Signature<double>;
+template class Signature<storm::RationalNumber>;
+template class Signature<storm::RationalFunction>;
 
 }  // namespace bisimulation
 }  // namespace dd

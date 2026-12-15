@@ -11,18 +11,16 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type, typename ValueType>
-MenuGame<Type, ValueType>::MenuGame(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates,
-                                    storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
-                                    storm::dd::Bdd<Type> bottomStates, std::set<storm::expressions::Variable> const& rowVariables,
-                                    std::set<storm::expressions::Variable> const& columnVariables,
-                                    std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-                                    std::set<storm::expressions::Variable> const& player1Variables,
-                                    std::set<storm::expressions::Variable> const& player2Variables,
-                                    std::set<storm::expressions::Variable> const& allNondeterminismVariables,
-                                    std::set<storm::expressions::Variable> const& probabilisticBranchingVariables,
-                                    storm::expressions::ExpressionMap<storm::dd::Bdd<Type>> const& expressionToBddMap)
-    : storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType>(
+template<typename ValueType>
+MenuGame<ValueType>::MenuGame(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates,
+                              storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix, storm::dd::Bdd bottomStates,
+                              std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
+                              std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
+                              std::set<storm::expressions::Variable> const& player1Variables, std::set<storm::expressions::Variable> const& player2Variables,
+                              std::set<storm::expressions::Variable> const& allNondeterminismVariables,
+                              std::set<storm::expressions::Variable> const& probabilisticBranchingVariables,
+                              storm::expressions::ExpressionMap<storm::dd::Bdd> const& expressionToBddMap)
+    : storm::models::symbolic::StochasticTwoPlayerGame<ValueType>(
           manager, reachableStates, initialStates, deadlockStates, transitionMatrix.sumAbstract(probabilisticBranchingVariables), rowVariables, nullptr,
           columnVariables, rowColumnMetaVariablePairs, player1Variables, player2Variables, allNondeterminismVariables),
       extendedTransitionMatrix(transitionMatrix),
@@ -32,18 +30,18 @@ MenuGame<Type, ValueType>::MenuGame(std::shared_ptr<storm::dd::DdManager<Type>> 
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> MenuGame<Type, ValueType>::getStates(std::string const&) const {
+template<typename ValueType>
+storm::dd::Bdd MenuGame<ValueType>::getStates(std::string const&) const {
     STORM_LOG_THROW(false, storm::exceptions::InvalidOperationException, "Menu games do not provide labels.");
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> MenuGame<Type, ValueType>::getStates(storm::expressions::Expression const& expression) const {
+template<typename ValueType>
+storm::dd::Bdd MenuGame<ValueType>::getStates(storm::expressions::Expression const& expression) const {
     return this->getStates(expression, false);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> MenuGame<Type, ValueType>::getStates(storm::expressions::Expression const& expression, bool negated) const {
+template<typename ValueType>
+storm::dd::Bdd MenuGame<ValueType>::getStates(storm::expressions::Expression const& expression, bool negated) const {
     if (expression.isTrue()) {
         return this->getReachableStates();
     } else if (expression.isFalse()) {
@@ -60,29 +58,28 @@ storm::dd::Bdd<Type> MenuGame<Type, ValueType>::getStates(storm::expressions::Ex
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> MenuGame<Type, ValueType>::getBottomStates() const {
+template<typename ValueType>
+storm::dd::Bdd MenuGame<ValueType>::getBottomStates() const {
     return bottomStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> const& MenuGame<Type, ValueType>::getExtendedTransitionMatrix() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& MenuGame<ValueType>::getExtendedTransitionMatrix() const {
     return extendedTransitionMatrix;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> const& MenuGame<Type, ValueType>::getProbabilisticBranchingVariables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& MenuGame<ValueType>::getProbabilisticBranchingVariables() const {
     return probabilisticBranchingVariables;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool MenuGame<Type, ValueType>::hasLabel(std::string const&) const {
+template<typename ValueType>
+bool MenuGame<ValueType>::hasLabel(std::string const&) const {
     return false;
 }
 
-template class MenuGame<storm::dd::DdType::CUDD, double>;
-template class MenuGame<storm::dd::DdType::Sylvan, double>;
+template class MenuGame<double>;
+template class MenuGame<storm::RationalNumber>;
 
-template class MenuGame<storm::dd::DdType::Sylvan, storm::RationalNumber>;
 }  // namespace abstraction
 }  // namespace storm::gbar

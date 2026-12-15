@@ -9,91 +9,91 @@
 namespace storm {
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType Type, typename ValueType>
-StandardRewardModel<Type, ValueType>::StandardRewardModel(boost::optional<storm::dd::Add<Type, ValueType>> const& stateRewardVector,
-                                                          boost::optional<storm::dd::Add<Type, ValueType>> const& stateActionRewardVector,
-                                                          boost::optional<storm::dd::Add<Type, ValueType>> const& transitionRewardMatrix)
+template<typename ValueType>
+StandardRewardModel<ValueType>::StandardRewardModel(boost::optional<storm::dd::Add<ValueType>> const& stateRewardVector,
+                                                    boost::optional<storm::dd::Add<ValueType>> const& stateActionRewardVector,
+                                                    boost::optional<storm::dd::Add<ValueType>> const& transitionRewardMatrix)
     : optionalStateRewardVector(stateRewardVector),
       optionalStateActionRewardVector(stateActionRewardVector),
       optionalTransitionRewardMatrix(transitionRewardMatrix) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool StandardRewardModel<Type, ValueType>::empty() const {
+template<typename ValueType>
+bool StandardRewardModel<ValueType>::empty() const {
     return !(this->hasStateRewards() || this->hasStateActionRewards() || this->hasTransitionRewards());
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool StandardRewardModel<Type, ValueType>::hasStateRewards() const {
+template<typename ValueType>
+bool StandardRewardModel<ValueType>::hasStateRewards() const {
     return static_cast<bool>(this->optionalStateRewardVector);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool StandardRewardModel<Type, ValueType>::hasOnlyStateRewards() const {
+template<typename ValueType>
+bool StandardRewardModel<ValueType>::hasOnlyStateRewards() const {
     return this->hasStateRewards() && !this->hasStateActionRewards() && !this->hasTransitionRewards();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> const& StandardRewardModel<Type, ValueType>::getStateRewardVector() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& StandardRewardModel<ValueType>::getStateRewardVector() const {
     return this->optionalStateRewardVector.get();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType>& StandardRewardModel<Type, ValueType>::getStateRewardVector() {
+template<typename ValueType>
+storm::dd::Add<ValueType>& StandardRewardModel<ValueType>::getStateRewardVector() {
     return this->optionalStateRewardVector.get();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::optional<storm::dd::Add<Type, ValueType>> const& StandardRewardModel<Type, ValueType>::getOptionalStateRewardVector() const {
+template<typename ValueType>
+boost::optional<storm::dd::Add<ValueType>> const& StandardRewardModel<ValueType>::getOptionalStateRewardVector() const {
     return this->optionalStateRewardVector;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool StandardRewardModel<Type, ValueType>::hasStateActionRewards() const {
+template<typename ValueType>
+bool StandardRewardModel<ValueType>::hasStateActionRewards() const {
     return static_cast<bool>(this->optionalStateActionRewardVector);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> const& StandardRewardModel<Type, ValueType>::getStateActionRewardVector() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& StandardRewardModel<ValueType>::getStateActionRewardVector() const {
     return this->optionalStateActionRewardVector.get();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType>& StandardRewardModel<Type, ValueType>::getStateActionRewardVector() {
+template<typename ValueType>
+storm::dd::Add<ValueType>& StandardRewardModel<ValueType>::getStateActionRewardVector() {
     return this->optionalStateActionRewardVector.get();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::optional<storm::dd::Add<Type, ValueType>> const& StandardRewardModel<Type, ValueType>::getOptionalStateActionRewardVector() const {
+template<typename ValueType>
+boost::optional<storm::dd::Add<ValueType>> const& StandardRewardModel<ValueType>::getOptionalStateActionRewardVector() const {
     return this->optionalStateActionRewardVector;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool StandardRewardModel<Type, ValueType>::hasTransitionRewards() const {
+template<typename ValueType>
+bool StandardRewardModel<ValueType>::hasTransitionRewards() const {
     return static_cast<bool>(this->optionalTransitionRewardMatrix);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> const& StandardRewardModel<Type, ValueType>::getTransitionRewardMatrix() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& StandardRewardModel<ValueType>::getTransitionRewardMatrix() const {
     return this->optionalTransitionRewardMatrix.get();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType>& StandardRewardModel<Type, ValueType>::getTransitionRewardMatrix() {
+template<typename ValueType>
+storm::dd::Add<ValueType>& StandardRewardModel<ValueType>::getTransitionRewardMatrix() {
     return this->optionalTransitionRewardMatrix.get();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::optional<storm::dd::Add<Type, ValueType>> const& StandardRewardModel<Type, ValueType>::getOptionalTransitionRewardMatrix() const {
+template<typename ValueType>
+boost::optional<storm::dd::Add<ValueType>> const& StandardRewardModel<ValueType>::getOptionalTransitionRewardMatrix() const {
     return this->optionalTransitionRewardMatrix;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> StandardRewardModel<Type, ValueType>::getTotalRewardVector(
-    storm::dd::Add<Type, ValueType> const& filterAdd, storm::dd::Add<Type, ValueType> const& transitionMatrix,
-    std::set<storm::expressions::Variable> const& columnVariables) const {
-    storm::dd::Add<Type, ValueType> result = transitionMatrix.getDdManager().template getAddZero<ValueType>();
+template<typename ValueType>
+storm::dd::Add<ValueType> StandardRewardModel<ValueType>::getTotalRewardVector(storm::dd::Add<ValueType> const& filterAdd,
+                                                                               storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                               std::set<storm::expressions::Variable> const& columnVariables) const {
+    storm::dd::Add<ValueType> result = transitionMatrix.getDdManager().template getAddZero<ValueType>();
     if (this->hasStateRewards()) {
         result += filterAdd * optionalStateRewardVector.get();
     }
@@ -106,11 +106,12 @@ storm::dd::Add<Type, ValueType> StandardRewardModel<Type, ValueType>::getTotalRe
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> StandardRewardModel<Type, ValueType>::getTotalRewardVector(
-    storm::dd::Add<Type, ValueType> const& stateFilterAdd, storm::dd::Add<Type, ValueType> const& choiceFilterAdd,
-    storm::dd::Add<Type, ValueType> const& transitionMatrix, std::set<storm::expressions::Variable> const& columnVariables) const {
-    storm::dd::Add<Type, ValueType> result = transitionMatrix.getDdManager().template getAddZero<ValueType>();
+template<typename ValueType>
+storm::dd::Add<ValueType> StandardRewardModel<ValueType>::getTotalRewardVector(storm::dd::Add<ValueType> const& stateFilterAdd,
+                                                                               storm::dd::Add<ValueType> const& choiceFilterAdd,
+                                                                               storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                               std::set<storm::expressions::Variable> const& columnVariables) const {
+    storm::dd::Add<ValueType> result = transitionMatrix.getDdManager().template getAddZero<ValueType>();
     if (this->hasStateRewards()) {
         result += stateFilterAdd * choiceFilterAdd * optionalStateRewardVector.get();
     }
@@ -123,10 +124,10 @@ storm::dd::Add<Type, ValueType> StandardRewardModel<Type, ValueType>::getTotalRe
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> StandardRewardModel<Type, ValueType>::getTotalRewardVector(
-    storm::dd::Add<Type, ValueType> const& transitionMatrix, std::set<storm::expressions::Variable> const& columnVariables) const {
-    storm::dd::Add<Type, ValueType> result = transitionMatrix.getDdManager().template getAddZero<ValueType>();
+template<typename ValueType>
+storm::dd::Add<ValueType> StandardRewardModel<ValueType>::getTotalRewardVector(storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                               std::set<storm::expressions::Variable> const& columnVariables) const {
+    storm::dd::Add<ValueType> result = transitionMatrix.getDdManager().template getAddZero<ValueType>();
     if (this->hasStateRewards()) {
         result += optionalStateRewardVector.get();
     }
@@ -139,12 +140,11 @@ storm::dd::Add<Type, ValueType> StandardRewardModel<Type, ValueType>::getTotalRe
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> StandardRewardModel<Type, ValueType>::getTotalRewardVector(storm::dd::Add<Type, ValueType> const& transitionMatrix,
-                                                                                           std::set<storm::expressions::Variable> const& columnVariables,
-                                                                                           storm::dd::Add<Type, ValueType> const& weights,
-                                                                                           bool scaleTransAndActions) const {
-    storm::dd::Add<Type, ValueType> result = transitionMatrix.getDdManager().template getAddZero<ValueType>();
+template<typename ValueType>
+storm::dd::Add<ValueType> StandardRewardModel<ValueType>::getTotalRewardVector(storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                               std::set<storm::expressions::Variable> const& columnVariables,
+                                                                               storm::dd::Add<ValueType> const& weights, bool scaleTransAndActions) const {
+    storm::dd::Add<ValueType> result = transitionMatrix.getDdManager().template getAddZero<ValueType>();
     if (this->hasStateRewards()) {
         result += optionalStateRewardVector.get();
     }
@@ -161,8 +161,8 @@ storm::dd::Add<Type, ValueType> StandardRewardModel<Type, ValueType>::getTotalRe
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-StandardRewardModel<Type, ValueType>& StandardRewardModel<Type, ValueType>::operator*=(storm::dd::Add<Type, ValueType> const& filter) {
+template<typename ValueType>
+StandardRewardModel<ValueType>& StandardRewardModel<ValueType>::operator*=(storm::dd::Add<ValueType> const& filter) {
     if (this->hasStateRewards()) {
         this->optionalStateRewardVector.get() *= filter;
     }
@@ -176,19 +176,19 @@ StandardRewardModel<Type, ValueType>& StandardRewardModel<Type, ValueType>::oper
     return *this;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-StandardRewardModel<Type, ValueType> StandardRewardModel<Type, ValueType>::divideStateRewardVector(storm::dd::Add<Type, ValueType> const& divisor) const {
-    boost::optional<storm::dd::Add<Type, ValueType>> modifiedStateRewardVector;
+template<typename ValueType>
+StandardRewardModel<ValueType> StandardRewardModel<ValueType>::divideStateRewardVector(storm::dd::Add<ValueType> const& divisor) const {
+    boost::optional<storm::dd::Add<ValueType>> modifiedStateRewardVector;
     if (this->hasStateRewards()) {
         modifiedStateRewardVector = this->optionalStateRewardVector.get() / divisor;
     }
-    return StandardRewardModel<Type, ValueType>(modifiedStateRewardVector, this->optionalStateActionRewardVector, this->optionalTransitionRewardMatrix);
+    return StandardRewardModel<ValueType>(modifiedStateRewardVector, this->optionalStateActionRewardVector, this->optionalTransitionRewardMatrix);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void StandardRewardModel<Type, ValueType>::reduceToStateBasedRewards(storm::dd::Add<Type, ValueType> const& transitionMatrix,
-                                                                     std::set<storm::expressions::Variable> const& rowVariables,
-                                                                     std::set<storm::expressions::Variable> const& columnVariables, bool reduceToStateRewards) {
+template<typename ValueType>
+void StandardRewardModel<ValueType>::reduceToStateBasedRewards(storm::dd::Add<ValueType> const& transitionMatrix,
+                                                               std::set<storm::expressions::Variable> const& rowVariables,
+                                                               std::set<storm::expressions::Variable> const& columnVariables, bool reduceToStateRewards) {
     if (this->hasTransitionRewards()) {
         if (this->hasStateActionRewards()) {
             this->optionalStateActionRewardVector.get() += transitionMatrix.multiplyMatrix(this->getTransitionRewardMatrix(), columnVariables);
@@ -210,21 +210,20 @@ void StandardRewardModel<Type, ValueType>::reduceToStateBasedRewards(storm::dd::
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 template<typename NewValueType>
-StandardRewardModel<Type, NewValueType> StandardRewardModel<Type, ValueType>::toValueType() const {
-    return StandardRewardModel<Type, NewValueType>(
+StandardRewardModel<NewValueType> StandardRewardModel<ValueType>::toValueType() const {
+    return StandardRewardModel<NewValueType>(
         this->hasStateRewards() ? boost::make_optional(this->getStateRewardVector().template toValueType<NewValueType>()) : boost::none,
         this->hasStateActionRewards() ? boost::make_optional(this->getStateActionRewardVector().template toValueType<NewValueType>()) : boost::none,
         this->hasTransitionRewards() ? boost::make_optional(this->getTransitionRewardMatrix().template toValueType<NewValueType>()) : boost::none);
 }
 
-template class StandardRewardModel<storm::dd::DdType::CUDD, double>;
+template class StandardRewardModel<double>;
+template class StandardRewardModel<storm::RationalNumber>;
+template class StandardRewardModel<storm::RationalFunction>;
 
-template class StandardRewardModel<storm::dd::DdType::Sylvan, double>;
-template class StandardRewardModel<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template StandardRewardModel<storm::dd::DdType::Sylvan, double> StandardRewardModel<storm::dd::DdType::Sylvan, storm::RationalNumber>::toValueType() const;
-template class StandardRewardModel<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template StandardRewardModel<double> StandardRewardModel<storm::RationalNumber>::toValueType() const;
 
 }  // namespace symbolic
 }  // namespace models

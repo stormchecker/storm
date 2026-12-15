@@ -1,17 +1,15 @@
 #pragma once
 
 #include "storm/dd/Bdd.h"
-#include "storm/dd/DdType.h"
 #include "storm/modelchecker/results/QualitativeCheckResult.h"
 
 namespace storm {
 namespace modelchecker {
-template<storm::dd::DdType Type>
 class SymbolicQualitativeCheckResult : public QualitativeCheckResult {
    public:
     SymbolicQualitativeCheckResult() = default;
-    SymbolicQualitativeCheckResult(storm::dd::Bdd<Type> const& reachableStates, storm::dd::Bdd<Type> const& truthValues);
-    SymbolicQualitativeCheckResult(storm::dd::Bdd<Type> const& reachableStates, storm::dd::Bdd<Type> const& states, storm::dd::Bdd<Type> const& truthValues);
+    SymbolicQualitativeCheckResult(storm::dd::Bdd const& reachableStates, storm::dd::Bdd const& truthValues);
+    SymbolicQualitativeCheckResult(storm::dd::Bdd const& reachableStates, storm::dd::Bdd const& states, storm::dd::Bdd const& truthValues);
 
     SymbolicQualitativeCheckResult(SymbolicQualitativeCheckResult const& other) = default;
     SymbolicQualitativeCheckResult& operator=(SymbolicQualitativeCheckResult const& other) = default;
@@ -33,9 +31,9 @@ class SymbolicQualitativeCheckResult : public QualitativeCheckResult {
     virtual bool forallTrue() const override;
     virtual uint64_t count() const override;
 
-    storm::dd::Bdd<Type> const& getTruthValuesVector() const;
-    storm::dd::Bdd<Type> const& getStates() const;
-    storm::dd::Bdd<Type> const& getReachableStates() const;
+    storm::dd::Bdd const& getTruthValuesVector() const;
+    storm::dd::Bdd const& getStates() const;
+    storm::dd::Bdd const& getReachableStates() const;
 
     virtual std::ostream& writeToStream(std::ostream& out) const override;
 
@@ -43,13 +41,13 @@ class SymbolicQualitativeCheckResult : public QualitativeCheckResult {
 
    private:
     // The set of all reachable states.
-    storm::dd::Bdd<Type> reachableStates;
+    storm::dd::Bdd reachableStates;
 
     // The set of states for which this check result contains values.
-    storm::dd::Bdd<Type> states;
+    storm::dd::Bdd states;
 
     // The values of the qualitative check result.
-    storm::dd::Bdd<Type> truthValues;
+    storm::dd::Bdd truthValues;
 };
 }  // namespace modelchecker
 }  // namespace storm

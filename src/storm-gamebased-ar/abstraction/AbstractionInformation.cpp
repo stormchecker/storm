@@ -13,39 +13,34 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType>
-AbstractionInformation<DdType>::AbstractionInformation(storm::Environment const& env, storm::expressions::ExpressionManager& expressionManager,
-                                                       std::set<storm::expressions::Variable> const& abstractedVariables,
-                                                       std::unique_ptr<storm::solver::SmtSolver>&& smtSolver, AbstractionInformationOptions const& options)
+AbstractionInformation::AbstractionInformation(storm::Environment const& env, storm::expressions::ExpressionManager& expressionManager,
+                                               std::set<storm::expressions::Variable> const& abstractedVariables,
+                                               std::unique_ptr<storm::solver::SmtSolver>&& smtSolver, AbstractionInformationOptions const& options)
     : expressionManager(expressionManager),
       equivalenceChecker(std::move(smtSolver)),
       abstractedVariables(abstractedVariables),
       constraints(options.constraints),
-      ddManager(std::make_shared<storm::dd::DdManager<DdType>>(env)),
+      ddManager(storm::dd::DdManager::create(options.ddType, env)),
       allPredicateIdentities(ddManager->getBddOne()),
       allLocationIdentities(ddManager->getBddOne()),
       expressionToBddMap() {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType>
-void AbstractionInformation<DdType>::addExpressionVariable(storm::expressions::Variable const& variable) {
+void AbstractionInformation::addExpressionVariable(storm::expressions::Variable const& variable) {
     abstractedVariables.insert(variable);
 }
 
-template<storm::dd::DdType DdType>
-void AbstractionInformation<DdType>::addExpressionVariable(storm::expressions::Variable const& variable, storm::expressions::Expression const& constraint) {
+void AbstractionInformation::addExpressionVariable(storm::expressions::Variable const& variable, storm::expressions::Expression const& constraint) {
     addExpressionVariable(variable);
     addConstraint(constraint);
 }
 
-template<storm::dd::DdType DdType>
-void AbstractionInformation<DdType>::addConstraint(storm::expressions::Expression const& constraint) {
+void AbstractionInformation::addConstraint(storm::expressions::Expression const& constraint) {
     constraints.push_back(constraint);
 }
 
-template<storm::dd::DdType DdType>
-uint_fast64_t AbstractionInformation<DdType>::getOrAddPredicate(storm::expressions::Expression const& predicate) {
+uint_fast64_t AbstractionInformation::getOrAddPredicate(storm::expressions::Expression const& predicate) {
     // Check if we already have an equivalent predicate.
     for (uint64_t index = 0; index < predicates.size(); ++index) {
         auto const& oldPredicate = predicates[index];
@@ -83,8 +78,7 @@ uint_fast64_t AbstractionInformation<DdType>::getOrAddPredicate(storm::expressio
     return predicateIndex;
 }
 
-template<storm::dd::DdType DdType>
-std::vector<uint_fast64_t> AbstractionInformation<DdType>::addPredicates(std::vector<storm::expressions::Expression> const& predicates) {
+std::vector<uint_fast64_t> AbstractionInformation::addPredicates(std::vector<storm::expressions::Expression> const& predicates) {
     std::vector<uint_fast64_t> predicateIndices;
     for (auto const& predicate : predicates) {
         predicateIndices.push_back(this->getOrAddPredicate(predicate));
@@ -92,48 +86,39 @@ std::vector<uint_fast64_t> AbstractionInformation<DdType>::addPredicates(std::ve
     return predicateIndices;
 }
 
-template<storm::dd::DdType DdType>
-std::vector<storm::expressions::Expression> const& AbstractionInformation<DdType>::getConstraints() const {
+std::vector<storm::expressions::Expression> const& AbstractionInformation::getConstraints() const {
     return constraints;
 }
 
-template<storm::dd::DdType DdType>
-storm::expressions::ExpressionManager& AbstractionInformation<DdType>::getExpressionManager() {
+storm::expressions::ExpressionManager& AbstractionInformation::getExpressionManager() {
     return expressionManager.get();
 }
 
-template<storm::dd::DdType DdType>
-storm::expressions::ExpressionManager const& AbstractionInformation<DdType>::getExpressionManager() const {
+storm::expressions::ExpressionManager const& AbstractionInformation::getExpressionManager() const {
     return expressionManager.get();
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::DdManager<DdType>& AbstractionInformation<DdType>::getDdManager() {
+storm::dd::DdManager& AbstractionInformation::getDdManager() {
     return *ddManager;
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::DdManager<DdType> const& AbstractionInformation<DdType>::getDdManager() const {
+storm::dd::DdManager const& AbstractionInformation::getDdManager() const {
     return *ddManager;
 }
 
-template<storm::dd::DdType DdType>
-std::shared_ptr<storm::dd::DdManager<DdType>> AbstractionInformation<DdType>::getDdManagerAsSharedPointer() {
+std::shared_ptr<storm::dd::DdManager> AbstractionInformation::getDdManagerAsSharedPointer() {
     return ddManager;
 }
 
-template<storm::dd::DdType DdType>
-std::shared_ptr<storm::dd::DdManager<DdType> const> AbstractionInformation<DdType>::getDdManagerAsSharedPointer() const {
+std::shared_ptr<storm::dd::DdManager const> AbstractionInformation::getDdManagerAsSharedPointer() const {
     return ddManager;
 }
 
-template<storm::dd::DdType DdType>
-std::vector<storm::expressions::Expression> const& AbstractionInformation<DdType>::getPredicates() const {
+std::vector<storm::expressions::Expression> const& AbstractionInformation::getPredicates() const {
     return predicates;
 }
 
-template<storm::dd::DdType DdType>
-std::vector<storm::expressions::Expression> AbstractionInformation<DdType>::getPredicates(storm::storage::BitVector const& predicateValuation) const {
+std::vector<storm::expressions::Expression> AbstractionInformation::getPredicates(storm::storage::BitVector const& predicateValuation) const {
     STORM_LOG_ASSERT(predicateValuation.size() == this->getNumberOfPredicates(), "Size of predicate valuation does not match number of predicates.");
 
     std::vector<storm::expressions::Expression> result;
@@ -148,9 +133,7 @@ std::vector<storm::expressions::Expression> AbstractionInformation<DdType>::getP
     return result;
 }
 
-template<storm::dd::DdType DdType>
-std::vector<storm::expressions::Expression> AbstractionInformation<DdType>::getPredicatesExcludingBottom(
-    storm::storage::BitVector const& predicateValuation) const {
+std::vector<storm::expressions::Expression> AbstractionInformation::getPredicatesExcludingBottom(storm::storage::BitVector const& predicateValuation) const {
     uint64_t offset = 1 + this->getNumberOfDdSourceLocationVariables();
     STORM_LOG_ASSERT(predicateValuation.size() == this->getNumberOfPredicates() + offset, "Size of predicate valuation does not match number of predicates.");
 
@@ -166,35 +149,29 @@ std::vector<storm::expressions::Expression> AbstractionInformation<DdType>::getP
     return result;
 }
 
-template<storm::dd::DdType DdType>
-storm::expressions::Expression const& AbstractionInformation<DdType>::getPredicateByIndex(uint_fast64_t index) const {
+storm::expressions::Expression const& AbstractionInformation::getPredicateByIndex(uint_fast64_t index) const {
     return predicates[index];
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> AbstractionInformation<DdType>::getPredicateSourceVariable(storm::expressions::Expression const& predicate) const {
+storm::dd::Bdd AbstractionInformation::getPredicateSourceVariable(storm::expressions::Expression const& predicate) const {
     auto indexIt = predicateToIndexMap.find(predicate);
     STORM_LOG_THROW(indexIt != predicateToIndexMap.end(), storm::exceptions::InvalidOperationException, "Cannot retrieve BDD for unknown predicate.");
     return predicateBdds[indexIt->second].first;
 }
 
-template<storm::dd::DdType DdType>
-bool AbstractionInformation<DdType>::hasPredicate(storm::expressions::Expression const& predicate) const {
+bool AbstractionInformation::hasPredicate(storm::expressions::Expression const& predicate) const {
     return predicateToIndexMap.find(predicate) != predicateToIndexMap.end();
 }
 
-template<storm::dd::DdType DdType>
-std::size_t AbstractionInformation<DdType>::getNumberOfPredicates() const {
+std::size_t AbstractionInformation::getNumberOfPredicates() const {
     return predicates.size();
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& AbstractionInformation<DdType>::getAbstractedVariables() const {
+std::set<storm::expressions::Variable> const& AbstractionInformation::getAbstractedVariables() const {
     return abstractedVariables;
 }
 
-template<storm::dd::DdType DdType>
-void AbstractionInformation<DdType>::createEncodingVariables(uint64_t player1VariableCount, uint64_t player2VariableCount, uint64_t auxVariableCount) {
+void AbstractionInformation::createEncodingVariables(uint64_t player1VariableCount, uint64_t player2VariableCount, uint64_t auxVariableCount) {
     STORM_LOG_THROW(player1Variables.empty() && player2Variables.empty() && auxVariables.empty(), storm::exceptions::InvalidOperationException,
                     "Variables have already been created.");
 
@@ -224,144 +201,115 @@ void AbstractionInformation<DdType>::createEncodingVariables(uint64_t player1Var
     extendedPredicateDdVariables.push_back(bottomStateVariables);
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> AbstractionInformation<DdType>::encodePlayer1Choice(uint_fast64_t index, uint_fast64_t end) const {
+storm::dd::Bdd AbstractionInformation::encodePlayer1Choice(uint_fast64_t index, uint_fast64_t end) const {
     return encodeChoice(index, 0, end, player1VariableBdds);
 }
 
-template<storm::dd::DdType DdType>
-uint_fast64_t AbstractionInformation<DdType>::decodePlayer1Choice(storm::expressions::Valuation const& valuation, uint_fast64_t end) const {
+uint_fast64_t AbstractionInformation::decodePlayer1Choice(storm::expressions::Valuation const& valuation, uint_fast64_t end) const {
     return decodeChoice(valuation, 0, end, player1Variables);
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> AbstractionInformation<DdType>::encodePlayer2Choice(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end) const {
+storm::dd::Bdd AbstractionInformation::encodePlayer2Choice(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end) const {
     return encodeChoice(index, start, end, player2VariableBdds);
 }
 
-template<storm::dd::DdType DdType>
-uint_fast64_t AbstractionInformation<DdType>::decodePlayer2Choice(storm::expressions::Valuation const& valuation, uint_fast64_t end) const {
+uint_fast64_t AbstractionInformation::decodePlayer2Choice(storm::expressions::Valuation const& valuation, uint_fast64_t end) const {
     return decodeChoice(valuation, 0, end, player2Variables);
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> AbstractionInformation<DdType>::encodeAux(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end) const {
+storm::dd::Bdd AbstractionInformation::encodeAux(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end) const {
     return encodeChoice(index, start, end, auxVariableBdds);
 }
 
-template<storm::dd::DdType DdType>
-uint_fast64_t AbstractionInformation<DdType>::decodeAux(storm::expressions::Valuation const& valuation, uint_fast64_t start, uint_fast64_t end) const {
+uint_fast64_t AbstractionInformation::decodeAux(storm::expressions::Valuation const& valuation, uint_fast64_t start, uint_fast64_t end) const {
     return decodeChoice(valuation, start, end, auxVariables);
 }
 
-template<storm::dd::DdType DdType>
-std::vector<storm::expressions::Variable> const& AbstractionInformation<DdType>::getPlayer1Variables() const {
+std::vector<storm::expressions::Variable> const& AbstractionInformation::getPlayer1Variables() const {
     return player1Variables;
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> AbstractionInformation<DdType>::getPlayer1VariableSet(uint_fast64_t count) const {
+std::set<storm::expressions::Variable> AbstractionInformation::getPlayer1VariableSet(uint_fast64_t count) const {
     return std::set<storm::expressions::Variable>(player1Variables.begin(), player1Variables.begin() + count);
 }
 
-template<storm::dd::DdType DdType>
-std::vector<storm::expressions::Variable> const& AbstractionInformation<DdType>::getPlayer2Variables() const {
+std::vector<storm::expressions::Variable> const& AbstractionInformation::getPlayer2Variables() const {
     return player2Variables;
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> AbstractionInformation<DdType>::getPlayer2VariableSet(uint_fast64_t count) const {
+std::set<storm::expressions::Variable> AbstractionInformation::getPlayer2VariableSet(uint_fast64_t count) const {
     return std::set<storm::expressions::Variable>(player2Variables.begin(), player2Variables.begin() + count);
 }
 
-template<storm::dd::DdType DdType>
-std::vector<storm::expressions::Variable> const& AbstractionInformation<DdType>::getAuxVariables() const {
+std::vector<storm::expressions::Variable> const& AbstractionInformation::getAuxVariables() const {
     return auxVariables;
 }
 
-template<storm::dd::DdType DdType>
-storm::expressions::Variable const& AbstractionInformation<DdType>::getAuxVariable(uint_fast64_t index) const {
+storm::expressions::Variable const& AbstractionInformation::getAuxVariable(uint_fast64_t index) const {
     return auxVariables[index];
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> AbstractionInformation<DdType>::getAuxVariableSet(uint_fast64_t start, uint_fast64_t end) const {
+std::set<storm::expressions::Variable> AbstractionInformation::getAuxVariableSet(uint_fast64_t start, uint_fast64_t end) const {
     return std::set<storm::expressions::Variable>(auxVariables.begin() + start, auxVariables.begin() + end);
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& AbstractionInformation<DdType>::getSourceVariables() const {
+std::set<storm::expressions::Variable> const& AbstractionInformation::getSourceVariables() const {
     return sourceVariables;
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& AbstractionInformation<DdType>::getSuccessorVariables() const {
+std::set<storm::expressions::Variable> const& AbstractionInformation::getSuccessorVariables() const {
     return successorVariables;
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& AbstractionInformation<DdType>::getSourcePredicateVariables() const {
+std::set<storm::expressions::Variable> const& AbstractionInformation::getSourcePredicateVariables() const {
     return sourcePredicateVariables;
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& AbstractionInformation<DdType>::getSuccessorPredicateVariables() const {
+std::set<storm::expressions::Variable> const& AbstractionInformation::getSuccessorPredicateVariables() const {
     return successorPredicateVariables;
 }
 
-template<storm::dd::DdType DdType>
-std::vector<storm::expressions::Variable> const& AbstractionInformation<DdType>::getOrderedSourcePredicateVariables() const {
+std::vector<storm::expressions::Variable> const& AbstractionInformation::getOrderedSourcePredicateVariables() const {
     return orderedSourcePredicateVariables;
 }
 
-template<storm::dd::DdType DdType>
-std::vector<storm::expressions::Variable> const& AbstractionInformation<DdType>::getOrderedSuccessorPredicateVariables() const {
+std::vector<storm::expressions::Variable> const& AbstractionInformation::getOrderedSuccessorPredicateVariables() const {
     return orderedSuccessorPredicateVariables;
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> const& AbstractionInformation<DdType>::getAllPredicateIdentities() const {
+storm::dd::Bdd const& AbstractionInformation::getAllPredicateIdentities() const {
     return allPredicateIdentities;
 }
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> const& AbstractionInformation<DdType>::getAllLocationIdentities() const {
+storm::dd::Bdd const& AbstractionInformation::getAllLocationIdentities() const {
     return allLocationIdentities;
 }
 
-template<storm::dd::DdType DdType>
-std::size_t AbstractionInformation<DdType>::getPlayer1VariableCount() const {
+std::size_t AbstractionInformation::getPlayer1VariableCount() const {
     return player1Variables.size();
 }
 
-template<storm::dd::DdType DdType>
-std::size_t AbstractionInformation<DdType>::getPlayer2VariableCount() const {
+std::size_t AbstractionInformation::getPlayer2VariableCount() const {
     return player2Variables.size();
 }
 
-template<storm::dd::DdType DdType>
-std::size_t AbstractionInformation<DdType>::getAuxVariableCount() const {
+std::size_t AbstractionInformation::getAuxVariableCount() const {
     return auxVariables.size();
 }
 
-template<storm::dd::DdType DdType>
-storm::expressions::ExpressionMap<storm::dd::Bdd<DdType>> const& AbstractionInformation<DdType>::getPredicateToBddMap() const {
+storm::expressions::ExpressionMap<storm::dd::Bdd> const& AbstractionInformation::getPredicateToBddMap() const {
     return expressionToBddMap;
 }
 
-template<storm::dd::DdType DdType>
-std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& AbstractionInformation<DdType>::getSourceSuccessorVariablePairs()
-    const {
+std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& AbstractionInformation::getSourceSuccessorVariablePairs() const {
     return predicateDdVariables;
 }
 
-template<storm::dd::DdType DdType>
-std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const&
-AbstractionInformation<DdType>::getExtendedSourceSuccessorVariablePairs() const {
+std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& AbstractionInformation::getExtendedSourceSuccessorVariablePairs()
+    const {
     return extendedPredicateDdVariables;
 }
 
-template<storm::dd::DdType DdType>
-storm::expressions::Variable const& AbstractionInformation<DdType>::getBottomStateVariable(bool source) const {
+storm::expressions::Variable const& AbstractionInformation::getBottomStateVariable(bool source) const {
     if (source) {
         return bottomStateVariables.first;
     } else {
@@ -369,8 +317,7 @@ storm::expressions::Variable const& AbstractionInformation<DdType>::getBottomSta
     }
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> AbstractionInformation<DdType>::getBottomStateBdd(bool source, bool negated) const {
+storm::dd::Bdd AbstractionInformation::getBottomStateBdd(bool source, bool negated) const {
     if (source) {
         if (negated) {
             return !bottomStateBdds.first;
@@ -386,30 +333,25 @@ storm::dd::Bdd<DdType> AbstractionInformation<DdType>::getBottomStateBdd(bool so
     }
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> const& AbstractionInformation<DdType>::encodePredicateAsSource(uint_fast64_t predicateIndex) const {
+storm::dd::Bdd const& AbstractionInformation::encodePredicateAsSource(uint_fast64_t predicateIndex) const {
     return predicateBdds[predicateIndex].first;
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> const& AbstractionInformation<DdType>::encodePredicateAsSuccessor(uint_fast64_t predicateIndex) const {
+storm::dd::Bdd const& AbstractionInformation::encodePredicateAsSuccessor(uint_fast64_t predicateIndex) const {
     return predicateBdds[predicateIndex].second;
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> const& AbstractionInformation<DdType>::getPredicateIdentity(uint_fast64_t predicateIndex) const {
+storm::dd::Bdd const& AbstractionInformation::getPredicateIdentity(uint_fast64_t predicateIndex) const {
     return predicateIdentities[predicateIndex];
 }
 
-template<storm::dd::DdType DdType>
-storm::expressions::Expression const& AbstractionInformation<DdType>::getPredicateForDdVariableIndex(uint_fast64_t ddVariableIndex) const {
+storm::expressions::Expression const& AbstractionInformation::getPredicateForDdVariableIndex(uint_fast64_t ddVariableIndex) const {
     auto indexIt = ddVariableIndexToPredicateIndexMap.find(ddVariableIndex);
     STORM_LOG_THROW(indexIt != ddVariableIndexToPredicateIndexMap.end(), storm::exceptions::InvalidOperationException, "Unknown DD variable index.");
     return predicates[indexIt->second];
 }
 
-template<storm::dd::DdType DdType>
-std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> AbstractionInformation<DdType>::declareNewVariables(
+std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> AbstractionInformation::declareNewVariables(
     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> const& oldPredicates, std::set<uint_fast64_t> const& newPredicates) const {
     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> result;
 
@@ -429,10 +371,9 @@ std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> AbstractionI
     return result;
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> AbstractionInformation<DdType>::encodeChoice(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end,
-                                                                    std::vector<storm::dd::Bdd<DdType>> const& variables) const {
-    storm::dd::Bdd<DdType> result = ddManager->getBddOne();
+storm::dd::Bdd AbstractionInformation::encodeChoice(uint_fast64_t index, uint_fast64_t start, uint_fast64_t end,
+                                                    std::vector<storm::dd::Bdd> const& variables) const {
+    storm::dd::Bdd result = ddManager->getBddOne();
     for (uint_fast64_t bitIndex = end; bitIndex > start; --bitIndex) {
         if ((index & 1) != 0) {
             result &= variables[bitIndex - 1];
@@ -445,9 +386,8 @@ storm::dd::Bdd<DdType> AbstractionInformation<DdType>::encodeChoice(uint_fast64_
     return result;
 }
 
-template<storm::dd::DdType DdType>
-uint_fast64_t AbstractionInformation<DdType>::decodeChoice(storm::expressions::Valuation const& valuation, uint_fast64_t start, uint_fast64_t end,
-                                                           std::vector<storm::expressions::Variable> const& variables) const {
+uint_fast64_t AbstractionInformation::decodeChoice(storm::expressions::Valuation const& valuation, uint_fast64_t start, uint_fast64_t end,
+                                                   std::vector<storm::expressions::Variable> const& variables) const {
     uint_fast64_t result = 0;
     for (uint_fast64_t variableIndex = start; variableIndex < end; ++variableIndex) {
         result <<= 1;
@@ -458,13 +398,12 @@ uint_fast64_t AbstractionInformation<DdType>::decodeChoice(storm::expressions::V
     return result;
 }
 
-template<storm::dd::DdType DdType>
-storm::storage::BitVector AbstractionInformation<DdType>::decodeState(storm::dd::Bdd<DdType> const& state) const {
+storm::storage::BitVector AbstractionInformation::decodeState(storm::dd::Bdd const& state) const {
     STORM_LOG_ASSERT(state.getNonZeroCount() == 1, "Wrong number of non-zero entries.");
 
     storm::storage::BitVector statePredicates(this->getNumberOfPredicates());
 
-    storm::dd::Add<DdType, double> add = state.template toAdd<double>();
+    storm::dd::Add<double> add = state.template toAdd<double>();
     auto it = add.begin();
     auto stateValuePair = *it;
     for (uint_fast64_t index = 0; index < this->getOrderedSourcePredicateVariables().size(); ++index) {
@@ -477,13 +416,12 @@ storm::storage::BitVector AbstractionInformation<DdType>::decodeState(storm::dd:
     return statePredicates;
 }
 
-template<storm::dd::DdType DdType>
 template<typename ValueType>
-std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>> AbstractionInformation<DdType>::decodeChoiceToUpdateSuccessorMapping(
-    storm::dd::Bdd<DdType> const& choice) const {
+std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>> AbstractionInformation::decodeChoiceToUpdateSuccessorMapping(
+    storm::dd::Bdd const& choice) const {
     std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>> result;
 
-    storm::dd::Add<DdType, ValueType> lowerChoiceAsAdd = choice.template toAdd<ValueType>();
+    storm::dd::Add<ValueType> lowerChoiceAsAdd = choice.template toAdd<ValueType>();
     for (auto const& successorValuePair : lowerChoiceAsAdd) {
         uint_fast64_t updateIndex = this->decodeAux(successorValuePair.first, 0, this->getAuxVariableCount());
 
@@ -500,11 +438,10 @@ std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>> Abstrac
     return result;
 }
 
-template<storm::dd::DdType DdType>
 template<typename ValueType>
-std::vector<std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>>> AbstractionInformation<DdType>::decodeChoicesToUpdateSuccessorMapping(
-    std::set<storm::expressions::Variable> const& player2Variables, storm::dd::Bdd<DdType> const& choices) const {
-    std::vector<storm::dd::Bdd<DdType>> splitChoices = choices.split(player2Variables);
+std::vector<std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>>> AbstractionInformation::decodeChoicesToUpdateSuccessorMapping(
+    std::set<storm::expressions::Variable> const& player2Variables, storm::dd::Bdd const& choices) const {
+    std::vector<storm::dd::Bdd> splitChoices = choices.split(player2Variables);
 
     std::vector<std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueType>>> result;
     for (auto const& choice : splitChoices) {
@@ -514,14 +451,13 @@ std::vector<std::map<uint_fast64_t, std::pair<storm::storage::BitVector, ValueTy
     return result;
 }
 
-template<storm::dd::DdType DdType>
-std::tuple<storm::storage::BitVector, uint64_t, uint64_t> AbstractionInformation<DdType>::decodeStatePlayer1ChoiceAndUpdate(
-    storm::dd::Bdd<DdType> const& stateChoiceAndUpdate) const {
+std::tuple<storm::storage::BitVector, uint64_t, uint64_t> AbstractionInformation::decodeStatePlayer1ChoiceAndUpdate(
+    storm::dd::Bdd const& stateChoiceAndUpdate) const {
     STORM_LOG_ASSERT(stateChoiceAndUpdate.getNonZeroCount() == 1, "Wrong number of non-zero entries.");
 
     storm::storage::BitVector statePredicates(this->getNumberOfPredicates());
 
-    storm::dd::Add<DdType, double> add = stateChoiceAndUpdate.template toAdd<double>();
+    storm::dd::Add<double> add = stateChoiceAndUpdate.template toAdd<double>();
     auto it = add.begin();
     auto stateValuePair = *it;
     uint64_t choiceIndex = this->decodePlayer1Choice(stateValuePair.first, this->getPlayer1VariableCount());
@@ -537,8 +473,7 @@ std::tuple<storm::storage::BitVector, uint64_t, uint64_t> AbstractionInformation
     return std::make_tuple(statePredicates, choiceIndex, updateIndex);
 }
 
-template<storm::dd::DdType DdType>
-std::pair<std::pair<storm::expressions::Variable, storm::expressions::Variable>, uint64_t> AbstractionInformation<DdType>::addLocationVariables(
+std::pair<std::pair<storm::expressions::Variable, storm::expressions::Variable>, uint64_t> AbstractionInformation::addLocationVariables(
     storm::expressions::Variable const& locationExpressionVariable, uint64_t highestLocationIndex) {
     auto newMetaVariable = ddManager->addMetaVariable("loc_" + std::to_string(locationVariablePairs.size()), 0, highestLocationIndex);
 
@@ -554,8 +489,7 @@ std::pair<std::pair<storm::expressions::Variable, storm::expressions::Variable>,
     return std::make_pair(locationVariablePairs.back(), locationVariablePairs.size() - 1);
 }
 
-template<storm::dd::DdType DdType>
-storm::expressions::Variable AbstractionInformation<DdType>::getLocationVariable(uint64_t locationVariableIndex, bool source) const {
+storm::expressions::Variable AbstractionInformation::getLocationVariable(uint64_t locationVariableIndex, bool source) const {
     if (source) {
         return locationVariablePairs[locationVariableIndex].first;
     } else {
@@ -563,19 +497,16 @@ storm::expressions::Variable AbstractionInformation<DdType>::getLocationVariable
     }
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& AbstractionInformation<DdType>::getSourceLocationVariables() const {
+std::set<storm::expressions::Variable> const& AbstractionInformation::getSourceLocationVariables() const {
     return allSourceLocationVariables;
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& AbstractionInformation<DdType>::getSuccessorLocationVariables() const {
+std::set<storm::expressions::Variable> const& AbstractionInformation::getSuccessorLocationVariables() const {
     return allSuccessorLocationVariables;
 }
 
-template<storm::dd::DdType DdType>
-storm::expressions::Variable const& AbstractionInformation<DdType>::getDdLocationMetaVariable(storm::expressions::Variable const& locationExpressionVariable,
-                                                                                              bool source) {
+storm::expressions::Variable const& AbstractionInformation::getDdLocationMetaVariable(storm::expressions::Variable const& locationExpressionVariable,
+                                                                                      bool source) {
     auto const& metaVariablePair = locationExpressionToDdVariableMap.at(locationExpressionVariable);
     if (source) {
         return metaVariablePair.first;
@@ -584,8 +515,7 @@ storm::expressions::Variable const& AbstractionInformation<DdType>::getDdLocatio
     }
 }
 
-template<storm::dd::DdType DdType>
-uint64_t AbstractionInformation<DdType>::getNumberOfDdSourceLocationVariables() const {
+uint64_t AbstractionInformation::getNumberOfDdSourceLocationVariables() const {
     uint64_t result = 0;
     for (auto const& locationVariableToMetaVariablePair : locationExpressionToDdVariableMap) {
         result += ddManager->getMetaVariable(locationVariableToMetaVariablePair.second.first).getNumberOfDdVariables();
@@ -593,34 +523,23 @@ uint64_t AbstractionInformation<DdType>::getNumberOfDdSourceLocationVariables() 
     return result;
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& AbstractionInformation<DdType>::getLocationExpressionVariables() const {
+std::set<storm::expressions::Variable> const& AbstractionInformation::getLocationExpressionVariables() const {
     return locationExpressionVariables;
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> AbstractionInformation<DdType>::encodeLocation(storm::expressions::Variable const& locationVariable, uint64_t locationIndex) const {
+storm::dd::Bdd AbstractionInformation::encodeLocation(storm::expressions::Variable const& locationVariable, uint64_t locationIndex) const {
     return this->getDdManager().getEncoding(locationVariable, locationIndex);
 }
 
-template class AbstractionInformation<storm::dd::DdType::CUDD>;
-template class AbstractionInformation<storm::dd::DdType::Sylvan>;
+template std::map<uint_fast64_t, std::pair<storm::storage::BitVector, double>> AbstractionInformation::decodeChoiceToUpdateSuccessorMapping(
+    storm::dd::Bdd const& choice) const;
+template std::map<uint_fast64_t, std::pair<storm::storage::BitVector, storm::RationalNumber>> AbstractionInformation::decodeChoiceToUpdateSuccessorMapping(
+    storm::dd::Bdd const& choice) const;
 
-template std::map<uint_fast64_t, std::pair<storm::storage::BitVector, double>>
-AbstractionInformation<storm::dd::DdType::CUDD>::decodeChoiceToUpdateSuccessorMapping(storm::dd::Bdd<storm::dd::DdType::CUDD> const& choice) const;
-template std::map<uint_fast64_t, std::pair<storm::storage::BitVector, double>>
-AbstractionInformation<storm::dd::DdType::Sylvan>::decodeChoiceToUpdateSuccessorMapping(storm::dd::Bdd<storm::dd::DdType::Sylvan> const& choice) const;
-template std::map<uint_fast64_t, std::pair<storm::storage::BitVector, storm::RationalNumber>>
-AbstractionInformation<storm::dd::DdType::Sylvan>::decodeChoiceToUpdateSuccessorMapping(storm::dd::Bdd<storm::dd::DdType::Sylvan> const& choice) const;
-
-template std::vector<std::map<uint_fast64_t, std::pair<storm::storage::BitVector, double>>>
-AbstractionInformation<storm::dd::DdType::CUDD>::decodeChoicesToUpdateSuccessorMapping(std::set<storm::expressions::Variable> const& player2Variables,
-                                                                                       storm::dd::Bdd<storm::dd::DdType::CUDD> const& choices) const;
-template std::vector<std::map<uint_fast64_t, std::pair<storm::storage::BitVector, double>>>
-AbstractionInformation<storm::dd::DdType::Sylvan>::decodeChoicesToUpdateSuccessorMapping(std::set<storm::expressions::Variable> const& player2Variables,
-                                                                                         storm::dd::Bdd<storm::dd::DdType::Sylvan> const& choices) const;
+template std::vector<std::map<uint_fast64_t, std::pair<storm::storage::BitVector, double>>> AbstractionInformation::decodeChoicesToUpdateSuccessorMapping(
+    std::set<storm::expressions::Variable> const& player2Variables, storm::dd::Bdd const& choices) const;
 template std::vector<std::map<uint_fast64_t, std::pair<storm::storage::BitVector, storm::RationalNumber>>>
-AbstractionInformation<storm::dd::DdType::Sylvan>::decodeChoicesToUpdateSuccessorMapping(std::set<storm::expressions::Variable> const& player2Variables,
-                                                                                         storm::dd::Bdd<storm::dd::DdType::Sylvan> const& choices) const;
+AbstractionInformation::decodeChoicesToUpdateSuccessorMapping(std::set<storm::expressions::Variable> const& player2Variables,
+                                                              storm::dd::Bdd const& choices) const;
 }  // namespace abstraction
 }  // namespace storm::gbar

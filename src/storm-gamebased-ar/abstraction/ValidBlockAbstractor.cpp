@@ -10,9 +10,8 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType>
-ValidBlockAbstractor<DdType>::ValidBlockAbstractor(AbstractionInformation<DdType>& abstractionInformation,
-                                                   std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory)
+ValidBlockAbstractor::ValidBlockAbstractor(AbstractionInformation& abstractionInformation,
+                                           std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory)
     : abstractionInformation(abstractionInformation),
       localExpressionInformation(abstractionInformation),
       validBlocks(abstractionInformation.getDdManager().getBddOne()),
@@ -30,8 +29,7 @@ ValidBlockAbstractor<DdType>::ValidBlockAbstractor(AbstractionInformation<DdType
     }
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> const& ValidBlockAbstractor<DdType>::getValidBlocks() {
+storm::dd::Bdd const& ValidBlockAbstractor::getValidBlocks() {
     if (checkForRecomputation) {
         recomputeValidBlocks();
     }
@@ -39,15 +37,13 @@ storm::dd::Bdd<DdType> const& ValidBlockAbstractor<DdType>::getValidBlocks() {
     return validBlocks;
 }
 
-template<storm::dd::DdType DdType>
-void ValidBlockAbstractor<DdType>::constrain(storm::expressions::Expression const& constraint) {
+void ValidBlockAbstractor::constrain(storm::expressions::Expression const& constraint) {
     for (uint64_t i = 0; i < smtSolvers.size(); ++i) {
         smtSolvers[i]->add(constraint);
     }
 }
 
-template<storm::dd::DdType DdType>
-void ValidBlockAbstractor<DdType>::refine(std::vector<uint64_t> const& predicates) {
+void ValidBlockAbstractor::refine(std::vector<uint64_t> const& predicates) {
     for (auto const& predicate : predicates) {
         std::map<uint64_t, uint64_t> mergeInformation = localExpressionInformation.addExpression(predicate);
 
@@ -70,9 +66,8 @@ void ValidBlockAbstractor<DdType>::refine(std::vector<uint64_t> const& predicate
     checkForRecomputation = true;
 }
 
-template<storm::dd::DdType DdType>
-void ValidBlockAbstractor<DdType>::recomputeValidBlocks() {
-    storm::dd::Bdd<DdType> newValidBlocks = abstractionInformation.get().getDdManager().getBddOne();
+void ValidBlockAbstractor::recomputeValidBlocks() {
+    storm::dd::Bdd newValidBlocks = abstractionInformation.get().getDdManager().getBddOne();
 
     for (uint64_t blockIndex = 0; blockIndex < localExpressionInformation.getNumberOfBlocks(); ++blockIndex) {
         std::set<uint64_t> const& predicateBlock = localExpressionInformation.getExpressionBlock(blockIndex);
@@ -88,8 +83,7 @@ void ValidBlockAbstractor<DdType>::recomputeValidBlocks() {
     validBlocks = newValidBlocks;
 }
 
-template<storm::dd::DdType DdType>
-void ValidBlockAbstractor<DdType>::recomputeValidBlocksForPredicateBlock(uint64_t blockIndex) {
+void ValidBlockAbstractor::recomputeValidBlocksForPredicateBlock(uint64_t blockIndex) {
     std::set<uint64_t> const& predicateBlock = localExpressionInformation.getExpressionBlock(blockIndex);
     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> newVariables =
         this->getAbstractionInformation().declareNewVariables(relevantVariablesAndPredicates[blockIndex], predicateBlock);
@@ -105,7 +99,7 @@ void ValidBlockAbstractor<DdType>::recomputeValidBlocksForPredicateBlock(uint64_
               });
 
     // Use all-sat to enumerate all valid blocks for this predicate block.
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddZero();
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddZero();
     uint64_t numberOfSolutions = 0;
     smtSolvers[blockIndex]->allSat(decisionVariables[blockIndex],
                                    [&result, this, &numberOfSolutions, blockIndex](storm::solver::SmtSolver::ModelReference const& model) {
@@ -119,14 +113,12 @@ void ValidBlockAbstractor<DdType>::recomputeValidBlocksForPredicateBlock(uint64_
     validBlocksForPredicateBlocks[blockIndex] = result;
 }
 
-template<storm::dd::DdType DdType>
-AbstractionInformation<DdType> const& ValidBlockAbstractor<DdType>::getAbstractionInformation() const {
+AbstractionInformation const& ValidBlockAbstractor::getAbstractionInformation() const {
     return abstractionInformation.get();
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> ValidBlockAbstractor<DdType>::getSourceStateBdd(storm::solver::SmtSolver::ModelReference const& model, uint64_t blockIndex) const {
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddOne();
+storm::dd::Bdd ValidBlockAbstractor::getSourceStateBdd(storm::solver::SmtSolver::ModelReference const& model, uint64_t blockIndex) const {
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddOne();
     for (auto variableIndexPairIt = relevantVariablesAndPredicates[blockIndex].rbegin(),
               variableIndexPairIte = relevantVariablesAndPredicates[blockIndex].rend();
          variableIndexPairIt != variableIndexPairIte; ++variableIndexPairIt) {
@@ -141,9 +133,6 @@ storm::dd::Bdd<DdType> ValidBlockAbstractor<DdType>::getSourceStateBdd(storm::so
     STORM_LOG_ASSERT(!result.isZero(), "Source must not be empty.");
     return result;
 }
-
-template class ValidBlockAbstractor<storm::dd::DdType::CUDD>;
-template class ValidBlockAbstractor<storm::dd::DdType::Sylvan>;
 
 }  // namespace abstraction
 }  // namespace storm::gbar

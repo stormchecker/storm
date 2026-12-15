@@ -6,7 +6,6 @@
 #include <vector>
 
 #include "storm/dd/Bdd.h"
-#include "storm/dd/DdType.h"
 
 #include "storm-gamebased-ar/abstraction/LocalExpressionInformation.h"
 
@@ -23,16 +22,13 @@ class SmtSolverFactory;
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType>
 class AbstractionInformation;
 
-template<storm::dd::DdType DdType>
 class ValidBlockAbstractor {
    public:
-    ValidBlockAbstractor(AbstractionInformation<DdType>& abstractionInformation,
-                         std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory);
+    ValidBlockAbstractor(AbstractionInformation& abstractionInformation, std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory);
 
-    storm::dd::Bdd<DdType> const& getValidBlocks();
+    storm::dd::Bdd const& getValidBlocks();
 
     void refine(std::vector<uint64_t> const& predicates);
 
@@ -52,7 +48,7 @@ class ValidBlockAbstractor {
     /*!
      * Retrieves the abstraction information object.
      */
-    AbstractionInformation<DdType> const& getAbstractionInformation() const;
+    AbstractionInformation const& getAbstractionInformation() const;
 
     /*!
      * Translates the given model to a source state DD.
@@ -61,16 +57,16 @@ class ValidBlockAbstractor {
      * @param blockIndex The index of the block.
      * @return The source state encoded as a DD.
      */
-    storm::dd::Bdd<DdType> getSourceStateBdd(storm::solver::SmtSolver::ModelReference const& model, uint64_t blockIndex) const;
+    storm::dd::Bdd getSourceStateBdd(storm::solver::SmtSolver::ModelReference const& model, uint64_t blockIndex) const;
 
     /// The object storing the information about the abstraction (like predicates etc.)
-    std::reference_wrapper<AbstractionInformation<DdType> const> abstractionInformation;
+    std::reference_wrapper<AbstractionInformation const> abstractionInformation;
 
     /// An object storing information about how predicates are related.
-    LocalExpressionInformation<DdType> localExpressionInformation;
+    LocalExpressionInformation localExpressionInformation;
 
     /// The BDD storing all valid blocks;
-    storm::dd::Bdd<DdType> validBlocks;
+    storm::dd::Bdd validBlocks;
 
     /// A vector of SMT solvers that correspond to the predicate blocks in the local expression information.
     std::vector<std::unique_ptr<storm::solver::SmtSolver>> smtSolvers;
@@ -83,7 +79,7 @@ class ValidBlockAbstractor {
     std::vector<std::vector<storm::expressions::Variable>> decisionVariables;
 
     /// A vector of BDDs that store the valid blocks for the individual predicate blocks to be able to reuse them.
-    std::vector<storm::dd::Bdd<DdType>> validBlocksForPredicateBlocks;
+    std::vector<storm::dd::Bdd> validBlocksForPredicateBlocks;
 
     /// A flag that stores whether we need to possibly recompute the valid blocks (or parts).
     bool checkForRecomputation;

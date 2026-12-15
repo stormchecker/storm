@@ -9,15 +9,15 @@ namespace symbolic {
 /*!
  * Base class for all deterministic symbolic models.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-class DeterministicModel : public Model<Type, ValueType> {
+template<typename ValueType = double>
+class DeterministicModel : public Model<ValueType> {
    public:
-    typedef typename Model<Type, ValueType>::RewardModelType RewardModelType;
+    typedef typename Model<ValueType>::RewardModelType RewardModelType;
 
-    DeterministicModel(DeterministicModel<Type, ValueType> const& other) = default;
-    DeterministicModel& operator=(DeterministicModel<Type, ValueType> const& other) = default;
-    DeterministicModel(DeterministicModel<Type, ValueType>&& other) = default;
-    DeterministicModel& operator=(DeterministicModel<Type, ValueType>&& other) = default;
+    DeterministicModel(DeterministicModel<ValueType> const& other) = default;
+    DeterministicModel& operator=(DeterministicModel<ValueType> const& other) = default;
+    DeterministicModel(DeterministicModel<ValueType>&& other) = default;
+    DeterministicModel& operator=(DeterministicModel<ValueType>&& other) = default;
 
     /*!
      * Constructs a model from the given data.
@@ -36,10 +36,10 @@ class DeterministicModel : public Model<Type, ValueType> {
      * @param labelToExpressionMap A mapping from label names to their defining expressions.
      * @param rewardModels The reward models associated with the model.
      */
-    DeterministicModel(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates,
-                       storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
+    DeterministicModel(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates,
+                       storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix,
                        std::set<storm::expressions::Variable> const& rowVariables,
-                       std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
+                       std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter,
                        std::set<storm::expressions::Variable> const& columnVariables,
                        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
                        std::map<std::string, storm::expressions::Expression> labelToExpressionMap = std::map<std::string, storm::expressions::Expression>(),
@@ -60,11 +60,11 @@ class DeterministicModel : public Model<Type, ValueType> {
      * @param labelToBddMap A mapping from label names to their defining BDDs.
      * @param rewardModels The reward models associated with the model.
      */
-    DeterministicModel(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates,
-                       storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
+    DeterministicModel(storm::models::ModelType const& modelType, std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates,
+                       storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix,
                        std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
                        std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-                       std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap = std::map<std::string, storm::dd::Bdd<Type>>(),
+                       std::map<std::string, storm::dd::Bdd> labelToBddMap = std::map<std::string, storm::dd::Bdd>(),
                        std::unordered_map<std::string, RewardModelType> const& rewardModels = std::unordered_map<std::string, RewardModelType>());
 };
 

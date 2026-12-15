@@ -25,7 +25,7 @@ class MatrixEntry;
 
 namespace dd {
 template<DdType LibraryType>
-class DdManager;
+class DdManagerImpl;
 
 template<DdType LibraryType>
 class InternalDdManager;
@@ -34,12 +34,12 @@ template<DdType LibraryType>
 class InternalBdd;
 
 template<DdType LibraryType, typename ValueType>
-class AddIterator;
+class AddIteratorImpl;
 
 template<typename ValueType>
 class InternalAdd<DdType::Sylvan, ValueType> {
    public:
-    friend class AddIterator<DdType::Sylvan, ValueType>;
+    friend class AddIteratorImpl<DdType::Sylvan, ValueType>;
     friend class InternalBdd<DdType::Sylvan>;
 
 #ifdef STORM_HAVE_SYLVAN
@@ -527,9 +527,9 @@ class InternalAdd<DdType::Sylvan, ValueType> {
      * if a meta variable does not at all influence the the function value.
      * @return An iterator that points to the first meta variable assignment with a non-zero function value.
      */
-    AddIterator<DdType::Sylvan, ValueType> begin(DdManager<DdType::Sylvan> const& fullDdManager, InternalBdd<DdType::Sylvan> const& variableCube,
-                                                 uint_fast64_t numberOfDdVariables, std::set<storm::expressions::Variable> const& metaVariables,
-                                                 bool enumerateDontCareMetaVariables = true) const;
+    AddIteratorImpl<DdType::Sylvan, ValueType> begin(DdManagerImpl<DdType::Sylvan> const& fullDdManager, InternalBdd<DdType::Sylvan> const& variableCube,
+                                                     uint_fast64_t numberOfDdVariables, std::set<storm::expressions::Variable> const& metaVariables,
+                                                     bool enumerateDontCareMetaVariables = true) const;
 
     /*!
      * Retrieves an iterator that points past the end of the container.
@@ -537,7 +537,7 @@ class InternalAdd<DdType::Sylvan, ValueType> {
      * @param fullDdManager The DD manager responsible for this ADD.
      * @return An iterator that points past the end of the container.
      */
-    AddIterator<DdType::Sylvan, ValueType> end(DdManager<DdType::Sylvan> const& fullDdManager) const;
+    AddIteratorImpl<DdType::Sylvan, ValueType> end(DdManagerImpl<DdType::Sylvan> const& fullDdManager) const;
 
     /*!
      * Composes the ADD with an explicit vector by performing a specified function between the entries of this

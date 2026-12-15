@@ -10,13 +10,13 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType, typename ValueType>
-MenuGameAbstractor<DdType, ValueType>::MenuGameAbstractor(AbstractionOptions const& options) : restrictToRelevantStates(options.restrictToRelevantStates) {
+template<typename ValueType>
+MenuGameAbstractor<ValueType>::MenuGameAbstractor(AbstractionOptions const& options) : restrictToRelevantStates(options.restrictToRelevantStates) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::vector<std::map<storm::expressions::Variable, storm::expressions::Expression>> MenuGameAbstractor<DdType, ValueType>::getVariableUpdates(
+template<typename ValueType>
+std::vector<std::map<storm::expressions::Variable, storm::expressions::Expression>> MenuGameAbstractor<ValueType>::getVariableUpdates(
     uint64_t player1Choice) const {
     std::vector<std::map<storm::expressions::Variable, storm::expressions::Expression>> result(this->getNumberOfUpdates(player1Choice));
     for (uint64_t i = 0; i < result.size(); ++i) {
@@ -57,28 +57,28 @@ std::string getStateName(std::pair<storm::expressions::SimpleValuation, ValueTyp
     return stateName.str();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool MenuGameAbstractor<DdType, ValueType>::isRestrictToRelevantStatesSet() const {
+template<typename ValueType>
+bool MenuGameAbstractor<ValueType>::isRestrictToRelevantStatesSet() const {
     return restrictToRelevantStates;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void MenuGameAbstractor<DdType, ValueType>::exportToDot(storm::gbar::abstraction::MenuGame<DdType, ValueType> const& currentGame, std::string const& filename,
-                                                        storm::dd::Bdd<DdType> const& highlightStatesBdd, storm::dd::Bdd<DdType> const& filter) const {
+template<typename ValueType>
+void MenuGameAbstractor<ValueType>::exportToDot(storm::gbar::abstraction::MenuGame<ValueType> const& currentGame, std::string const& filename,
+                                                storm::dd::Bdd const& highlightStatesBdd, storm::dd::Bdd const& filter) const {
     std::ofstream out;
     storm::io::openFile(filename, out);
-    AbstractionInformation<DdType> const& abstractionInformation = this->getAbstractionInformation();
+    AbstractionInformation const& abstractionInformation = this->getAbstractionInformation();
 
-    storm::dd::Add<DdType, ValueType> filteredTransitions = filter.template toAdd<ValueType>() * currentGame.getTransitionMatrix();
-    storm::dd::Bdd<DdType> filteredTransitionsBdd = filteredTransitions.toBdd().existsAbstract(currentGame.getNondeterminismVariables());
-    storm::dd::Bdd<DdType> filteredReachableStates = storm::utility::dd::computeReachableStates(currentGame.getInitialStates(), filteredTransitionsBdd,
-                                                                                                currentGame.getRowVariables(), currentGame.getColumnVariables())
-                                                         .first;
+    storm::dd::Add<ValueType> filteredTransitions = filter.template toAdd<ValueType>() * currentGame.getTransitionMatrix();
+    storm::dd::Bdd filteredTransitionsBdd = filteredTransitions.toBdd().existsAbstract(currentGame.getNondeterminismVariables());
+    storm::dd::Bdd filteredReachableStates = storm::utility::dd::computeReachableStates(currentGame.getInitialStates(), filteredTransitionsBdd,
+                                                                                        currentGame.getRowVariables(), currentGame.getColumnVariables())
+                                                 .first;
     filteredTransitions *= filteredReachableStates.template toAdd<ValueType>();
 
     // Determine all initial states so we can color them blue.
     std::unordered_set<std::string> initialStates;
-    storm::dd::Add<DdType, ValueType> initialStatesAsAdd = currentGame.getInitialStates().template toAdd<ValueType>();
+    storm::dd::Add<ValueType> initialStatesAsAdd = currentGame.getInitialStates().template toAdd<ValueType>();
     for (auto stateValue : initialStatesAsAdd) {
         initialStates.insert(getStateName(stateValue, abstractionInformation.getSourceLocationVariables(), abstractionInformation.getSourcePredicateVariables(),
                                           abstractionInformation.getBottomStateVariable(true)));
@@ -86,7 +86,7 @@ void MenuGameAbstractor<DdType, ValueType>::exportToDot(storm::gbar::abstraction
 
     // Determine all highlight states so we can color them red.
     std::unordered_set<std::string> highlightStates;
-    storm::dd::Add<DdType, ValueType> highlightStatesAdd = highlightStatesBdd.template toAdd<ValueType>();
+    storm::dd::Add<ValueType> highlightStatesAdd = highlightStatesBdd.template toAdd<ValueType>();
     for (auto stateValue : highlightStatesAdd) {
         highlightStates.insert(getStateName(stateValue, abstractionInformation.getSourceLocationVariables(),
                                             abstractionInformation.getSourcePredicateVariables(), abstractionInformation.getBottomStateVariable(true)));
@@ -95,7 +95,7 @@ void MenuGameAbstractor<DdType, ValueType>::exportToDot(storm::gbar::abstraction
     out << "digraph game {\n";
 
     // Create the player 1 nodes.
-    storm::dd::Add<DdType, ValueType> statesAsAdd = filteredReachableStates.template toAdd<ValueType>();
+    storm::dd::Add<ValueType> statesAsAdd = filteredReachableStates.template toAdd<ValueType>();
     for (auto stateValue : statesAsAdd) {
         out << "\tpl1_";
         std::string stateName = getStateName(stateValue, abstractionInformation.getSourceLocationVariables(),
@@ -120,10 +120,10 @@ void MenuGameAbstractor<DdType, ValueType>::exportToDot(storm::gbar::abstraction
     }
 
     // Create the nodes of the second player.
-    storm::dd::Add<DdType, ValueType> player2States = filteredTransitions.toBdd()
-                                                          .existsAbstract(currentGame.getColumnVariables())
-                                                          .existsAbstract(currentGame.getPlayer2Variables())
-                                                          .template toAdd<ValueType>();
+    storm::dd::Add<ValueType> player2States = filteredTransitions.toBdd()
+                                                  .existsAbstract(currentGame.getColumnVariables())
+                                                  .existsAbstract(currentGame.getPlayer2Variables())
+                                                  .template toAdd<ValueType>();
     for (auto stateValue : player2States) {
         out << "\tpl2_";
         std::string stateName = getStateName(stateValue, abstractionInformation.getSourceLocationVariables(),
@@ -135,7 +135,7 @@ void MenuGameAbstractor<DdType, ValueType>::exportToDot(storm::gbar::abstraction
     }
 
     // Create the nodes of the probabilistic player.
-    storm::dd::Add<DdType, ValueType> playerPStates = filteredTransitions.toBdd().existsAbstract(currentGame.getColumnVariables()).template toAdd<ValueType>();
+    storm::dd::Add<ValueType> playerPStates = filteredTransitions.toBdd().existsAbstract(currentGame.getColumnVariables()).template toAdd<ValueType>();
     for (auto stateValue : playerPStates) {
         out << "\tplp_";
         std::stringstream stateNameStream;
@@ -166,23 +166,22 @@ void MenuGameAbstractor<DdType, ValueType>::exportToDot(storm::gbar::abstraction
     storm::io::closeFile(out);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void MenuGameAbstractor<DdType, ValueType>::setTargetStates(storm::expressions::Expression const& targetStateExpression) {
+template<typename ValueType>
+void MenuGameAbstractor<ValueType>::setTargetStates(storm::expressions::Expression const& targetStateExpression) {
     this->targetStateExpression = targetStateExpression;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::expressions::Expression const& MenuGameAbstractor<DdType, ValueType>::getTargetStateExpression() const {
+template<typename ValueType>
+storm::expressions::Expression const& MenuGameAbstractor<ValueType>::getTargetStateExpression() const {
     return this->targetStateExpression;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool MenuGameAbstractor<DdType, ValueType>::hasTargetStateExpression() const {
+template<typename ValueType>
+bool MenuGameAbstractor<ValueType>::hasTargetStateExpression() const {
     return this->targetStateExpression.isInitialized();
 }
 
-template class MenuGameAbstractor<storm::dd::DdType::CUDD, double>;
-template class MenuGameAbstractor<storm::dd::DdType::Sylvan, double>;
-template class MenuGameAbstractor<storm::dd::DdType::Sylvan, storm::RationalNumber>;
+template class MenuGameAbstractor<double>;
+template class MenuGameAbstractor<storm::RationalNumber>;
 }  // namespace abstraction
 }  // namespace storm::gbar

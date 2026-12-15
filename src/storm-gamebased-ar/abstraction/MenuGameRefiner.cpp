@@ -34,31 +34,30 @@ void RefinementPredicates::addPredicates(std::vector<storm::expressions::Express
     this->predicates.insert(this->predicates.end(), newPredicates.begin(), newPredicates.end());
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicMostProbablePathsResult<Type, ValueType>::SymbolicMostProbablePathsResult(storm::dd::Add<Type, ValueType> const& maxProbabilities,
-                                                                                  storm::dd::Bdd<Type> const& spanningTree)
+template<typename ValueType>
+SymbolicMostProbablePathsResult<ValueType>::SymbolicMostProbablePathsResult(storm::dd::Add<ValueType> const& maxProbabilities,
+                                                                            storm::dd::Bdd const& spanningTree)
     : maxProbabilities(maxProbabilities), spanningTree(spanningTree) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type>
 struct PivotStateCandidatesResult {
-    storm::dd::Bdd<Type> reachableTransitionsMin;
-    storm::dd::Bdd<Type> reachableTransitionsMax;
-    storm::dd::Bdd<Type> pivotStates;
+    storm::dd::Bdd reachableTransitionsMin;
+    storm::dd::Bdd reachableTransitionsMax;
+    storm::dd::Bdd pivotStates;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicPivotStateResult<Type, ValueType>::SymbolicPivotStateResult(
-    storm::dd::Bdd<Type> const& pivotState, storm::OptimizationDirection fromDirection,
-    boost::optional<SymbolicMostProbablePathsResult<Type, ValueType>> const& symbolicMostProbablePathsResult)
+template<typename ValueType>
+SymbolicPivotStateResult<ValueType>::SymbolicPivotStateResult(
+    storm::dd::Bdd const& pivotState, storm::OptimizationDirection fromDirection,
+    boost::optional<SymbolicMostProbablePathsResult<ValueType>> const& symbolicMostProbablePathsResult)
     : pivotState(pivotState), fromDirection(fromDirection), symbolicMostProbablePathsResult(symbolicMostProbablePathsResult) {
     // Intentionally left empty.
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-MenuGameRefiner<Type, ValueType>::MenuGameRefiner(MenuGameAbstractor<Type, ValueType>& abstractor, std::unique_ptr<storm::solver::SmtSolver>&& smtSolver,
-                                                  AbstractionOptions const& options)
+template<typename ValueType>
+MenuGameRefiner<ValueType>::MenuGameRefiner(MenuGameAbstractor<ValueType>& abstractor, std::unique_ptr<storm::solver::SmtSolver>&& smtSolver,
+                                            AbstractionOptions const& options)
     : abstractor(abstractor),
       useInterpolation(options.useInterpolation),
       splitAll(options.splitMode == SplitMode::All),
@@ -92,20 +91,20 @@ MenuGameRefiner<Type, ValueType>::MenuGameRefiner(MenuGameAbstractor<Type, Value
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void MenuGameRefiner<Type, ValueType>::refine(std::vector<storm::expressions::Expression> const& predicates, bool allowInjection) const {
+template<typename ValueType>
+void MenuGameRefiner<ValueType>::refine(std::vector<storm::expressions::Expression> const& predicates, bool allowInjection) const {
     performRefinement(createGlobalRefinement(preprocessPredicates(predicates, RefinementPredicates::Source::Manual)), allowInjection);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicMostProbablePathsResult<Type, ValueType> getMostProbablePathSpanningTree(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game,
-                                                                                 storm::dd::Bdd<Type> const& transitionFilter) {
-    storm::dd::Add<Type, ValueType> maxProbabilities = game.getInitialStates().template toAdd<ValueType>();
+template<typename ValueType>
+SymbolicMostProbablePathsResult<ValueType> getMostProbablePathSpanningTree(storm::gbar::abstraction::MenuGame<ValueType> const& game,
+                                                                           storm::dd::Bdd const& transitionFilter) {
+    storm::dd::Add<ValueType> maxProbabilities = game.getInitialStates().template toAdd<ValueType>();
 
-    storm::dd::Bdd<Type> border = game.getInitialStates();
-    storm::dd::Bdd<Type> spanningTree = game.getManager().getBddZero();
+    storm::dd::Bdd border = game.getInitialStates();
+    storm::dd::Bdd spanningTree = game.getManager().getBddZero();
 
-    storm::dd::Add<Type, ValueType> transitionMatrix =
+    storm::dd::Add<ValueType> transitionMatrix =
         ((transitionFilter && game.getExtendedTransitionMatrix().maxAbstractRepresentative(game.getProbabilisticBranchingVariables()))
              .template toAdd<ValueType>() *
          game.getExtendedTransitionMatrix())
@@ -116,12 +115,12 @@ SymbolicMostProbablePathsResult<Type, ValueType> getMostProbablePathSpanningTree
     variablesToAbstract.insert(game.getProbabilisticBranchingVariables().begin(), game.getProbabilisticBranchingVariables().end());
     while (!border.isZero()) {
         // Determine the new maximal probabilities to all states.
-        storm::dd::Add<Type, ValueType> tmp = border.template toAdd<ValueType>() * transitionMatrix * maxProbabilities;
-        storm::dd::Bdd<Type> newMaxProbabilityChoices = tmp.maxAbstractRepresentative(variablesToAbstract);
-        storm::dd::Add<Type, ValueType> newMaxProbabilities = tmp.maxAbstract(variablesToAbstract).swapVariables(game.getRowColumnMetaVariablePairs());
+        storm::dd::Add<ValueType> tmp = border.template toAdd<ValueType>() * transitionMatrix * maxProbabilities;
+        storm::dd::Bdd newMaxProbabilityChoices = tmp.maxAbstractRepresentative(variablesToAbstract);
+        storm::dd::Add<ValueType> newMaxProbabilities = tmp.maxAbstract(variablesToAbstract).swapVariables(game.getRowColumnMetaVariablePairs());
 
         // Determine the probability values for which states strictly increased.
-        storm::dd::Bdd<Type> updateStates = newMaxProbabilities.greater(maxProbabilities);
+        storm::dd::Bdd updateStates = newMaxProbabilities.greater(maxProbabilities);
         maxProbabilities = updateStates.ite(newMaxProbabilities, maxProbabilities);
 
         // Delete all edges in the spanning tree that lead to states that need to be updated.
@@ -134,20 +133,19 @@ SymbolicMostProbablePathsResult<Type, ValueType> getMostProbablePathSpanningTree
         border = updateStates;
     }
 
-    return SymbolicMostProbablePathsResult<Type, ValueType>(maxProbabilities, spanningTree);
+    return SymbolicMostProbablePathsResult<ValueType>(maxProbabilities, spanningTree);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicPivotStateResult<Type, ValueType> pickPivotState(PivotSelectionHeuristic const& heuristic,
-                                                         storm::gbar::abstraction::MenuGame<Type, ValueType> const& game,
-                                                         PivotStateCandidatesResult<Type> const& pivotStateCandidateResult,
-                                                         boost::optional<SymbolicQualitativeGameResultMinMax<Type>> const& qualitativeResult,
-                                                         boost::optional<SymbolicQuantitativeGameResultMinMax<Type, ValueType>> const& quantitativeResult) {
+template<typename ValueType>
+SymbolicPivotStateResult<ValueType> pickPivotState(PivotSelectionHeuristic const& heuristic, storm::gbar::abstraction::MenuGame<ValueType> const& game,
+                                                   PivotStateCandidatesResult const& pivotStateCandidateResult,
+                                                   boost::optional<SymbolicQualitativeGameResultMinMax> const& qualitativeResult,
+                                                   boost::optional<SymbolicQuantitativeGameResultMinMax<ValueType>> const& quantitativeResult) {
     // Get easy access to strategies.
-    storm::dd::Bdd<Type> minPlayer1Strategy;
-    storm::dd::Bdd<Type> minPlayer2Strategy;
-    storm::dd::Bdd<Type> maxPlayer1Strategy;
-    storm::dd::Bdd<Type> maxPlayer2Strategy;
+    storm::dd::Bdd minPlayer1Strategy;
+    storm::dd::Bdd minPlayer2Strategy;
+    storm::dd::Bdd maxPlayer1Strategy;
+    storm::dd::Bdd maxPlayer2Strategy;
     if (qualitativeResult) {
         minPlayer1Strategy = qualitativeResult.get().prob0Min.getPlayer1Strategy();
         minPlayer2Strategy = qualitativeResult.get().prob0Min.getPlayer2Strategy();
@@ -162,18 +160,18 @@ SymbolicPivotStateResult<Type, ValueType> pickPivotState(PivotSelectionHeuristic
         STORM_LOG_ASSERT(false, "Either qualitative or quantitative result is required.");
     }
 
-    storm::dd::Bdd<Type> pivotStates = pivotStateCandidateResult.pivotStates;
+    storm::dd::Bdd pivotStates = pivotStateCandidateResult.pivotStates;
 
     if (heuristic == PivotSelectionHeuristic::NearestMaximalDeviation) {
         // Set up used variables.
-        storm::dd::Bdd<Type> initialStates = game.getInitialStates();
+        storm::dd::Bdd initialStates = game.getInitialStates();
         std::set<storm::expressions::Variable> const& rowVariables = game.getRowVariables();
         std::set<storm::expressions::Variable> const& columnVariables = game.getColumnVariables();
-        storm::dd::Bdd<Type> transitionsMin = pivotStateCandidateResult.reachableTransitionsMin;
-        storm::dd::Bdd<Type> transitionsMax = pivotStateCandidateResult.reachableTransitionsMax;
-        storm::dd::Bdd<Type> frontierMin = initialStates;
-        storm::dd::Bdd<Type> frontierMax = initialStates;
-        storm::dd::Bdd<Type> frontierPivotStates = frontierMin && pivotStates;
+        storm::dd::Bdd transitionsMin = pivotStateCandidateResult.reachableTransitionsMin;
+        storm::dd::Bdd transitionsMax = pivotStateCandidateResult.reachableTransitionsMax;
+        storm::dd::Bdd frontierMin = initialStates;
+        storm::dd::Bdd frontierMax = initialStates;
+        storm::dd::Bdd frontierPivotStates = frontierMin && pivotStates;
 
         // Check whether we have pivot states on the very first level.
         uint64_t level = 0;
@@ -181,8 +179,7 @@ SymbolicPivotStateResult<Type, ValueType> pickPivotState(PivotSelectionHeuristic
         if (foundPivotState) {
             STORM_LOG_TRACE("Picked pivot state from " << frontierPivotStates.getNonZeroCount() << " candidates on level " << level << ", "
                                                        << pivotStates.getNonZeroCount() << " candidates in total.");
-            return SymbolicPivotStateResult<Type, ValueType>(frontierPivotStates.existsAbstractRepresentative(rowVariables),
-                                                             storm::OptimizationDirection::Minimize);
+            return SymbolicPivotStateResult<ValueType>(frontierPivotStates.existsAbstractRepresentative(rowVariables), storm::OptimizationDirection::Minimize);
         } else {
             // Otherwise, we perform a simulatenous BFS in the sense that we make one step in both the min and max
             // transitions and check for pivot states we encounter.
@@ -191,18 +188,18 @@ SymbolicPivotStateResult<Type, ValueType> pickPivotState(PivotSelectionHeuristic
                 frontierMax = frontierMax.relationalProduct(transitionsMax, rowVariables, columnVariables);
                 ++level;
 
-                storm::dd::Bdd<Type> frontierMinPivotStates = frontierMin && pivotStates;
-                storm::dd::Bdd<Type> frontierMaxPivotStates = frontierMax && pivotStates;
+                storm::dd::Bdd frontierMinPivotStates = frontierMin && pivotStates;
+                storm::dd::Bdd frontierMaxPivotStates = frontierMax && pivotStates;
                 uint64_t numberOfPivotStateCandidatesOnLevel = frontierMinPivotStates.getNonZeroCount() + frontierMaxPivotStates.getNonZeroCount();
 
                 if (!frontierMinPivotStates.isZero() || !frontierMaxPivotStates.isZero()) {
                     if (quantitativeResult) {
-                        storm::dd::Add<Type, ValueType> frontierMinPivotStatesAdd = frontierMinPivotStates.template toAdd<ValueType>();
-                        storm::dd::Add<Type, ValueType> frontierMaxPivotStatesAdd = frontierMaxPivotStates.template toAdd<ValueType>();
+                        storm::dd::Add<ValueType> frontierMinPivotStatesAdd = frontierMinPivotStates.template toAdd<ValueType>();
+                        storm::dd::Add<ValueType> frontierMaxPivotStatesAdd = frontierMaxPivotStates.template toAdd<ValueType>();
 
-                        storm::dd::Add<Type, ValueType> diffMin =
+                        storm::dd::Add<ValueType> diffMin =
                             frontierMinPivotStatesAdd * quantitativeResult.get().max.values - frontierMinPivotStatesAdd * quantitativeResult.get().min.values;
-                        storm::dd::Add<Type, ValueType> diffMax =
+                        storm::dd::Add<ValueType> diffMax =
                             frontierMaxPivotStatesAdd * quantitativeResult.get().max.values - frontierMaxPivotStatesAdd * quantitativeResult.get().min.values;
 
                         ValueType diffValue;
@@ -218,10 +215,10 @@ SymbolicPivotStateResult<Type, ValueType> pickPivotState(PivotSelectionHeuristic
                         STORM_LOG_TRACE("Picked pivot state with difference " << diffValue << " from " << numberOfPivotStateCandidatesOnLevel
                                                                               << " candidates on level " << level << ", " << pivotStates.getNonZeroCount()
                                                                               << " candidates in total.");
-                        return SymbolicPivotStateResult<Type, ValueType>(direction == storm::OptimizationDirection::Minimize
-                                                                             ? diffMin.maxAbstractRepresentative(rowVariables)
-                                                                             : diffMax.maxAbstractRepresentative(rowVariables),
-                                                                         direction);
+                        return SymbolicPivotStateResult<ValueType>(direction == storm::OptimizationDirection::Minimize
+                                                                       ? diffMin.maxAbstractRepresentative(rowVariables)
+                                                                       : diffMax.maxAbstractRepresentative(rowVariables),
+                                                                   direction);
                     } else {
                         STORM_LOG_TRACE("Picked pivot state from " << numberOfPivotStateCandidatesOnLevel << " candidates on level " << level << ", "
                                                                    << pivotStates.getNonZeroCount() << " candidates in total.");
@@ -233,24 +230,24 @@ SymbolicPivotStateResult<Type, ValueType> pickPivotState(PivotSelectionHeuristic
                             direction = storm::OptimizationDirection::Maximize;
                         }
 
-                        return SymbolicPivotStateResult<Type, ValueType>(direction == storm::OptimizationDirection::Minimize
-                                                                             ? frontierMinPivotStates.existsAbstractRepresentative(rowVariables)
-                                                                             : frontierMaxPivotStates.existsAbstractRepresentative(rowVariables),
-                                                                         direction);
+                        return SymbolicPivotStateResult<ValueType>(direction == storm::OptimizationDirection::Minimize
+                                                                       ? frontierMinPivotStates.existsAbstractRepresentative(rowVariables)
+                                                                       : frontierMaxPivotStates.existsAbstractRepresentative(rowVariables),
+                                                                   direction);
                     }
                 }
             }
         }
     } else {
         // Compute the most probable paths to the reachable states and the corresponding spanning trees.
-        SymbolicMostProbablePathsResult<Type, ValueType> minSymbolicMostProbablePathsResult =
+        SymbolicMostProbablePathsResult<ValueType> minSymbolicMostProbablePathsResult =
             getMostProbablePathSpanningTree(game, minPlayer1Strategy && minPlayer2Strategy);
-        SymbolicMostProbablePathsResult<Type, ValueType> maxSymbolicMostProbablePathsResult =
+        SymbolicMostProbablePathsResult<ValueType> maxSymbolicMostProbablePathsResult =
             getMostProbablePathSpanningTree(game, maxPlayer1Strategy && maxPlayer2Strategy);
-        storm::dd::Bdd<Type> selectedPivotState;
+        storm::dd::Bdd selectedPivotState;
 
-        storm::dd::Add<Type, ValueType> score = pivotStates.template toAdd<ValueType>() * minSymbolicMostProbablePathsResult.maxProbabilities.maximum(
-                                                                                              maxSymbolicMostProbablePathsResult.maxProbabilities);
+        storm::dd::Add<ValueType> score = pivotStates.template toAdd<ValueType>() *
+                                          minSymbolicMostProbablePathsResult.maxProbabilities.maximum(maxSymbolicMostProbablePathsResult.maxProbabilities);
 
         if (heuristic == PivotSelectionHeuristic::MaxWeightedDeviation && quantitativeResult) {
             score = score * (quantitativeResult.get().max.values - quantitativeResult.get().min.values);
@@ -259,34 +256,33 @@ SymbolicPivotStateResult<Type, ValueType> pickPivotState(PivotSelectionHeuristic
         STORM_LOG_TRACE("Selected pivot state with score " << score.getMax() << ".");
 
         storm::OptimizationDirection fromDirection = storm::OptimizationDirection::Minimize;
-        storm::dd::Add<Type, ValueType> selectedPivotStateAsAdd = selectedPivotState.template toAdd<ValueType>();
+        storm::dd::Add<ValueType> selectedPivotStateAsAdd = selectedPivotState.template toAdd<ValueType>();
         if ((selectedPivotStateAsAdd * maxSymbolicMostProbablePathsResult.maxProbabilities).getMax() >
             (selectedPivotStateAsAdd * minSymbolicMostProbablePathsResult.maxProbabilities).getMax()) {
             fromDirection = storm::OptimizationDirection::Maximize;
         }
 
-        return SymbolicPivotStateResult<Type, ValueType>(
+        return SymbolicPivotStateResult<ValueType>(
             selectedPivotState, fromDirection,
             fromDirection == storm::OptimizationDirection::Minimize ? minSymbolicMostProbablePathsResult : maxSymbolicMostProbablePathsResult);
     }
 
     STORM_LOG_ASSERT(false, "This point must not be reached, because then no pivot state could be found.");
-    return SymbolicPivotStateResult<Type, ValueType>(storm::dd::Bdd<Type>(), storm::OptimizationDirection::Minimize);
+    return SymbolicPivotStateResult<ValueType>(storm::dd::Bdd(), storm::OptimizationDirection::Minimize);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-RefinementPredicates MenuGameRefiner<Type, ValueType>::derivePredicatesFromDifferingChoices(storm::dd::Bdd<Type> const& player1Choice,
-                                                                                            storm::dd::Bdd<Type> const& lowerChoice,
-                                                                                            storm::dd::Bdd<Type> const& upperChoice) const {
+template<typename ValueType>
+RefinementPredicates MenuGameRefiner<ValueType>::derivePredicatesFromDifferingChoices(storm::dd::Bdd const& player1Choice, storm::dd::Bdd const& lowerChoice,
+                                                                                      storm::dd::Bdd const& upperChoice) const {
     // Prepare result.
     storm::expressions::Expression newPredicate;
     bool fromGuard = false;
 
     // Get abstraction information for easier access.
-    AbstractionInformation<Type> const& abstractionInformation = abstractor.get().getAbstractionInformation();
+    AbstractionInformation const& abstractionInformation = abstractor.get().getAbstractionInformation();
 
     // Decode the index of the command chosen by player 1.
-    storm::dd::Add<Type, ValueType> player1ChoiceAsAdd = player1Choice.template toAdd<ValueType>();
+    storm::dd::Add<ValueType> player1ChoiceAsAdd = player1Choice.template toAdd<ValueType>();
     auto pl1It = player1ChoiceAsAdd.begin();
     uint_fast64_t player1Index = abstractionInformation.decodePlayer1Choice((*pl1It).first, abstractionInformation.getPlayer1VariableCount());
 
@@ -414,20 +410,19 @@ RefinementPredicates MenuGameRefiner<Type, ValueType>::derivePredicatesFromDiffe
     return RefinementPredicates(fromGuard ? RefinementPredicates::Source::Guard : RefinementPredicates::Source::WeakestPrecondition, {newPredicate});
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-RefinementPredicates MenuGameRefiner<Type, ValueType>::derivePredicatesFromChoice(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game,
-                                                                                  storm::dd::Bdd<Type> const& pivotState,
-                                                                                  storm::dd::Bdd<Type> const& player1Choice, storm::dd::Bdd<Type> const& choice,
-                                                                                  storm::dd::Bdd<Type> const& choiceSuccessors) const {
+template<typename ValueType>
+RefinementPredicates MenuGameRefiner<ValueType>::derivePredicatesFromChoice(storm::gbar::abstraction::MenuGame<ValueType> const& game,
+                                                                            storm::dd::Bdd const& pivotState, storm::dd::Bdd const& player1Choice,
+                                                                            storm::dd::Bdd const& choice, storm::dd::Bdd const& choiceSuccessors) const {
     // Prepare result.
     storm::expressions::Expression newPredicate;
     bool fromGuard = false;
 
     // Get abstraction information for easier access.
-    AbstractionInformation<Type> const& abstractionInformation = abstractor.get().getAbstractionInformation();
+    AbstractionInformation const& abstractionInformation = abstractor.get().getAbstractionInformation();
 
     // Decode the index of the command chosen by player 1.
-    storm::dd::Add<Type, ValueType> player1ChoiceAsAdd = player1Choice.template toAdd<ValueType>();
+    storm::dd::Add<ValueType> player1ChoiceAsAdd = player1Choice.template toAdd<ValueType>();
     auto pl1It = player1ChoiceAsAdd.begin();
     uint_fast64_t player1Index = abstractionInformation.decodePlayer1Choice((*pl1It).first, abstractionInformation.getPlayer1VariableCount());
 
@@ -461,7 +456,7 @@ RefinementPredicates MenuGameRefiner<Type, ValueType>::derivePredicatesFromChoic
         std::set<storm::expressions::Variable> variablesToAbstract = game.getRowVariables();
         variablesToAbstract.insert(game.getPlayer1Variables().begin(), game.getPlayer1Variables().end());
 
-        storm::dd::Bdd<Type> otherChoices =
+        storm::dd::Bdd otherChoices =
             (pivotState && !choice && player1Choice && game.getExtendedTransitionMatrix().toBdd()).existsAbstract(variablesToAbstract);
         STORM_LOG_ASSERT(!otherChoices.isZero(), "Expected other choices.");
 
@@ -507,12 +502,11 @@ RefinementPredicates MenuGameRefiner<Type, ValueType>::derivePredicatesFromChoic
                                 {possibleRefinementPredicates});
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-PivotStateCandidatesResult<Type> computePivotStates(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game,
-                                                    storm::dd::Bdd<Type> const& transitionMatrixBdd, storm::dd::Bdd<Type> const& minPlayer1Strategy,
-                                                    storm::dd::Bdd<Type> const& minPlayer2Strategy, storm::dd::Bdd<Type> const& maxPlayer1Strategy,
-                                                    storm::dd::Bdd<Type> const& maxPlayer2Strategy) {
-    PivotStateCandidatesResult<Type> result;
+template<typename ValueType>
+PivotStateCandidatesResult computePivotStates(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Bdd const& transitionMatrixBdd,
+                                              storm::dd::Bdd const& minPlayer1Strategy, storm::dd::Bdd const& minPlayer2Strategy,
+                                              storm::dd::Bdd const& maxPlayer1Strategy, storm::dd::Bdd const& maxPlayer2Strategy) {
+    PivotStateCandidatesResult result;
 
     // Build the fragment of transitions that is reachable by either the min or the max strategies.
     result.reachableTransitionsMin = (transitionMatrixBdd && minPlayer1Strategy && minPlayer2Strategy).existsAbstract(game.getNondeterminismVariables());
@@ -529,8 +523,7 @@ PivotStateCandidatesResult<Type> computePivotStates(storm::gbar::abstraction::Me
     // that the difference is not because of a missing strategy in either case.
 
     // Start with constructing the player 2 states that have a min and a max strategy.
-    storm::dd::Bdd<Type> constraint =
-        minPlayer2Strategy.existsAbstract(game.getPlayer2Variables()) && maxPlayer2Strategy.existsAbstract(game.getPlayer2Variables());
+    storm::dd::Bdd constraint = minPlayer2Strategy.existsAbstract(game.getPlayer2Variables()) && maxPlayer2Strategy.existsAbstract(game.getPlayer2Variables());
 
     // Now construct all player 2 choices that actually exist and differ in the min and max case.
     constraint &= minPlayer2Strategy.exclusiveOr(maxPlayer2Strategy);
@@ -541,10 +534,12 @@ PivotStateCandidatesResult<Type> computePivotStates(storm::gbar::abstraction::Me
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-RefinementPredicates MenuGameRefiner<Type, ValueType>::derivePredicatesFromPivotState(
-    storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Bdd<Type> const& pivotState, storm::dd::Bdd<Type> const& minPlayer1Strategy,
-    storm::dd::Bdd<Type> const& minPlayer2Strategy, storm::dd::Bdd<Type> const& maxPlayer1Strategy, storm::dd::Bdd<Type> const& maxPlayer2Strategy) const {
+template<typename ValueType>
+RefinementPredicates MenuGameRefiner<ValueType>::derivePredicatesFromPivotState(storm::gbar::abstraction::MenuGame<ValueType> const& game,
+                                                                                storm::dd::Bdd const& pivotState, storm::dd::Bdd const& minPlayer1Strategy,
+                                                                                storm::dd::Bdd const& minPlayer2Strategy,
+                                                                                storm::dd::Bdd const& maxPlayer1Strategy,
+                                                                                storm::dd::Bdd const& maxPlayer2Strategy) const {
     // Compute the lower and the upper choice for the pivot state.
     std::set<storm::expressions::Variable> variablesToAbstract = game.getNondeterminismVariables();
     variablesToAbstract.insert(game.getRowVariables().begin(), game.getRowVariables().end());
@@ -554,9 +549,9 @@ RefinementPredicates MenuGameRefiner<Type, ValueType>::derivePredicatesFromPivot
     boost::optional<RefinementPredicates> predicates;
 
     // Derive predicates from lower choice.
-    storm::dd::Bdd<Type> lowerChoice = pivotState && game.getExtendedTransitionMatrix().toBdd() && minPlayer1Strategy;
-    storm::dd::Bdd<Type> lowerChoice1 = (lowerChoice && minPlayer2Strategy).existsAbstract(variablesToAbstract);
-    storm::dd::Bdd<Type> lowerChoice2 = (lowerChoice && maxPlayer2Strategy).existsAbstract(variablesToAbstract);
+    storm::dd::Bdd lowerChoice = pivotState && game.getExtendedTransitionMatrix().toBdd() && minPlayer1Strategy;
+    storm::dd::Bdd lowerChoice1 = (lowerChoice && minPlayer2Strategy).existsAbstract(variablesToAbstract);
+    storm::dd::Bdd lowerChoice2 = (lowerChoice && maxPlayer2Strategy).existsAbstract(variablesToAbstract);
 
     bool lowerChoicesDifferent = !lowerChoice1.exclusiveOr(lowerChoice2).isZero() && !lowerChoice1.isZero() && !lowerChoice2.isZero();
     if (lowerChoicesDifferent) {
@@ -576,9 +571,9 @@ RefinementPredicates MenuGameRefiner<Type, ValueType>::derivePredicatesFromPivot
 
     boost::optional<RefinementPredicates> additionalPredicates;
 
-    storm::dd::Bdd<Type> upperChoice = pivotState && game.getExtendedTransitionMatrix().toBdd() && maxPlayer1Strategy;
-    storm::dd::Bdd<Type> upperChoice1 = (upperChoice && minPlayer2Strategy).existsAbstract(variablesToAbstract);
-    storm::dd::Bdd<Type> upperChoice2 = (upperChoice && maxPlayer2Strategy).existsAbstract(variablesToAbstract);
+    storm::dd::Bdd upperChoice = pivotState && game.getExtendedTransitionMatrix().toBdd() && maxPlayer1Strategy;
+    storm::dd::Bdd upperChoice1 = (upperChoice && minPlayer2Strategy).existsAbstract(variablesToAbstract);
+    storm::dd::Bdd upperChoice2 = (upperChoice && maxPlayer2Strategy).existsAbstract(variablesToAbstract);
 
     bool upperChoicesDifferent = !upperChoice1.exclusiveOr(upperChoice2).isZero() && !upperChoice1.isZero() && !upperChoice2.isZero();
     if (upperChoicesDifferent) {
@@ -609,15 +604,14 @@ RefinementPredicates MenuGameRefiner<Type, ValueType>::derivePredicatesFromPivot
     return predicates.get();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 std::pair<std::vector<std::vector<storm::expressions::Expression>>, std::map<storm::expressions::Variable, storm::expressions::Expression>>
-MenuGameRefiner<Type, ValueType>::buildTrace(storm::expressions::ExpressionManager& expressionManager,
-                                             storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Bdd<Type> const& spanningTree,
-                                             storm::dd::Bdd<Type> const& pivotState) const {
+MenuGameRefiner<ValueType>::buildTrace(storm::expressions::ExpressionManager& expressionManager, storm::gbar::abstraction::MenuGame<ValueType> const& game,
+                                       storm::dd::Bdd const& spanningTree, storm::dd::Bdd const& pivotState) const {
     std::vector<std::vector<storm::expressions::Expression>> predicates;
 
     // Prepare some variables.
-    AbstractionInformation<Type> const& abstractionInformation = abstractor.get().getAbstractionInformation();
+    AbstractionInformation const& abstractionInformation = abstractor.get().getAbstractionInformation();
     std::set<storm::expressions::Variable> variablesToAbstract(game.getColumnVariables());
     variablesToAbstract.insert(game.getPlayer1Variables().begin(), game.getPlayer1Variables().end());
     variablesToAbstract.insert(game.getProbabilisticBranchingVariables().begin(), game.getProbabilisticBranchingVariables().end());
@@ -652,9 +646,9 @@ MenuGameRefiner<Type, ValueType>::buildTrace(storm::expressions::ExpressionManag
     }
 
     // Perform a backward search for an initial state.
-    storm::dd::Bdd<Type> currentState = pivotState;
+    storm::dd::Bdd currentState = pivotState;
     while ((currentState && game.getInitialStates()).isZero()) {
-        storm::dd::Bdd<Type> predecessorTransition = currentState.swapVariables(game.getRowColumnMetaVariablePairs()) && spanningTree;
+        storm::dd::Bdd predecessorTransition = currentState.swapVariables(game.getRowColumnMetaVariablePairs()) && spanningTree;
         std::tuple<storm::storage::BitVector, uint64_t, uint64_t> decodedPredecessor =
             abstractionInformation.decodeStatePlayer1ChoiceAndUpdate(predecessorTransition);
 
@@ -716,8 +710,8 @@ MenuGameRefiner<Type, ValueType>::buildTrace(storm::expressions::ExpressionManag
 template<typename ValueType>
 const uint64_t ExplicitPivotStateResult<ValueType>::NO_PREDECESSOR = std::numeric_limits<uint64_t>::max();
 
-template<storm::dd::DdType Type, typename ValueType>
-std::pair<std::vector<uint64_t>, std::vector<uint64_t>> MenuGameRefiner<Type, ValueType>::buildReversedLabeledPath(
+template<typename ValueType>
+std::pair<std::vector<uint64_t>, std::vector<uint64_t>> MenuGameRefiner<ValueType>::buildReversedLabeledPath(
     ExplicitPivotStateResult<ValueType> const& pivotStateResult) const {
     std::pair<std::vector<uint64_t>, std::vector<uint64_t>> result;
     result.first.emplace_back(pivotStateResult.pivotState);
@@ -736,16 +730,16 @@ std::pair<std::vector<uint64_t>, std::vector<uint64_t>> MenuGameRefiner<Type, Va
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 std::pair<std::vector<std::vector<storm::expressions::Expression>>, std::map<storm::expressions::Variable, storm::expressions::Expression>>
-MenuGameRefiner<Type, ValueType>::buildTraceFromReversedLabeledPath(storm::expressions::ExpressionManager& expressionManager,
-                                                                    std::vector<uint64_t> const& reversedPath, std::vector<uint64_t> const& reversedLabels,
-                                                                    storm::dd::Odd const& odd, std::vector<uint64_t> const* stateToOffset) const {
+MenuGameRefiner<ValueType>::buildTraceFromReversedLabeledPath(storm::expressions::ExpressionManager& expressionManager,
+                                                              std::vector<uint64_t> const& reversedPath, std::vector<uint64_t> const& reversedLabels,
+                                                              storm::dd::Odd const& odd, std::vector<uint64_t> const* stateToOffset) const {
     STORM_LOG_ASSERT(reversedPath.size() == reversedLabels.size() + 1, "Path size mismatch.");
 
     std::vector<std::vector<storm::expressions::Expression>> predicates;
 
-    AbstractionInformation<Type> const& abstractionInformation = abstractor.get().getAbstractionInformation();
+    AbstractionInformation const& abstractionInformation = abstractor.get().getAbstractionInformation();
     storm::expressions::Expression initialExpression = abstractor.get().getInitialExpression();
 
     std::set<storm::expressions::Variable> oldVariables = initialExpression.getVariables();
@@ -908,11 +902,11 @@ MenuGameRefiner<Type, ValueType>::buildTraceFromReversedLabeledPath(storm::expre
     return std::make_pair(predicates, stepVariableToCopiedVariableMap);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::optional<RefinementPredicates> MenuGameRefiner<Type, ValueType>::derivePredicatesFromInterpolationFromTrace(
+template<typename ValueType>
+boost::optional<RefinementPredicates> MenuGameRefiner<ValueType>::derivePredicatesFromInterpolationFromTrace(
     storm::expressions::ExpressionManager& interpolationManager, std::vector<std::vector<storm::expressions::Expression>> const& trace,
     std::map<storm::expressions::Variable, storm::expressions::Expression> const& variableSubstitution) const {
-    AbstractionInformation<Type> const& abstractionInformation = abstractor.get().getAbstractionInformation();
+    AbstractionInformation const& abstractionInformation = abstractor.get().getAbstractionInformation();
 
     auto start = std::chrono::high_resolution_clock::now();
     boost::optional<RefinementPredicates> predicates;
@@ -975,13 +969,13 @@ boost::optional<RefinementPredicates> MenuGameRefiner<Type, ValueType>::derivePr
     return predicates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::optional<RefinementPredicates> MenuGameRefiner<Type, ValueType>::derivePredicatesFromInterpolation(
-    storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, SymbolicPivotStateResult<Type, ValueType> const& symbolicPivotStateResult,
-    storm::dd::Bdd<Type> const& minPlayer1Strategy, storm::dd::Bdd<Type> const& minPlayer2Strategy, storm::dd::Bdd<Type> const& maxPlayer1Strategy,
-    storm::dd::Bdd<Type> const& maxPlayer2Strategy) const {
+template<typename ValueType>
+boost::optional<RefinementPredicates> MenuGameRefiner<ValueType>::derivePredicatesFromInterpolation(
+    storm::gbar::abstraction::MenuGame<ValueType> const& game, SymbolicPivotStateResult<ValueType> const& symbolicPivotStateResult,
+    storm::dd::Bdd const& minPlayer1Strategy, storm::dd::Bdd const& minPlayer2Strategy, storm::dd::Bdd const& maxPlayer1Strategy,
+    storm::dd::Bdd const& maxPlayer2Strategy) const {
     // Compute the most probable path from any initial state to the pivot state.
-    SymbolicMostProbablePathsResult<Type, ValueType> symbolicMostProbablePathsResult;
+    SymbolicMostProbablePathsResult<ValueType> symbolicMostProbablePathsResult;
     if (!symbolicPivotStateResult.symbolicMostProbablePathsResult) {
         symbolicMostProbablePathsResult = getMostProbablePathSpanningTree(game, symbolicPivotStateResult.fromDirection == storm::OptimizationDirection::Minimize
                                                                                     ? minPlayer1Strategy && minPlayer2Strategy
@@ -991,7 +985,7 @@ boost::optional<RefinementPredicates> MenuGameRefiner<Type, ValueType>::derivePr
     }
 
     // Create a new expression manager that we can use for the interpolation.
-    AbstractionInformation<Type> const& abstractionInformation = abstractor.get().getAbstractionInformation();
+    AbstractionInformation const& abstractionInformation = abstractor.get().getAbstractionInformation();
     std::shared_ptr<storm::expressions::ExpressionManager> interpolationManager = abstractionInformation.getExpressionManager().clone();
 
     // Build the trace of the most probable path in terms of which predicates hold in each step.
@@ -1006,13 +1000,13 @@ boost::optional<RefinementPredicates> MenuGameRefiner<Type, ValueType>::derivePr
     return derivePredicatesFromInterpolationFromTrace(*interpolationManager, traceAndVariableSubstitution.first, traceAndVariableSubstitution.second);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::optional<RefinementPredicates> MenuGameRefiner<Type, ValueType>::derivePredicatesFromInterpolation(
-    storm::gbar::abstraction::MenuGame<Type, ValueType> const& /*game*/, ExplicitPivotStateResult<ValueType> const& pivotStateResult,
+template<typename ValueType>
+boost::optional<RefinementPredicates> MenuGameRefiner<ValueType>::derivePredicatesFromInterpolation(
+    storm::gbar::abstraction::MenuGame<ValueType> const& /*game*/, ExplicitPivotStateResult<ValueType> const& pivotStateResult,
     storm::dd::Odd const& odd) const {
     // Game is not necessary if representation is explicit via odd
     // Create a new expression manager that we can use for the interpolation.
-    AbstractionInformation<Type> const& abstractionInformation = abstractor.get().getAbstractionInformation();
+    AbstractionInformation const& abstractionInformation = abstractor.get().getAbstractionInformation();
     std::shared_ptr<storm::expressions::ExpressionManager> interpolationManager = abstractionInformation.getExpressionManager().clone();
 
     // Build the trace of the most probable path in terms of which predicates hold in each step.
@@ -1033,15 +1027,15 @@ boost::optional<RefinementPredicates> MenuGameRefiner<Type, ValueType>::derivePr
     return derivePredicatesFromInterpolationFromTrace(*interpolationManager, traceAndVariableSubstitution.first, traceAndVariableSubstitution.second);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Bdd<Type> const& transitionMatrixBdd,
-                                              SymbolicQualitativeGameResultMinMax<Type> const& qualitativeResult) const {
+template<typename ValueType>
+bool MenuGameRefiner<ValueType>::refine(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Bdd const& transitionMatrixBdd,
+                                        SymbolicQualitativeGameResultMinMax const& qualitativeResult) const {
     STORM_LOG_TRACE("Trying refinement after qualitative check.");
     // Get all relevant strategies.
-    storm::dd::Bdd<Type> minPlayer1Strategy = qualitativeResult.prob0Min.getPlayer1Strategy();
-    storm::dd::Bdd<Type> minPlayer2Strategy = qualitativeResult.prob0Min.getPlayer2Strategy();
-    storm::dd::Bdd<Type> maxPlayer1Strategy = qualitativeResult.prob1Max.getPlayer1Strategy();
-    storm::dd::Bdd<Type> maxPlayer2Strategy = qualitativeResult.prob1Max.getPlayer2Strategy();
+    storm::dd::Bdd minPlayer1Strategy = qualitativeResult.prob0Min.getPlayer1Strategy();
+    storm::dd::Bdd minPlayer2Strategy = qualitativeResult.prob0Min.getPlayer2Strategy();
+    storm::dd::Bdd maxPlayer1Strategy = qualitativeResult.prob1Max.getPlayer1Strategy();
+    storm::dd::Bdd maxPlayer2Strategy = qualitativeResult.prob1Max.getPlayer2Strategy();
 
     // Redirect all player 1 choices of the min strategy to that of the max strategy if this leads to a player 2
     // state that is also a prob 0 state.
@@ -1051,7 +1045,7 @@ bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame
                              .ite(maxPlayer1Strategy, minPlayer1Strategy);
 
     // Compute all reached pivot states.
-    PivotStateCandidatesResult<Type> pivotStateCandidatesResult =
+    PivotStateCandidatesResult pivotStateCandidatesResult =
         computePivotStates(game, transitionMatrixBdd, minPlayer1Strategy, minPlayer2Strategy, maxPlayer1Strategy, maxPlayer2Strategy);
 
     // We can only refine in case we have a reachable player 1 state with a player 2 successor (under either
@@ -1065,8 +1059,8 @@ bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame
     STORM_LOG_ASSERT(!pivotStateCandidatesResult.pivotStates.isZero(), "Unable to proceed without pivot state candidates.");
 
     // Now that we have the pivot state candidates, we need to pick one.
-    SymbolicPivotStateResult<Type, ValueType> symbolicPivotStateResult =
-        pickPivotState<Type, ValueType>(pivotSelectionHeuristic, game, pivotStateCandidatesResult, qualitativeResult, boost::none);
+    SymbolicPivotStateResult<ValueType> symbolicPivotStateResult =
+        pickPivotState<ValueType>(pivotSelectionHeuristic, game, pivotStateCandidatesResult, qualitativeResult, boost::none);
 
     boost::optional<RefinementPredicates> predicates;
     if (useInterpolation) {
@@ -1318,8 +1312,8 @@ boost::optional<ExplicitPivotStateResult<ValueType>> pickPivotState(
     return boost::none;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-boost::optional<RefinementPredicates> MenuGameRefiner<Type, ValueType>::derivePredicatesFromInterpolationReversedPath(
+template<typename ValueType>
+boost::optional<RefinementPredicates> MenuGameRefiner<ValueType>::derivePredicatesFromInterpolationReversedPath(
     storm::dd::Odd const& odd, storm::expressions::ExpressionManager& interpolationManager, std::vector<uint64_t> const& reversedPath,
     std::vector<uint64_t> const& stateToOffset, std::vector<uint64_t> const& reversedLabels) const {
     // Build the trace of the most probable path in terms of which predicates hold in each step.
@@ -1333,15 +1327,14 @@ boost::optional<RefinementPredicates> MenuGameRefiner<Type, ValueType>::derivePr
     return derivePredicatesFromInterpolationFromTrace(interpolationManager, traceAndVariableSubstitution.first, traceAndVariableSubstitution.second);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Odd const& odd,
-                                              storm::storage::SparseMatrix<ValueType> const& transitionMatrix,
-                                              [[maybe_unused]] std::vector<uint64_t> const& player1Grouping, std::vector<uint64_t> const& player1Labeling,
-                                              std::vector<uint64_t> const& player2Labeling, storm::storage::BitVector const& initialStates,
-                                              storm::storage::BitVector const& constraintStates, storm::storage::BitVector const& targetStates,
-                                              ExplicitQualitativeGameResultMinMax const& qualitativeResult,
-                                              storage::ExplicitGameStrategyPair const& minStrategyPair,
-                                              storage::ExplicitGameStrategyPair const& maxStrategyPair) const {
+template<typename ValueType>
+bool MenuGameRefiner<ValueType>::refine(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Odd const& odd,
+                                        storm::storage::SparseMatrix<ValueType> const& transitionMatrix,
+                                        [[maybe_unused]] std::vector<uint64_t> const& player1Grouping, std::vector<uint64_t> const& player1Labeling,
+                                        std::vector<uint64_t> const& player2Labeling, storm::storage::BitVector const& initialStates,
+                                        storm::storage::BitVector const& constraintStates, storm::storage::BitVector const& targetStates,
+                                        ExplicitQualitativeGameResultMinMax const& qualitativeResult, storage::ExplicitGameStrategyPair const& minStrategyPair,
+                                        storage::ExplicitGameStrategyPair const& maxStrategyPair) const {
     STORM_LOG_ASSERT(constraintStates.full(), "Constraint states are ignored. Likely buggy.");
     (void)constraintStates;  // Disable warning, in debug mode we monitor wrong usage of this method.
     // Compute the set of states whose result we have for the min and max case.
@@ -1365,11 +1358,11 @@ bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame
     // Translate the explicit states/choices to the symbolic ones, so we can reuse the predicate derivation techniques.
     auto const& abstractionInformation = abstractor.get().getAbstractionInformation();
     uint64_t pivotState = pivotStateResult.pivotState;
-    storm::dd::Bdd<Type> symbolicPivotState = storm::dd::Bdd<Type>::getEncoding(game.getManager(), pivotState, odd, game.getRowVariables());
-    storm::dd::Bdd<Type> minPlayer1Strategy = game.getManager().getBddZero();
-    storm::dd::Bdd<Type> maxPlayer1Strategy = game.getManager().getBddZero();
-    storm::dd::Bdd<Type> minPlayer2Strategy = game.getManager().getBddZero();
-    storm::dd::Bdd<Type> maxPlayer2Strategy = game.getManager().getBddZero();
+    storm::dd::Bdd symbolicPivotState = storm::dd::Bdd::getEncoding(game.getManager(), pivotState, odd, game.getRowVariables());
+    storm::dd::Bdd minPlayer1Strategy = game.getManager().getBddZero();
+    storm::dd::Bdd maxPlayer1Strategy = game.getManager().getBddZero();
+    storm::dd::Bdd minPlayer2Strategy = game.getManager().getBddZero();
+    storm::dd::Bdd maxPlayer2Strategy = game.getManager().getBddZero();
     if (minStrategyPair.getPlayer1Strategy().hasDefinedChoice(pivotState)) {
         uint64_t player2State = minStrategyPair.getPlayer1Strategy().getChoice(pivotState);
         STORM_LOG_ASSERT(player1Grouping[pivotState] <= player2State && player2State < player1Grouping[pivotState + 1], "Illegal choice for player 1.");
@@ -1418,15 +1411,15 @@ bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame
     return true;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Odd const& odd,
-                                              storm::storage::SparseMatrix<ValueType> const& transitionMatrix,
-                                              [[maybe_unused]] std::vector<uint64_t> const& player1Grouping, std::vector<uint64_t> const& player1Labeling,
-                                              std::vector<uint64_t> const& player2Labeling, storm::storage::BitVector const& initialStates,
-                                              storm::storage::BitVector const& constraintStates, storm::storage::BitVector const& targetStates,
-                                              ExplicitQuantitativeResultMinMax<ValueType> const& quantitativeResult,
-                                              storage::ExplicitGameStrategyPair const& minStrategyPair,
-                                              storage::ExplicitGameStrategyPair const& maxStrategyPair) const {
+template<typename ValueType>
+bool MenuGameRefiner<ValueType>::refine(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Odd const& odd,
+                                        storm::storage::SparseMatrix<ValueType> const& transitionMatrix,
+                                        [[maybe_unused]] std::vector<uint64_t> const& player1Grouping, std::vector<uint64_t> const& player1Labeling,
+                                        std::vector<uint64_t> const& player2Labeling, storm::storage::BitVector const& initialStates,
+                                        storm::storage::BitVector const& constraintStates, storm::storage::BitVector const& targetStates,
+                                        ExplicitQuantitativeResultMinMax<ValueType> const& quantitativeResult,
+                                        storage::ExplicitGameStrategyPair const& minStrategyPair,
+                                        storage::ExplicitGameStrategyPair const& maxStrategyPair) const {
     STORM_LOG_ASSERT(constraintStates.full(), "Constraint states are ignored. Likely buggy.");
     (void)constraintStates;  // Disable warning, in debug mode we monitor wrong usage of this method.
 
@@ -1446,11 +1439,11 @@ bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame
     // Translate the explicit states/choices to the symbolic ones, so we can reuse the predicate derivation techniques.
     auto const& abstractionInformation = abstractor.get().getAbstractionInformation();
     uint64_t pivotState = pivotStateResult.pivotState;
-    storm::dd::Bdd<Type> symbolicPivotState = storm::dd::Bdd<Type>::getEncoding(game.getManager(), pivotState, odd, game.getRowVariables());
-    storm::dd::Bdd<Type> minPlayer1Strategy = game.getManager().getBddZero();
-    storm::dd::Bdd<Type> maxPlayer1Strategy = game.getManager().getBddZero();
-    storm::dd::Bdd<Type> minPlayer2Strategy = game.getManager().getBddZero();
-    storm::dd::Bdd<Type> maxPlayer2Strategy = game.getManager().getBddZero();
+    storm::dd::Bdd symbolicPivotState = storm::dd::Bdd::getEncoding(game.getManager(), pivotState, odd, game.getRowVariables());
+    storm::dd::Bdd minPlayer1Strategy = game.getManager().getBddZero();
+    storm::dd::Bdd maxPlayer1Strategy = game.getManager().getBddZero();
+    storm::dd::Bdd minPlayer2Strategy = game.getManager().getBddZero();
+    storm::dd::Bdd maxPlayer2Strategy = game.getManager().getBddZero();
     if (minStrategyPair.getPlayer1Strategy().hasDefinedChoice(pivotState)) {
         uint64_t player2State = minStrategyPair.getPlayer1Strategy().getChoice(pivotState);
         STORM_LOG_ASSERT(player1Grouping[pivotState] <= player2State && player2State < player1Grouping[pivotState + 1], "Illegal choice for player 1.");
@@ -1500,25 +1493,25 @@ bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame
     return true;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool MenuGameRefiner<Type, ValueType>::refine(storm::gbar::abstraction::MenuGame<Type, ValueType> const& game, storm::dd::Bdd<Type> const& transitionMatrixBdd,
-                                              SymbolicQuantitativeGameResultMinMax<Type, ValueType> const& quantitativeResult) const {
+template<typename ValueType>
+bool MenuGameRefiner<ValueType>::refine(storm::gbar::abstraction::MenuGame<ValueType> const& game, storm::dd::Bdd const& transitionMatrixBdd,
+                                        SymbolicQuantitativeGameResultMinMax<ValueType> const& quantitativeResult) const {
     STORM_LOG_TRACE("Refining after quantitative check.");
     // Get all relevant strategies.
-    storm::dd::Bdd<Type> minPlayer1Strategy = quantitativeResult.min.getPlayer1Strategy();
-    storm::dd::Bdd<Type> minPlayer2Strategy = quantitativeResult.min.getPlayer2Strategy();
-    storm::dd::Bdd<Type> maxPlayer1Strategy = quantitativeResult.max.getPlayer1Strategy();
-    storm::dd::Bdd<Type> maxPlayer2Strategy = quantitativeResult.max.getPlayer2Strategy();
+    storm::dd::Bdd minPlayer1Strategy = quantitativeResult.min.getPlayer1Strategy();
+    storm::dd::Bdd minPlayer2Strategy = quantitativeResult.min.getPlayer2Strategy();
+    storm::dd::Bdd maxPlayer1Strategy = quantitativeResult.max.getPlayer1Strategy();
+    storm::dd::Bdd maxPlayer2Strategy = quantitativeResult.max.getPlayer2Strategy();
 
     // Compute all reached pivot states.
-    PivotStateCandidatesResult<Type> pivotStateCandidatesResult =
+    PivotStateCandidatesResult pivotStateCandidatesResult =
         computePivotStates(game, transitionMatrixBdd, minPlayer1Strategy, minPlayer2Strategy, maxPlayer1Strategy, maxPlayer2Strategy);
 
     STORM_LOG_ASSERT(!pivotStateCandidatesResult.pivotStates.isZero(), "Unable to refine without pivot state candidates.");
 
     // Now that we have the pivot state candidates, we need to pick one.
-    SymbolicPivotStateResult<Type, ValueType> symbolicPivotStateResult =
-        pickPivotState<Type, ValueType>(pivotSelectionHeuristic, game, pivotStateCandidatesResult, boost::none, quantitativeResult);
+    SymbolicPivotStateResult<ValueType> symbolicPivotStateResult =
+        pickPivotState<ValueType>(pivotSelectionHeuristic, game, pivotStateCandidatesResult, boost::none, quantitativeResult);
 
     boost::optional<RefinementPredicates> predicates;
     if (useInterpolation) {
@@ -1544,16 +1537,16 @@ struct VariableSetHash {
     }
 };
 
-template<storm::dd::DdType Type, typename ValueType>
-std::vector<storm::expressions::Expression> MenuGameRefiner<Type, ValueType>::preprocessPredicates(
-    std::vector<storm::expressions::Expression> const& predicates, RefinementPredicates::Source const& source) const {
+template<typename ValueType>
+std::vector<storm::expressions::Expression> MenuGameRefiner<ValueType>::preprocessPredicates(std::vector<storm::expressions::Expression> const& predicates,
+                                                                                             RefinementPredicates::Source const& source) const {
     bool split = source == RefinementPredicates::Source::WeakestPrecondition && splitPredicates;
     split |= source == RefinementPredicates::Source::Interpolation && splitPredicates;
     split |= splitAll;
 
     if (split) {
         auto start = std::chrono::high_resolution_clock::now();
-        AbstractionInformation<Type> const& abstractionInformation = abstractor.get().getAbstractionInformation();
+        AbstractionInformation const& abstractionInformation = abstractor.get().getAbstractionInformation();
         std::vector<storm::expressions::Expression> cleanedAtoms;
 
         std::unordered_map<std::set<storm::expressions::Variable>, std::vector<storm::expressions::Expression>, VariableSetHash> predicateClasses;
@@ -1639,15 +1632,15 @@ std::vector<storm::expressions::Expression> MenuGameRefiner<Type, ValueType>::pr
     return predicates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::vector<RefinementCommand> MenuGameRefiner<Type, ValueType>::createGlobalRefinement(std::vector<storm::expressions::Expression> const& predicates) const {
+template<typename ValueType>
+std::vector<RefinementCommand> MenuGameRefiner<ValueType>::createGlobalRefinement(std::vector<storm::expressions::Expression> const& predicates) const {
     std::vector<RefinementCommand> commands;
     commands.emplace_back(predicates);
     return commands;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void MenuGameRefiner<Type, ValueType>::performRefinement(std::vector<RefinementCommand> const& refinementCommands, bool allowInjection) const {
+template<typename ValueType>
+void MenuGameRefiner<ValueType>::performRefinement(std::vector<RefinementCommand> const& refinementCommands, bool allowInjection) const {
     if (!refinementPredicatesToInject.empty() && allowInjection) {
         STORM_LOG_INFO("Refining with (injected) predicates.");
 
@@ -1675,14 +1668,13 @@ void MenuGameRefiner<Type, ValueType>::performRefinement(std::vector<RefinementC
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool MenuGameRefiner<Type, ValueType>::addedAllGuards() const {
+template<typename ValueType>
+bool MenuGameRefiner<ValueType>::addedAllGuards() const {
     return addedAllGuardsFlag;
 }
 
-template class MenuGameRefiner<storm::dd::DdType::CUDD, double>;
-template class MenuGameRefiner<storm::dd::DdType::Sylvan, double>;
-template class MenuGameRefiner<storm::dd::DdType::Sylvan, storm::RationalNumber>;
+template class MenuGameRefiner<double>;
+template class MenuGameRefiner<storm::RationalNumber>;
 
 }  // namespace abstraction
 }  // namespace storm::gbar

@@ -15,9 +15,7 @@ namespace abstraction {
 
 using namespace storm::expressions;
 
-template<storm::dd::DdType DdType>
-ExpressionTranslator<DdType>::ExpressionTranslator(AbstractionInformation<DdType>& abstractionInformation,
-                                                   std::unique_ptr<storm::solver::SmtSolver>&& smtSolver)
+ExpressionTranslator::ExpressionTranslator(AbstractionInformation& abstractionInformation, std::unique_ptr<storm::solver::SmtSolver>&& smtSolver)
     : abstractionInformation(abstractionInformation),
       equivalenceChecker(std::move(smtSolver)),
       locationVariables(abstractionInformation.getLocationExpressionVariables()),
@@ -25,19 +23,16 @@ ExpressionTranslator<DdType>::ExpressionTranslator(AbstractionInformation<DdType
     equivalenceChecker.addConstraints(abstractionInformation.getConstraints());
 }
 
-template<storm::dd::DdType DdType>
-storm::dd::Bdd<DdType> ExpressionTranslator<DdType>::translate(storm::expressions::Expression const& expression) {
-    return boost::any_cast<storm::dd::Bdd<DdType>>(expression.accept(*this, boost::none));
+storm::dd::Bdd ExpressionTranslator::translate(storm::expressions::Expression const& expression) {
+    return boost::any_cast<storm::dd::Bdd>(expression.accept(*this, boost::none));
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(IfThenElseExpression const&, boost::any const&) {
+boost::any ExpressionTranslator::visit(IfThenElseExpression const&, boost::any const&) {
     STORM_LOG_THROW(false, storm::exceptions::NotSupportedException,
                     "Expressions of this kind are currently not supported by the abstraction expression translator.");
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(BinaryBooleanFunctionExpression const& expression, boost::any const& data) {
+boost::any ExpressionTranslator::visit(BinaryBooleanFunctionExpression const& expression, boost::any const& data) {
     // Check whether the expression is either fully contained in the location variables fragment or the abstracted
     // variables fragment.
     std::set<storm::expressions::Variable> variablesInExpression;
@@ -68,8 +63,8 @@ boost::any ExpressionTranslator<DdType>::visit(BinaryBooleanFunctionExpression c
         // At this point, none of the predicates was found to be equivalent, so we split the expression.
     }
 
-    storm::dd::Bdd<DdType> left = boost::any_cast<storm::dd::Bdd<DdType>>(expression.getFirstOperand()->accept(*this, data));
-    storm::dd::Bdd<DdType> right = boost::any_cast<storm::dd::Bdd<DdType>>(expression.getSecondOperand()->accept(*this, data));
+    storm::dd::Bdd left = boost::any_cast<storm::dd::Bdd>(expression.getFirstOperand()->accept(*this, data));
+    storm::dd::Bdd right = boost::any_cast<storm::dd::Bdd>(expression.getSecondOperand()->accept(*this, data));
     switch (expression.getOperatorType()) {
         case BinaryBooleanFunctionExpression::OperatorType::And:
             return left && right;
@@ -85,14 +80,12 @@ boost::any ExpressionTranslator<DdType>::visit(BinaryBooleanFunctionExpression c
     return boost::any();
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(BinaryNumericalFunctionExpression const&, boost::any const&) {
+boost::any ExpressionTranslator::visit(BinaryNumericalFunctionExpression const&, boost::any const&) {
     STORM_LOG_THROW(false, storm::exceptions::NotSupportedException,
                     "Expressions of this kind are currently not supported by the abstraction expression translator.");
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(BinaryRelationExpression const& expression, boost::any const& data) {
+boost::any ExpressionTranslator::visit(BinaryRelationExpression const& expression, boost::any const& data) {
     // Check whether the expression is either fully contained in the location variables fragment or the abstracted
     // variables fragment.
     std::set<storm::expressions::Variable> variablesInExpression;
@@ -115,8 +108,8 @@ boost::any ExpressionTranslator<DdType>::visit(BinaryRelationExpression const& e
                     "expression translator.");
 
     if (hasLocationVariables) {
-        storm::dd::Add<DdType, double> left = boost::any_cast<storm::dd::Add<DdType, double>>(expression.getFirstOperand()->accept(*this, data));
-        storm::dd::Add<DdType, double> right = boost::any_cast<storm::dd::Add<DdType, double>>(expression.getSecondOperand()->accept(*this, data));
+        storm::dd::Add<double> left = boost::any_cast<storm::dd::Add<double>>(expression.getFirstOperand()->accept(*this, data));
+        storm::dd::Add<double> right = boost::any_cast<storm::dd::Add<double>>(expression.getSecondOperand()->accept(*this, data));
 
         switch (expression.getRelationType()) {
             case RelationType::Equal:
@@ -149,8 +142,7 @@ boost::any ExpressionTranslator<DdType>::visit(BinaryRelationExpression const& e
     return boost::any();
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(VariableExpression const& expression, boost::any const&) {
+boost::any ExpressionTranslator::visit(VariableExpression const& expression, boost::any const&) {
     if (abstractedVariables.find(expression.getVariable()) != abstractedVariables.end()) {
         for (uint64_t predicateIndex = 0; predicateIndex < abstractionInformation.get().getNumberOfPredicates(); ++predicateIndex) {
             if (equivalenceChecker.areEquivalent(abstractionInformation.get().getPredicateByIndex(predicateIndex), expression.toExpression())) {
@@ -168,8 +160,7 @@ boost::any ExpressionTranslator<DdType>::visit(VariableExpression const& express
     }
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(UnaryBooleanFunctionExpression const& expression, boost::any const& data) {
+boost::any ExpressionTranslator::visit(UnaryBooleanFunctionExpression const& expression, boost::any const& data) {
     // Check whether the expression is either fully contained in the location variables fragment or the abstracted
     // variables fragment.
     std::set<storm::expressions::Variable> variablesInExpression;
@@ -200,7 +191,7 @@ boost::any ExpressionTranslator<DdType>::visit(UnaryBooleanFunctionExpression co
         // At this point, none of the predicates was found to be equivalent, so we split the expression.
     }
 
-    storm::dd::Bdd<DdType> sub = boost::any_cast<storm::dd::Bdd<DdType>>(expression.getOperand()->accept(*this, data));
+    storm::dd::Bdd sub = boost::any_cast<storm::dd::Bdd>(expression.getOperand()->accept(*this, data));
     switch (expression.getOperatorType()) {
         case UnaryBooleanFunctionExpression::OperatorType::Not:
             return !sub;
@@ -208,14 +199,12 @@ boost::any ExpressionTranslator<DdType>::visit(UnaryBooleanFunctionExpression co
     return boost::any();
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(UnaryNumericalFunctionExpression const&, boost::any const&) {
+boost::any ExpressionTranslator::visit(UnaryNumericalFunctionExpression const&, boost::any const&) {
     STORM_LOG_THROW(false, storm::exceptions::NotSupportedException,
                     "Expressions of this kind are currently not supported by the abstraction expression translator.");
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(BooleanLiteralExpression const& expression, boost::any const&) {
+boost::any ExpressionTranslator::visit(BooleanLiteralExpression const& expression, boost::any const&) {
     if (expression.isTrue()) {
         return abstractionInformation.get().getDdManager().getBddOne();
     } else {
@@ -223,19 +212,14 @@ boost::any ExpressionTranslator<DdType>::visit(BooleanLiteralExpression const& e
     }
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(IntegerLiteralExpression const& expression, boost::any const&) {
+boost::any ExpressionTranslator::visit(IntegerLiteralExpression const& expression, boost::any const&) {
     return abstractionInformation.get().getDdManager().template getConstant<double>(expression.getValue());
 }
 
-template<storm::dd::DdType DdType>
-boost::any ExpressionTranslator<DdType>::visit(RationalLiteralExpression const&, boost::any const&) {
+boost::any ExpressionTranslator::visit(RationalLiteralExpression const&, boost::any const&) {
     STORM_LOG_THROW(false, storm::exceptions::NotSupportedException,
                     "Expressions of this kind are currently not supported by the abstraction expression translator.");
 }
-
-template class ExpressionTranslator<storm::dd::DdType::CUDD>;
-template class ExpressionTranslator<storm::dd::DdType::Sylvan>;
 
 }  // namespace abstraction
 }  // namespace storm::gbar

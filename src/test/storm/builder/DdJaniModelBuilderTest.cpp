@@ -33,7 +33,7 @@ class Cudd {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::CUDD;
+    static const storm::dd::DdType ddType = storm::dd::DdType::CUDD;
 };
 
 class Sylvan {
@@ -44,7 +44,7 @@ class Sylvan {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::Sylvan;
+    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;
 };
 
 template<typename TestType>
@@ -58,147 +58,147 @@ class DdJaniModelBuilderTest : public ::testing::Test {
         storm::languages::SymbolicModelDescription modelDescription =
             storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/" + pathInTestResourcesDir, prismCompatability);
         auto m = modelDescription.toJani(true).preprocess().asJaniModel();
-        auto unsupportedFeatures = m.restrictToFeatures(storm::builder::DdJaniModelBuilder<DdType, double>::getSupportedJaniFeatures());
+        auto unsupportedFeatures = m.restrictToFeatures(storm::builder::DdJaniModelBuilder<double>::getSupportedJaniFeatures());
         EXPECT_TRUE(unsupportedFeatures.empty()) << "Model '" << pathInTestResourcesDir << "' uses unsupported feature(s) " << unsupportedFeatures.toString();
         return m;
     }
 
-    static const storm::dd::DdType DdType = TestType::DdType;
+    static const storm::dd::DdType ddType = TestType::ddType;
 };
 
 typedef ::testing::Types<Cudd, Sylvan> TestingTypes;
 TYPED_TEST_SUITE(DdJaniModelBuilderTest, TestingTypes, );
 
 TYPED_TEST(DdJaniModelBuilderTest, Dtmc) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::Environment env;
     auto janiModel = this->getJaniModelFromPrism("/dtmc/die.pm");
 
-    storm::builder::DdJaniModelBuilder<DdType, double> builder;
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = builder.build(env, janiModel);
+    storm::builder::DdJaniModelBuilder<double> builder;
+    std::shared_ptr<storm::models::symbolic::Model<double>> model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(13ul, model->getNumberOfStates());
     EXPECT_EQ(20ul, model->getNumberOfTransitions());
 
     janiModel = this->getJaniModelFromPrism("/dtmc/brp-16-2.pm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(677ul, model->getNumberOfStates());
     EXPECT_EQ(867ul, model->getNumberOfTransitions());
 
     janiModel = this->getJaniModelFromPrism("/dtmc/crowds-5-5.pm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(8607ul, model->getNumberOfStates());
     EXPECT_EQ(15113ul, model->getNumberOfTransitions());
 
     janiModel = this->getJaniModelFromPrism("/dtmc/leader-3-5.pm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(273ul, model->getNumberOfStates());
     EXPECT_EQ(397ul, model->getNumberOfTransitions());
 
     janiModel = this->getJaniModelFromPrism("/dtmc/nand-5-2.pm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(1728ul, model->getNumberOfStates());
     EXPECT_EQ(2505ul, model->getNumberOfTransitions());
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, Ctmc) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::Environment env;
     auto janiModel = this->getJaniModelFromPrism("/ctmc/cluster2.sm", true);
-    storm::builder::DdJaniModelBuilder<DdType, double> builder;
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = builder.build(env, janiModel);
+    storm::builder::DdJaniModelBuilder<double> builder;
+    std::shared_ptr<storm::models::symbolic::Model<double>> model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(276ul, model->getNumberOfStates());
     EXPECT_EQ(1120ul, model->getNumberOfTransitions());
 
     janiModel = this->getJaniModelFromPrism("/ctmc/embedded2.sm", true);
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(3478ul, model->getNumberOfStates());
     EXPECT_EQ(14639ul, model->getNumberOfTransitions());
 
     janiModel = this->getJaniModelFromPrism("/ctmc/polling2.sm", true);
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(12ul, model->getNumberOfStates());
     EXPECT_EQ(22ul, model->getNumberOfTransitions());
 
     janiModel = this->getJaniModelFromPrism("/ctmc/fms2.sm", true);
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(810ul, model->getNumberOfStates());
     EXPECT_EQ(3699ul, model->getNumberOfTransitions());
 
     janiModel = this->getJaniModelFromPrism("/ctmc/tandem5.sm", true);
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(66ul, model->getNumberOfStates());
     EXPECT_EQ(189ul, model->getNumberOfTransitions());
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, Mdp) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::Environment env;
     auto janiModel = this->getJaniModelFromPrism("/mdp/two_dice.nm");
-    storm::builder::DdJaniModelBuilder<DdType, double> builder;
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = builder.build(env, janiModel);
+    storm::builder::DdJaniModelBuilder<double> builder;
+    std::shared_ptr<storm::models::symbolic::Model<double>> model = builder.build(env, ddType, janiModel);
 
     EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    std::shared_ptr<storm::models::symbolic::Mdp<DdType>> mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    std::shared_ptr<storm::models::symbolic::Mdp<double>> mdp = model->template as<storm::models::symbolic::Mdp<double>>();
 
     EXPECT_EQ(169ul, mdp->getNumberOfStates());
     EXPECT_EQ(436ul, mdp->getNumberOfTransitions());
     EXPECT_EQ(254ul, mdp->getNumberOfChoices());
 
     janiModel = this->getJaniModelFromPrism("/mdp/leader3.nm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
 
     EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    mdp = model->template as<storm::models::symbolic::Mdp<double>>();
 
     EXPECT_EQ(364ul, mdp->getNumberOfStates());
     EXPECT_EQ(654ul, mdp->getNumberOfTransitions());
     EXPECT_EQ(573ul, mdp->getNumberOfChoices());
 
     janiModel = this->getJaniModelFromPrism("/mdp/coin2-2.nm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
 
     EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    mdp = model->template as<storm::models::symbolic::Mdp<double>>();
 
     EXPECT_EQ(272ul, mdp->getNumberOfStates());
     EXPECT_EQ(492ul, mdp->getNumberOfTransitions());
     EXPECT_EQ(400ul, mdp->getNumberOfChoices());
 
     janiModel = this->getJaniModelFromPrism("/mdp/csma2-2.nm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
 
     EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    mdp = model->template as<storm::models::symbolic::Mdp<double>>();
 
     EXPECT_EQ(1038ul, mdp->getNumberOfStates());
     EXPECT_EQ(1282ul, mdp->getNumberOfTransitions());
     EXPECT_EQ(1054ul, mdp->getNumberOfChoices());
 
     janiModel = this->getJaniModelFromPrism("/mdp/firewire3-0.5.nm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
 
     EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    mdp = model->template as<storm::models::symbolic::Mdp<double>>();
 
     EXPECT_EQ(4093ul, mdp->getNumberOfStates());
     EXPECT_EQ(5585ul, mdp->getNumberOfTransitions());
     EXPECT_EQ(5519ul, mdp->getNumberOfChoices());
 
     janiModel = this->getJaniModelFromPrism("/mdp/wlan0-2-2.nm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
 
     EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    mdp = model->template as<storm::models::symbolic::Mdp<double>>();
 
     EXPECT_EQ(37ul, mdp->getNumberOfStates());
     EXPECT_EQ(59ul, mdp->getNumberOfTransitions());
     EXPECT_EQ(59ul, mdp->getNumberOfChoices());
 
     janiModel = this->getJaniModelFromPrism("/mdp/sync.nm");
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
 
     EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    mdp = model->template as<storm::models::symbolic::Mdp<double>>();
 
     EXPECT_EQ(5ul, mdp->getNumberOfStates());
     EXPECT_EQ(24ul, mdp->getNumberOfTransitions());
@@ -208,27 +208,27 @@ TYPED_TEST(DdJaniModelBuilderTest, Mdp) {
 TYPED_TEST(DdJaniModelBuilderTest, StateActionRewardsOfSynchronizingActions) {
     // Regression test: the reward of the synchronizing action 'tick' is assigned by an automaton that has no nondeterminism of its own, so the reward
     // must not be nonzero for nondeterminism encodings of the other automata that are not choices of the model.
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::Environment env;
     storm::languages::SymbolicModelDescription modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/eajs.prism");
     storm::jani::Model janiModel = modelDescription.toJani(true).preprocess("energy_capacity=11").asJaniModel();
     janiModel.substituteFunctions();
 
-    storm::builder::DdJaniModelBuilder<DdType, double> builder;
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model =
-        builder.build(env, janiModel, typename storm::builder::DdJaniModelBuilder<DdType, double>::Options(false, true));
+    storm::builder::DdJaniModelBuilder<double> builder;
+    std::shared_ptr<storm::models::symbolic::Model<double>> model =
+        builder.build(env, ddType, janiModel, storm::builder::DdJaniModelBuilder<double>::Options(false, true));
     ASSERT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    std::shared_ptr<storm::models::symbolic::Mdp<DdType>> mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+    std::shared_ptr<storm::models::symbolic::Mdp<double>> mdp = model->template as<storm::models::symbolic::Mdp<double>>();
 
     ASSERT_TRUE(mdp->hasRewardModel("utilityLocal"));
     ASSERT_TRUE(mdp->getRewardModel("utilityLocal").hasStateActionRewards());
-    storm::dd::Bdd<DdType> choices = mdp->getQualitativeTransitionMatrix().existsAbstract(mdp->getColumnVariables());
-    storm::dd::Bdd<DdType> rewardChoices = mdp->getRewardModel("utilityLocal").getStateActionRewardVector().notZero();
+    storm::dd::Bdd choices = mdp->getQualitativeTransitionMatrix().existsAbstract(mdp->getColumnVariables());
+    storm::dd::Bdd rewardChoices = mdp->getRewardModel("utilityLocal").getStateActionRewardVector().notZero();
     EXPECT_FALSE(rewardChoices.isZero());
     EXPECT_TRUE((rewardChoices && !choices).isZero());
 
     // The translation to a sparse model must not introduce choices without transitions.
-    std::shared_ptr<storm::models::sparse::Mdp<double>> sparseMdp = storm::transformer::SymbolicMdpToSparseMdpTransformer<DdType, double>::translate(*mdp);
+    std::shared_ptr<storm::models::sparse::Mdp<double>> sparseMdp = storm::transformer::SymbolicMdpToSparseMdpTransformer<double>::translate(*mdp);
     EXPECT_EQ(mdp->getNumberOfStates(), sparseMdp->getNumberOfStates());
     EXPECT_EQ(mdp->getNumberOfChoices(), sparseMdp->getNumberOfChoices());
     uint64_t rowsWithoutTransitions = 0;
@@ -241,14 +241,14 @@ TYPED_TEST(DdJaniModelBuilderTest, StateActionRewardsOfSynchronizingActions) {
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, SynchronizationVectors) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::Environment env;
     auto janiModel = this->getJaniModelFromPrism("/mdp/SmallPrismTest.nm");
 
-    storm::builder::DdJaniModelBuilder<DdType, double> builder;
+    storm::builder::DdJaniModelBuilder<double> builder;
 
     // Start by checking the original composition.
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = builder.build(env, janiModel);
+    std::shared_ptr<storm::models::symbolic::Model<double>> model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(7ul, model->getNumberOfStates());
     EXPECT_EQ(10ul, model->getNumberOfTransitions());
 
@@ -295,7 +295,7 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizationVectors) {
 
     std::shared_ptr<storm::jani::Composition> newComposition = std::make_shared<storm::jani::ParallelComposition>(automataCompositions, synchronizationVectors);
     janiModel.setSystemComposition(newComposition);
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(24ul, model->getNumberOfStates());
     EXPECT_EQ(48ul, model->getNumberOfTransitions());
 
@@ -324,7 +324,7 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizationVectors) {
 
     newComposition = std::make_shared<storm::jani::ParallelComposition>(automataCompositions, synchronizationVectors);
     janiModel.setSystemComposition(newComposition);
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(7ul, model->getNumberOfStates());
     EXPECT_EQ(10ul, model->getNumberOfTransitions());
 
@@ -346,7 +346,7 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizationVectors) {
     synchronizationVectors.emplace_back(inputVector);
     newComposition = std::make_shared<storm::jani::ParallelComposition>(automataCompositions, synchronizationVectors);
     janiModel.setSystemComposition(newComposition);
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(3ul, model->getNumberOfStates());
     EXPECT_EQ(3ul, model->getNumberOfTransitions());
 
@@ -373,31 +373,31 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizationVectors) {
     synchronizationVectors.emplace_back(inputVector, "b");
     newComposition = std::make_shared<storm::jani::ParallelComposition>(automataCompositions, synchronizationVectors);
     janiModel.setSystemComposition(newComposition);
-    model = builder.build(env, janiModel);
+    model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(4ul, model->getNumberOfStates());
     EXPECT_EQ(5ul, model->getNumberOfTransitions());
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, Composition) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::Environment env;
     auto janiModel = this->getJaniModelFromPrism("/mdp/system_composition.nm");
 
-    storm::builder::DdJaniModelBuilder<DdType, double> builder;
-    STORM_SILENT_EXPECT_THROW(std::shared_ptr<storm::models::symbolic::Model<DdType>> model = builder.build(env, janiModel),
+    storm::builder::DdJaniModelBuilder<double> builder;
+    STORM_SILENT_EXPECT_THROW(std::shared_ptr<storm::models::symbolic::Model<double>> model = builder.build(env, ddType, janiModel),
                               storm::exceptions::WrongFormatException);
 
     janiModel = this->getJaniModelFromPrism("/mdp/system_composition2.nm");
-    STORM_SILENT_EXPECT_THROW(std::shared_ptr<storm::models::symbolic::Model<DdType>> model = builder.build(env, janiModel),
+    STORM_SILENT_EXPECT_THROW(std::shared_ptr<storm::models::symbolic::Model<double>> model = builder.build(env, ddType, janiModel),
                               storm::exceptions::WrongFormatException);
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, InputEnabling) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::Environment env;
     auto janiModel = this->getJaniModelFromPrism("/mdp/SmallPrismTest2.nm");
 
-    storm::builder::DdJaniModelBuilder<DdType, double> builder;
+    storm::builder::DdJaniModelBuilder<double> builder;
 
     // Make some automaton compositions input-enabled.
     std::vector<std::shared_ptr<storm::jani::Composition>> automataCompositions;
@@ -425,7 +425,7 @@ TYPED_TEST(DdJaniModelBuilderTest, InputEnabling) {
 
     std::shared_ptr<storm::jani::Composition> newComposition = std::make_shared<storm::jani::ParallelComposition>(automataCompositions, synchronizationVectors);
     janiModel.setSystemComposition(newComposition);
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = builder.build(env, janiModel);
+    std::shared_ptr<storm::models::symbolic::Model<double>> model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(4ul, model->getNumberOfStates());
     EXPECT_EQ(5ul, model->getNumberOfTransitions());
 }
@@ -434,11 +434,11 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizationNondeterminismOffset) {
     // A and C both have two edges labeled with the synchronizing action, B (between them) has one. The local
     // nondeterminism variables of C must not overlap with those of A, otherwise A's choice to set x and C's
     // unguarded edge can no longer be combined and the state with x=1 is unreachable.
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::Environment env;
     auto janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/sync_nondeterminism_offset.jani").first;
-    storm::builder::DdJaniModelBuilder<DdType, double> builder;
-    auto model = builder.build(env, janiModel);
+    storm::builder::DdJaniModelBuilder<double> builder;
+    auto model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(3ul, model->getNumberOfStates());
     EXPECT_EQ(8ul, model->getNumberOfTransitions());
     EXPECT_EQ(8ul, model->getNumberOfChoices());
@@ -446,17 +446,17 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizationNondeterminismOffset) {
 
 TYPED_TEST(DdJaniModelBuilderTest, LocalTransientVariable) {
     // A transient variable that is local to an automaton and only assigned in some destinations.
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::Environment env;
     auto janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/local_transient_variable.jani").first;
-    storm::builder::DdJaniModelBuilder<DdType, double> builder;
-    auto model = builder.build(env, janiModel);
+    storm::builder::DdJaniModelBuilder<double> builder;
+    auto model = builder.build(env, ddType, janiModel);
     EXPECT_EQ(3ul, model->getNumberOfStates());
     EXPECT_EQ(8ul, model->getNumberOfChoices());
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevels) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     std::map<std::string, std::map<std::string, double>> expected = {{"levels_det_transient", {{"xb=2", 1.0}}},
                                                                      {"levels_random_transient", {{"agree1", 0.5}, {"mismatch", 0.0}, {"agree2", 0.5}}},
                                                                      {"levels_next_state_read", {{"agree1", 0.5}, {"mismatch", 0.0}}},
@@ -467,15 +467,15 @@ TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevels) {
     for (auto const& [file, expectedValues] : expected) {
         auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/" + file + ".jani");
         auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
-        EXPECT_TRUE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(modelAndProperties.first))) << file;
+        EXPECT_TRUE((storm::builder::DdJaniModelBuilder<double>::canHandle(modelAndProperties.first))) << file;
         storm::Environment env;
-        typename storm::builder::DdJaniModelBuilder<DdType, double>::Options allRewardModels(true, true);
-        std::shared_ptr<storm::models::symbolic::Model<DdType, double>> model;
-        ASSERT_NO_THROW(model = (storm::builder::DdJaniModelBuilder<DdType, double>().build(env, modelAndProperties.first, allRewardModels))) << file;
+        typename storm::builder::DdJaniModelBuilder<double>::Options allRewardModels(true, true);
+        std::shared_ptr<storm::models::symbolic::Model<double>> model;
+        ASSERT_NO_THROW(model = (storm::builder::DdJaniModelBuilder<double>().build(env, ddType, modelAndProperties.first, allRewardModels))) << file;
         ASSERT_EQ(expectedValues.size(), formulas.size()) << file;
         for (uint64_t i = 0; i < formulas.size(); ++i) {
-            auto result = storm::api::verifyWithDdEngine<DdType, double>(env, model, storm::api::createTask<double>(formulas[i], true));
-            result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
+            auto result = storm::api::verifyWithDdEngine<double>(env, model, storm::api::createTask<double>(formulas[i], true));
+            result->filter(storm::modelchecker::SymbolicQualitativeCheckResult(model->getReachableStates(), model->getInitialStates()));
             EXPECT_NEAR(expectedValues.at(modelAndProperties.second[i].getName()), result->template asQuantitativeCheckResult<double>().getMax(), 1e-6)
                 << file << " " << modelAndProperties.second[i].getName();
         }
@@ -485,17 +485,17 @@ TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevels) {
 TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevelsUnsupported) {
     // Models that use assignment levels in ways the symbolic builder does not support. The explicit builder handles
     // them (see ExplicitJaniModelBuilderTest).
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     auto parse = [](std::string const& file) { return storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/" + file + ".jani"); };
     auto build = [](std::pair<storm::jani::Model, std::vector<storm::jani::Property>> const& modelAndProperties) {
         storm::Environment env;
-        typename storm::builder::DdJaniModelBuilder<DdType, double>::Options options(storm::api::extractFormulasFromProperties(modelAndProperties.second));
-        return storm::builder::DdJaniModelBuilder<DdType, double>().build(env, modelAndProperties.first, options);
+        typename storm::builder::DdJaniModelBuilder<double>::Options options(storm::api::extractFormulasFromProperties(modelAndProperties.second));
+        return storm::builder::DdJaniModelBuilder<double>().build(env, ddType, modelAndProperties.first, options);
     };
 
     // A variable that is written at two different levels.
     auto janiModel = parse("levels_write_two_levels");
-    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel.first)));
+    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<double>::canHandle(janiModel.first)));
     STORM_SILENT_EXPECT_THROW(build(janiModel), storm::exceptions::NotSupportedException);
 
     // Two synchronizing automata write the same passed transient variable.
@@ -506,9 +506,9 @@ TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevelsUnsupported) {
 
     // A reward model that refers to a passed transient variable.
     janiModel = parse("levels_reward_is_passed");
-    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel.first, janiModel.second)));
+    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<double>::canHandle(janiModel.first, janiModel.second)));
     // Without properties, all reward models are built, and passed transient variables are skipped.
-    EXPECT_TRUE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel.first)));
+    EXPECT_TRUE((storm::builder::DdJaniModelBuilder<double>::canHandle(janiModel.first)));
     STORM_SILENT_EXPECT_THROW(build(janiModel), storm::exceptions::NotSupportedException);
 
     // An edge assignment to a reward variable at a level above the lowest one.
@@ -516,7 +516,7 @@ TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevelsUnsupported) {
 
     // A location's transient value that depends on a passed transient variable.
     janiModel = parse("levels_location_reads_passed");
-    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<DdType, double>::canHandle(janiModel.first)));
+    EXPECT_FALSE((storm::builder::DdJaniModelBuilder<double>::canHandle(janiModel.first)));
     STORM_SILENT_EXPECT_THROW(build(janiModel), storm::exceptions::NotSupportedException);
 }
 

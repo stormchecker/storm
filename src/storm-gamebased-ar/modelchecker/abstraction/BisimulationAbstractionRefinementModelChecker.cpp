@@ -47,7 +47,7 @@ template<typename ModelType>
 void BisimulationAbstractionRefinementModelChecker<ModelType>::initializeAbstractionRefinement() {
     // Create the appropriate preservation information.
     auto const& checkTask = this->getCheckTask();
-    storm::dd::bisimulation::PreservationInformation<DdType, ValueType> preservationInformation(model, {checkTask.getFormula().asSharedPointer()});
+    storm::dd::bisimulation::PreservationInformation<ValueType> preservationInformation(model, {checkTask.getFormula().asSharedPointer()});
     if (checkTask.getFormula().isEventuallyFormula() && checkTask.getFormula().asEventuallyFormula().getContext() == storm::logic::FormulaContext::Reward) {
         if (!checkTask.isRewardModelSet() || model.hasUniqueRewardModel()) {
             preservationInformation.addRewardModel(model.getUniqueRewardModelName());
@@ -57,8 +57,8 @@ void BisimulationAbstractionRefinementModelChecker<ModelType>::initializeAbstrac
     }
 
     // Create the bisimulation object.
-    this->bisimulation = std::make_unique<storm::dd::BisimulationDecomposition<DdType, ValueType>>(this->model, storm::bisimulation::BisimulationType::Strong,
-                                                                                                   preservationInformation);
+    this->bisimulation =
+        std::make_unique<storm::dd::BisimulationDecomposition<ValueType>>(this->model, storm::bisimulation::BisimulationType::Strong, preservationInformation);
 }
 
 template<typename ModelType>
@@ -72,41 +72,40 @@ template<typename ModelType>
 std::pair<std::unique_ptr<storm::gbar::abstraction::StateSet>, std::unique_ptr<storm::gbar::abstraction::StateSet>>
 BisimulationAbstractionRefinementModelChecker<ModelType>::getConstraintAndTargetStates(storm::models::Model<ValueType> const& abstractModel) {
     STORM_LOG_ASSERT(lastAbstractModel, "Expected abstract model.");
-    std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>> ddResult;
+    std::pair<storm::dd::Bdd, storm::dd::Bdd> ddResult;
     if (lastAbstractModel->isOfType(storm::models::ModelType::Dtmc)) {
-        ddResult = this->getConstraintAndTargetStates(*lastAbstractModel->template as<storm::models::symbolic::Dtmc<DdType, ValueType>>());
+        ddResult = this->getConstraintAndTargetStates(*lastAbstractModel->template as<storm::models::symbolic::Dtmc<ValueType>>());
     } else if (lastAbstractModel->isOfType(storm::models::ModelType::Mdp)) {
-        ddResult = this->getConstraintAndTargetStates(*lastAbstractModel->template as<storm::models::symbolic::Mdp<DdType, ValueType>>());
+        ddResult = this->getConstraintAndTargetStates(*lastAbstractModel->template as<storm::models::symbolic::Mdp<ValueType>>());
     } else {
-        ddResult = this->getConstraintAndTargetStates(*lastAbstractModel->template as<storm::models::symbolic::StochasticTwoPlayerGame<DdType, ValueType>>());
+        ddResult = this->getConstraintAndTargetStates(*lastAbstractModel->template as<storm::models::symbolic::StochasticTwoPlayerGame<ValueType>>());
     }
 
     std::pair<std::unique_ptr<storm::gbar::abstraction::StateSet>, std::unique_ptr<storm::gbar::abstraction::StateSet>> result;
-    result.first = std::make_unique<storm::gbar::abstraction::SymbolicStateSet<DdType>>(ddResult.first);
-    result.second = std::make_unique<storm::gbar::abstraction::SymbolicStateSet<DdType>>(ddResult.second);
+    result.first = std::make_unique<storm::gbar::abstraction::SymbolicStateSet>(ddResult.first);
+    result.second = std::make_unique<storm::gbar::abstraction::SymbolicStateSet>(ddResult.second);
     return result;
 }
 
 template<typename ModelType>
 template<typename QuotientModelType>
-std::pair<storm::dd::Bdd<BisimulationAbstractionRefinementModelChecker<ModelType>::DdType>,
-          storm::dd::Bdd<BisimulationAbstractionRefinementModelChecker<ModelType>::DdType>>
-BisimulationAbstractionRefinementModelChecker<ModelType>::getConstraintAndTargetStates(QuotientModelType const& quotient) {
-    std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>> result;
+std::pair<storm::dd::Bdd, storm::dd::Bdd> BisimulationAbstractionRefinementModelChecker<ModelType>::getConstraintAndTargetStates(
+    QuotientModelType const& quotient) {
+    std::pair<storm::dd::Bdd, storm::dd::Bdd> result;
 
     auto const& checkTask = this->getCheckTask();
 
     storm::modelchecker::SymbolicPropositionalModelChecker<QuotientModelType> checker(quotient);
     if (checkTask.getFormula().isUntilFormula()) {
         std::unique_ptr<storm::modelchecker::CheckResult> subresult = checker.check(checkTask.getFormula().asUntilFormula().getLeftSubformula());
-        result.first = subresult->asSymbolicQualitativeCheckResult<DdType>().getTruthValuesVector();
+        result.first = subresult->asSymbolicQualitativeCheckResult().getTruthValuesVector();
         subresult = checker.check(checkTask.getFormula().asUntilFormula().getRightSubformula());
-        result.second = subresult->asSymbolicQualitativeCheckResult<DdType>().getTruthValuesVector();
+        result.second = subresult->asSymbolicQualitativeCheckResult().getTruthValuesVector();
     } else if (checkTask.getFormula().isEventuallyFormula()) {
         storm::logic::EventuallyFormula const& eventuallyFormula = checkTask.getFormula().asEventuallyFormula();
         result.first = quotient.getReachableStates();
         std::unique_ptr<storm::modelchecker::CheckResult> subresult = checker.check(eventuallyFormula.getSubformula());
-        result.second = subresult->asSymbolicQualitativeCheckResult<DdType>().getTruthValuesVector();
+        result.second = subresult->asSymbolicQualitativeCheckResult().getTruthValuesVector();
     } else {
         STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "The given formula is not supported by this model checker.");
     }
@@ -132,12 +131,10 @@ void BisimulationAbstractionRefinementModelChecker<ModelType>::refineAbstractMod
     this->bisimulation->compute(10);
 }
 
-template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::CUDD, double>>;
-template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::CUDD, double>>;
-template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, double>>;
-template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, double>>;
-template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
+template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<double>>;
+template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<double>>;
+template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Dtmc<storm::RationalNumber>>;
+template class BisimulationAbstractionRefinementModelChecker<storm::models::symbolic::Mdp<storm::RationalNumber>>;
 
 }  // namespace modelchecker
 }  // namespace storm::gbar

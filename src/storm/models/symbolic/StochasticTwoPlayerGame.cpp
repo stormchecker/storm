@@ -10,41 +10,41 @@ namespace storm {
 namespace models {
 namespace symbolic {
 
-template<storm::dd::DdType Type, typename ValueType>
-StochasticTwoPlayerGame<Type, ValueType>::StochasticTwoPlayerGame(
-    std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-    storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
-    std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter, std::set<storm::expressions::Variable> const& columnVariables,
+template<typename ValueType>
+StochasticTwoPlayerGame<ValueType>::StochasticTwoPlayerGame(
+    std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+    storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+    std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter, std::set<storm::expressions::Variable> const& columnVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
     std::set<storm::expressions::Variable> const& player1Variables, std::set<storm::expressions::Variable> const& player2Variables,
     std::set<storm::expressions::Variable> const& nondeterminismVariables, std::map<std::string, storm::expressions::Expression> labelToExpressionMap,
     std::unordered_map<std::string, RewardModelType> const& rewardModels)
-    : NondeterministicModel<Type, ValueType>(storm::models::ModelType::S2pg, manager, reachableStates, initialStates, deadlockStates, transitionMatrix,
-                                             rowVariables, rowExpressionAdapter, columnVariables, rowColumnMetaVariablePairs, nondeterminismVariables,
-                                             labelToExpressionMap, rewardModels),
+    : NondeterministicModel<ValueType>(storm::models::ModelType::S2pg, manager, reachableStates, initialStates, deadlockStates, transitionMatrix, rowVariables,
+                                       rowExpressionAdapter, columnVariables, rowColumnMetaVariablePairs, nondeterminismVariables, labelToExpressionMap,
+                                       rewardModels),
       player1Variables(player1Variables),
       player2Variables(player2Variables) {
     createIllegalMasks();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-StochasticTwoPlayerGame<Type, ValueType>::StochasticTwoPlayerGame(
-    std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-    storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+template<typename ValueType>
+StochasticTwoPlayerGame<ValueType>::StochasticTwoPlayerGame(
+    std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+    storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
     std::set<storm::expressions::Variable> const& columnVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
     std::set<storm::expressions::Variable> const& player1Variables, std::set<storm::expressions::Variable> const& player2Variables,
-    std::set<storm::expressions::Variable> const& nondeterminismVariables, std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap,
+    std::set<storm::expressions::Variable> const& nondeterminismVariables, std::map<std::string, storm::dd::Bdd> labelToBddMap,
     std::unordered_map<std::string, RewardModelType> const& rewardModels)
-    : NondeterministicModel<Type, ValueType>(storm::models::ModelType::S2pg, manager, reachableStates, initialStates, deadlockStates, transitionMatrix,
-                                             rowVariables, columnVariables, rowColumnMetaVariablePairs, nondeterminismVariables, labelToBddMap, rewardModels),
+    : NondeterministicModel<ValueType>(storm::models::ModelType::S2pg, manager, reachableStates, initialStates, deadlockStates, transitionMatrix, rowVariables,
+                                       columnVariables, rowColumnMetaVariablePairs, nondeterminismVariables, labelToBddMap, rewardModels),
       player1Variables(player1Variables),
       player2Variables(player2Variables) {
     createIllegalMasks();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void StochasticTwoPlayerGame<Type, ValueType>::createIllegalMasks() {
+template<typename ValueType>
+void StochasticTwoPlayerGame<ValueType>::createIllegalMasks() {
     // Compute legal player 1 mask.
     this->illegalPlayer1Mask = this->getTransitionMatrix().notZero().existsAbstract(this->getColumnVariables()).existsAbstract(this->getPlayer2Variables());
 
@@ -55,30 +55,30 @@ void StochasticTwoPlayerGame<Type, ValueType>::createIllegalMasks() {
     this->illegalPlayer1Mask = !illegalPlayer1Mask && this->getReachableStates();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> StochasticTwoPlayerGame<Type, ValueType>::getIllegalPlayer1Mask() const {
+template<typename ValueType>
+storm::dd::Bdd StochasticTwoPlayerGame<ValueType>::getIllegalPlayer1Mask() const {
     return illegalPlayer1Mask;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> StochasticTwoPlayerGame<Type, ValueType>::getIllegalPlayer2Mask() const {
+template<typename ValueType>
+storm::dd::Bdd StochasticTwoPlayerGame<ValueType>::getIllegalPlayer2Mask() const {
     return illegalPlayer2Mask;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> const& StochasticTwoPlayerGame<Type, ValueType>::getPlayer1Variables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& StochasticTwoPlayerGame<ValueType>::getPlayer1Variables() const {
     return player1Variables;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::set<storm::expressions::Variable> const& StochasticTwoPlayerGame<Type, ValueType>::getPlayer2Variables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& StochasticTwoPlayerGame<ValueType>::getPlayer2Variables() const {
     return player2Variables;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 template<typename NewValueType>
-std::shared_ptr<StochasticTwoPlayerGame<Type, NewValueType>> StochasticTwoPlayerGame<Type, ValueType>::toValueType() const {
-    typedef typename NondeterministicModel<Type, NewValueType>::RewardModelType NewRewardModelType;
+std::shared_ptr<StochasticTwoPlayerGame<NewValueType>> StochasticTwoPlayerGame<ValueType>::toValueType() const {
+    typedef typename NondeterministicModel<NewValueType>::RewardModelType NewRewardModelType;
     std::unordered_map<std::string, NewRewardModelType> newRewardModels;
 
     for (auto const& e : this->getRewardModels()) {
@@ -93,26 +93,24 @@ std::shared_ptr<StochasticTwoPlayerGame<Type, NewValueType>> StochasticTwoPlayer
         newLabelToBddMap.emplace(labelExpressionPair.first, this->getStates(labelExpressionPair.first));
     }
 
-    return std::make_shared<StochasticTwoPlayerGame<Type, NewValueType>>(
-        this->getManagerAsSharedPointer(), this->getReachableStates(), this->getInitialStates(), this->getDeadlockStates(),
-        this->getTransitionMatrix().template toValueType<NewValueType>(), this->getRowVariables(), this->getColumnVariables(),
-        this->getRowColumnMetaVariablePairs(), this->getPlayer1Variables(), this->getPlayer2Variables(), this->getNondeterminismVariables(), newLabelToBddMap,
-        newRewardModels);
+    return std::make_shared<StochasticTwoPlayerGame<NewValueType>>(this->getManagerAsSharedPointer(), this->getReachableStates(), this->getInitialStates(),
+                                                                   this->getDeadlockStates(), this->getTransitionMatrix().template toValueType<NewValueType>(),
+                                                                   this->getRowVariables(), this->getColumnVariables(), this->getRowColumnMetaVariablePairs(),
+                                                                   this->getPlayer1Variables(), this->getPlayer2Variables(), this->getNondeterminismVariables(),
+                                                                   newLabelToBddMap, newRewardModels);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-uint64_t StochasticTwoPlayerGame<Type, ValueType>::getNumberOfPlayer2States() const {
+template<typename ValueType>
+uint64_t StochasticTwoPlayerGame<ValueType>::getNumberOfPlayer2States() const {
     return this->getQualitativeTransitionMatrix().existsAbstract(this->getColumnVariables()).getNonZeroCount();
 }
 
 // Explicitly instantiate the template class.
-template class StochasticTwoPlayerGame<storm::dd::DdType::CUDD, double>;
+template class StochasticTwoPlayerGame<double>;
+template class StochasticTwoPlayerGame<storm::RationalNumber>;
+template class StochasticTwoPlayerGame<storm::RationalFunction>;
 
-template class StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, double>;
-template class StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template std::shared_ptr<StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, double>>
-StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, storm::RationalNumber>::toValueType<double>() const;
-template class StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template std::shared_ptr<StochasticTwoPlayerGame<double>> StochasticTwoPlayerGame<storm::RationalNumber>::toValueType<double>() const;
 
 }  // namespace symbolic
 }  // namespace models
