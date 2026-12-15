@@ -134,9 +134,9 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                 std::vector<ValueType> subresult = storm::modelchecker::helper::SparseCtmcCslHelper::computeTransientProbabilities(
                     env, explicitUniformizedMatrix, &explicitB, *upperBound, uniformizationRate, values, epsilon);
 
-                return std::unique_ptr<CheckResult>(
-                    new HybridQuantitativeCheckResult(model.getReachableStates(), (psiStates || !statesWithProbabilityGreater0) && model.getReachableStates(),
-                                                      psiStates.template toAdd<ValueType>(), statesWithProbabilityGreater0NonPsi, odd, subresult));
+                return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<ValueType>(
+                    model.getReachableStates(), (psiStates || !statesWithProbabilityGreater0) && model.getReachableStates(),
+                    psiStates.template toAdd<ValueType>(), statesWithProbabilityGreater0NonPsi, odd, subresult));
             } else if (!upperBound) {
                 // In this case, the interval is of the form [t, inf] with t != 0.
 
@@ -187,9 +187,9 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                 result = storm::modelchecker::helper::SparseCtmcCslHelper::computeTransientProbabilities<ValueType>(
                     env, explicitUniformizedMatrix, nullptr, lowerBound, uniformizationRate, result, epsilon);
 
-                return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult(model.getReachableStates(), !relevantStates && model.getReachableStates(),
-                                                                                      model.getManager().template getAddZero<ValueType>(), relevantStates, odd,
-                                                                                      result));
+                return std::unique_ptr<CheckResult>(
+                    new HybridQuantitativeCheckResult<ValueType>(model.getReachableStates(), !relevantStates && model.getReachableStates(),
+                                                                 model.getManager().template getAddZero<ValueType>(), relevantStates, odd, result));
             } else {
                 // In this case, the interval is of the form [t, t'] with t != 0 and t' != inf.
 
@@ -224,9 +224,9 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
 
                     // Transform the explicit result to a hybrid check result, so we can easily convert it to
                     // a symbolic qualitative format.
-                    HybridQuantitativeCheckResult hybridResult(model.getReachableStates(),
-                                                               psiStates || (!statesWithProbabilityGreater0 && model.getReachableStates()),
-                                                               psiStates.template toAdd<ValueType>(), statesWithProbabilityGreater0NonPsi, odd, subResult);
+                    HybridQuantitativeCheckResult<ValueType> hybridResult(
+                        model.getReachableStates(), psiStates || (!statesWithProbabilityGreater0 && model.getReachableStates()),
+                        psiStates.template toAdd<ValueType>(), statesWithProbabilityGreater0NonPsi, odd, subResult);
 
                     // Compute the set of relevant states.
                     storm::dd::Bdd relevantStates = statesWithProbabilityGreater0 && phiStates;
@@ -267,8 +267,8 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                         env, explicitUniformizedMatrix, nullptr, lowerBound, uniformizationRate, newSubresult, epsilon);
 
                     return std::unique_ptr<CheckResult>(
-                        new HybridQuantitativeCheckResult(model.getReachableStates(), !relevantStates && model.getReachableStates(),
-                                                          model.getManager().template getAddZero<ValueType>(), relevantStates, odd, newSubresult));
+                        new HybridQuantitativeCheckResult<ValueType>(model.getReachableStates(), !relevantStates && model.getReachableStates(),
+                                                                     model.getManager().template getAddZero<ValueType>(), relevantStates, odd, newSubresult));
                 } else {
                     // In this case, the interval is of the form [t, t] with t != 0, t != inf.
 
@@ -297,14 +297,14 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                     newSubresult = storm::modelchecker::helper::SparseCtmcCslHelper::computeTransientProbabilities<ValueType>(
                         env, explicitUniformizedMatrix, nullptr, lowerBound, uniformizationRate, newSubresult, epsilon);
 
-                    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult(
+                    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<ValueType>(
                         model.getReachableStates(), !statesWithProbabilityGreater0 && model.getReachableStates(),
                         model.getManager().template getAddZero<ValueType>(), statesWithProbabilityGreater0, odd, newSubresult));
                 }
             }
         }
     } else {
-        return std::unique_ptr<CheckResult>(new SymbolicQuantitativeCheckResult(model.getReachableStates(), psiStates.template toAdd<ValueType>()));
+        return std::unique_ptr<CheckResult>(new SymbolicQuantitativeCheckResult<ValueType>(model.getReachableStates(), psiStates.template toAdd<ValueType>()));
     }
 }
 

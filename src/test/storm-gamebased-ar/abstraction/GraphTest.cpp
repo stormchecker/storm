@@ -143,7 +143,7 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameDieSmall) {
     EXPECT_EQ(0ull, stateDistributionsUnderStrategies.getNonZeroCount());
 
     // Check that the number of distributions per state is one (or zero in the case where there are no prob0 states).
-    storm::dd::Add stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
+    storm::dd::Add<double> stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
     EXPECT_EQ(0.0, stateDistributionCount.getMax());
 
     result = storm::utility::graph::performProb1(game, game.getQualitativeTransitionMatrix(), game.getReachableStates(), targetStates,
@@ -264,7 +264,7 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameTwoDice) {
             .sumAbstract(game.getColumnVariables());
     EXPECT_EQ(153ull, stateDistributionsUnderStrategies.getNonZeroCount());
 
-    storm::dd::Add stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
+    storm::dd::Add<double> stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
     EXPECT_EQ(1.0, stateDistributionCount.getMax());
 
     result = storm::utility::graph::performProb1(game, game.getQualitativeTransitionMatrix(), game.getReachableStates(), targetStates,
@@ -453,7 +453,7 @@ TYPED_TEST(GraphTestAR, SymbolicProb01StochasticGameWlan) {
     EXPECT_EQ(2831ull, stateDistributionsUnderStrategies.getNonZeroCount());
 
     // Check that the number of distributions per state is one (or zero in the case where there are no prob0 states).
-    storm::dd::Add stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
+    storm::dd::Add<double> stateDistributionCount = stateDistributionsUnderStrategies.sumAbstract(game.getNondeterminismVariables());
     EXPECT_EQ(1.0, stateDistributionCount.getMax());
 
     result = storm::utility::graph::performProb1(game, game.getQualitativeTransitionMatrix(), game.getReachableStates(), targetStates,
