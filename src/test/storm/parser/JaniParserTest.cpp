@@ -152,7 +152,7 @@ TEST(JaniParser, MultiobjectiveTest) {
 }
 
 TEST(JaniParser, IntegerLiteralsBeyond64BitsTest) {
-    // 2^63 - 1 is an integer; 2^63 + 239 and 2^64 + 1 do not fit into Storm's 64-bit integers and stay exact as rationals.
+    // 2^63 - 1 is an integer; the larger literals exceed Storm's signed 64-bit integer range and stay exact as rationals.
     std::string const testInput = R"({
         "jani-version": 1, "name": "big", "type": "dtmc", "features": [], "actions": [], "variables": [], "properties": [],
         "constants": [
