@@ -56,7 +56,8 @@ ExpressionParser::ExpressionParser(storm::expressions::ExpressionManager const& 
       invalidIdentifiers_(invalidIdentifiers_) {
     expressionCreator = std::make_unique<ExpressionCreator>(manager);
 
-    identifier %= qi::as_string[qi::raw[qi::lexeme[((qi::alpha | qi::char_('_') | qi::char_('.')) >> *(qi::alnum | qi::char_('_')))]]]
+    identifier %= qi::as_string[qi::raw[qi::lexeme[((qi::alpha | qi::char_('_') | qi::char_('.')) >>
+                                                    *(qi::alnum | qi::char_('_') | (qi::char_('.') >> &(qi::alpha | qi::char_('_')))))]]]
                                [qi::_pass = phoenix::bind(&ExpressionParser::isValidIdentifier, phoenix::ref(*this), qi::_1)];
     identifier.name("identifier");
 

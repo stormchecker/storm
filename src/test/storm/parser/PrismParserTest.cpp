@@ -333,6 +333,34 @@ TEST(PrismParser, Intervals) {
     EXPECT_NO_THROW(result = storm::parser::PrismParser::parseFromString(testInput, "testfile"));
 }
 
+TEST(PrismParser, DotAfterIdentifierTest) {
+    // A dot ends a name unless a letter or an underscore follows it.
+    std::string testInput =
+        R"(dtmc
+
+    const int lo = 0;
+    const int hi = 3;
+
+    module example
+    s : [lo..hi] init lo;
+    [] s<hi -> 1: (s'=s+1);
+    endmodule
+    )";
+    storm::prism::Program result;
+    EXPECT_NO_THROW(result = storm::parser::PrismParser::parseFromString(testInput, "testfile"));
+
+    // A name with a dot is not declared in a PRISM program.
+    testInput =
+        R"(dtmc
+
+    module example
+    s : [0..3] init 0;
+    [] s.x<3 -> 1: (s'=s+1);
+    endmodule
+    )";
+    STORM_SILENT_EXPECT_THROW(result = storm::parser::PrismParser::parseFromString(testInput, "testfile"), storm::exceptions::WrongFormatException);
+}
+
 TEST(PrismParser, IllegalInputTest) {
     std::string testInput =
         R"(ctmc
