@@ -46,6 +46,17 @@ TEST_F(ExplicitPrismModelBuilderTest, Dtmc) {
     EXPECT_EQ(2505ul, model->getNumberOfTransitions());
 }
 
+TEST_F(ExplicitPrismModelBuilderTest, InitialStatesWithModulo) {
+#ifndef STORM_DEFAULT_SMT_SOLVER_Z3
+    GTEST_SKIP() << "The initial states are enumerated with the default SMT solver, which is not Z3.";
+#endif
+    storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/init_modulo.pm");
+    std::shared_ptr<storm::models::sparse::Model<double>> model = storm::builder::ExplicitModelBuilder<double>(program).build();
+    EXPECT_EQ(7ul, model->getNumberOfStates());
+    EXPECT_EQ(7ul, model->getNumberOfTransitions());
+    EXPECT_EQ(4ul, model->getInitialStates().getNumberOfSetBits());
+}
+
 TEST_F(ExplicitPrismModelBuilderTest, Ctmc) {
     storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/ctmc/cluster2.sm", true);
 

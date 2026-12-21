@@ -231,6 +231,17 @@ TEST_F(ExplicitJaniModelBuilderTest, enumerateInitial) {
     EXPECT_EQ(72ul, model->getInitialStates().getNumberOfSetBits());
 }
 
+TEST_F(ExplicitJaniModelBuilderTest, InitialStatesWithModulo) {
+#ifndef STORM_DEFAULT_SMT_SOLVER_Z3
+    GTEST_SKIP() << "The initial states are enumerated with the default SMT solver, which is not Z3.";
+#endif
+    auto janiModel = getJaniModelFromPrism("/dtmc/init_modulo.pm");
+    std::shared_ptr<storm::models::sparse::Model<double>> model = storm::builder::ExplicitModelBuilder<double>(janiModel).build();
+    EXPECT_EQ(7ul, model->getNumberOfStates());
+    EXPECT_EQ(7ul, model->getNumberOfTransitions());
+    EXPECT_EQ(4ul, model->getInitialStates().getNumberOfSetBits());
+}
+
 TEST_F(ExplicitJaniModelBuilderTest, SynchronizationVectorOutputActionIndex) {
     auto janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/synchronization_vector_output_action_index.jani").first;
 

@@ -6,6 +6,7 @@
 #ifdef STORM_HAVE_Z3
 #include "storm/adapters/Z3ExpressionAdapter.h"
 #include "storm/exceptions/NotImplementedException.h"
+#include "storm/expressions/BinaryNumericalFunctionExpression.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/expressions/OperatorType.h"
 #include "storm/expressions/SimpleValuation.h"
@@ -146,6 +147,46 @@ TEST(Z3ExpressionAdapter, StormToZ3FloorCeil) {
     // However, the left part implies the right one, which is why this should be unsatisfiable.
     ASSERT_TRUE(s.check() == z3::unsat);
     s.reset();
+}
+
+TEST(Z3ExpressionAdapter, StormToZ3Modulo) {
+    z3::context ctx;
+    z3::solver s(ctx);
+
+    std::shared_ptr<storm::expressions::ExpressionManager> manager(new storm::expressions::ExpressionManager());
+    storm::adapters::Z3ExpressionAdapter adapter(*manager, ctx);
+
+    storm::expressions::Variable x = manager->declareIntegerVariable("x");
+    storm::expressions::Variable y = manager->declareIntegerVariable("y");
+
+    // The modulo operator itself and the expression that the PRISM and JANI parsers create for mod and %.
+    storm::expressions::Expression remainder(std::make_shared<storm::expressions::BinaryNumericalFunctionExpression>(
+        *manager, manager->getIntegerType(), x.getExpression().getBaseExpressionPointer(), y.getExpression().getBaseExpressionPointer(),
+        storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Modulo));
+    storm::expressions::Expression modulo = x.getExpression() % y.getExpression();
+
+    storm::expressions::SimpleValuation valuation(manager);
+    for (int64_t a = -7; a <= 7; ++a) {
+        for (int64_t b : {-3, -2, -1, 1, 2, 3}) {
+            valuation.setIntegerValue(x, a);
+            valuation.setIntegerValue(y, b);
+            // Storm evaluates the operator like C++'s %, whose result has the sign of the left operand (unlike Z3's mod).
+            EXPECT_EQ(a % b, remainder.evaluateAsInt(&valuation));
+            for (auto const& expression : {remainder, modulo}) {
+                int64_t expected = expression.evaluateAsInt(&valuation);
+                storm::expressions::Expression assignment = x == manager->integer(a) && y == manager->integer(b);
+                s.add(adapter.translateExpression(assignment && expression == manager->integer(expected)));
+                EXPECT_EQ(z3::sat, s.check()) << expression << " with x = " << a << ", y = " << b;
+                s.reset();
+                s.add(adapter.translateExpression(assignment && expression != manager->integer(expected)));
+                EXPECT_EQ(z3::unsat, s.check()) << expression << " with x = " << a << ", y = " << b;
+                s.reset();
+            }
+        }
+    }
+
+    storm::expressions::Variable r = manager->declareRationalVariable("r");
+    EXPECT_THROW(adapter.translateExpression(r.getExpression() % manager->rational(2) == manager->rational(1)), storm::exceptions::NotImplementedException);
 }
 
 TEST(Z3ExpressionAdapter, Z3ToStormBasic) {
