@@ -334,7 +334,7 @@ TEST(PrismParser, Intervals) {
 }
 
 TEST(PrismParser, DotAfterIdentifierTest) {
-    // A dot ends a name unless a letter or an underscore follows it.
+    // A dot does not belong to a name unless a letter or an underscore follows it.
     std::string testInput =
         R"(dtmc
 
