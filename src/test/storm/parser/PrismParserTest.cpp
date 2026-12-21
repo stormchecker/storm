@@ -349,6 +349,10 @@ TEST(PrismParser, DotAfterIdentifierTest) {
     storm::prism::Program result;
     EXPECT_NO_THROW(result = storm::parser::PrismParser::parseFromString(testInput, "testfile"));
 
+    // PRISM declarations still use the stricter identifier grammar.
+    testInput = "dtmc module example s.x : [0..3] init 0; [] true -> true; endmodule";
+    STORM_SILENT_EXPECT_THROW(storm::parser::PrismParser::parseFromString(testInput, "testfile"), storm::exceptions::WrongFormatException);
+
     // A name with a dot is not declared in a PRISM program.
     testInput =
         R"(dtmc

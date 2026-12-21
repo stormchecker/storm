@@ -69,48 +69,46 @@ TEST(FormulaParserTest, ExpressionTest3) {
 }
 
 TEST(FormulaParserTest, DottedIdentifierTest) {
-    // JANI allows names with dots, e.g., for variables of composed components.
-    std::shared_ptr<storm::expressions::ExpressionManager> manager(new storm::expressions::ExpressionManager());
+    auto manager = std::make_shared<storm::expressions::ExpressionManager>();
     manager->declareIntegerVariable("c");
-    storm::expressions::Variable cx = manager->declareIntegerVariable("c.x");
+    auto cx = manager->declareIntegerVariable("c.x");
+    storm::parser::FormulaParser parser(manager);
 
-    storm::parser::FormulaParser formulaParser(manager);
+    // The property name uses the formula grammar, while the target uses the expression grammar.
+    auto properties = parser.parseFromString(R"("check._target.x2": P=? [F c.x=2])");
+    ASSERT_EQ(1ul, properties.size());
+    EXPECT_EQ("check._target.x2", properties.front().getName());
+    EXPECT_EQ(std::set<storm::expressions::Variable>{cx}, properties.front().getRawFormula()->getUsedVariables());
 
-    std::string input = "P=? [F c.x=2]";
-    std::shared_ptr<storm::logic::Formula const> formula(nullptr);
-    ASSERT_NO_THROW(formula = formulaParser.parseSingleFormulaFromString(input));
-
-    ASSERT_TRUE(formula->isProbabilityOperatorFormula());
-    ASSERT_TRUE(formula->asProbabilityOperatorFormula().getSubformula().isEventuallyFormula());
-    storm::logic::Formula const &target = formula->asProbabilityOperatorFormula().getSubformula().asEventuallyFormula().getSubformula();
-    ASSERT_TRUE(target.isAtomicExpressionFormula());
-    std::set<storm::expressions::Variable> variables = target.asAtomicExpressionFormula().getExpression().getVariables();
-    EXPECT_EQ(1ul, variables.size());
-    EXPECT_EQ(1ul, variables.count(cx));
-
-    // A dot that is not followed by a letter or an underscore is not part of a name.
-    STORM_SILENT_EXPECT_THROW(formulaParser.parseSingleFormulaFromString("P=? [F c.=2]"), storm::exceptions::WrongFormatException);
-    STORM_SILENT_EXPECT_THROW(formulaParser.parseSingleFormulaFromString("P=? [F c.1=2]"), storm::exceptions::WrongFormatException);
+    STORM_SILENT_EXPECT_THROW(parser.parseSingleFormulaFromString("P=? [F c.=2]"), storm::exceptions::WrongFormatException);
+    STORM_SILENT_EXPECT_THROW(parser.parseSingleFormulaFromString("P=? [F c.1=2]"), storm::exceptions::WrongFormatException);
+    for (std::string const name : {".", ".5", "..a", "c.", "c.1", "c..x"}) {
+        SCOPED_TRACE(name);
+        STORM_SILENT_EXPECT_THROW(parser.parseFromString("\"" + name + "\": P=? [F c.x=2]"), storm::exceptions::WrongFormatException);
+    }
 }
 
 TEST(ExpressionParserTest, DottedIdentifierTest) {
-    std::shared_ptr<storm::expressions::ExpressionManager> manager(new storm::expressions::ExpressionManager());
-    storm::expressions::Variable c = manager->declareIntegerVariable("c");
-    storm::expressions::Variable cx = manager->declareIntegerVariable("c.x");
+    auto manager = std::make_shared<storm::expressions::ExpressionManager>();
+    std::unordered_map<std::string, storm::expressions::Expression> identifiers;
+    // Register even malformed names so that lookup failures cannot hide grammar errors.
+    for (auto name : {"c", "c.x", "c.x.y", ".x", ".x.y", "c._x2", ".", ".5", "..a", "c.", "c.1", "c..x"}) {
+        identifiers.emplace(name, manager->declareIntegerVariable(name).getExpression());
+    }
+    storm::parser::ExpressionParser parser(*manager);
+    parser.setIdentifierMapping(identifiers);
 
-    storm::parser::ExpressionParser expressionParser(*manager);
-    expressionParser.setIdentifierMapping(
-        std::unordered_map<std::string, storm::expressions::Expression>{{"c", c.getExpression()}, {"c.x", cx.getExpression()}});
-
-    storm::expressions::Expression expression;
-    ASSERT_NO_THROW(expression = expressionParser.parseFromString("c.x + 1"));
-    EXPECT_EQ("(c.x + 1)", expression.toString());
-    ASSERT_NO_THROW(expression = expressionParser.parseFromString("c.x+c"));
-    EXPECT_EQ(2ul, expression.getVariables().size());
-
-    // A dot that is not followed by a letter or an underscore is not part of a name.
-    STORM_SILENT_EXPECT_THROW(expressionParser.parseFromString("c. + 1"), storm::exceptions::WrongFormatException);
-    STORM_SILENT_EXPECT_THROW(expressionParser.parseFromString("c.1 + 1"), storm::exceptions::WrongFormatException);
+    for (auto name : {"c", "c.x", "c.x.y", ".x", ".x.y", "c._x2"}) {
+        SCOPED_TRACE(name);
+        EXPECT_EQ(identifiers.at(name).getVariables(), parser.parseFromString(name).getVariables());
+    }
+    EXPECT_EQ(3ul, parser.parseFromString("c.x.y+c.x+c").getVariables().size());
+    EXPECT_DOUBLE_EQ(0.5, parser.parseFromString(".5").evaluateAsDouble());
+    EXPECT_DOUBLE_EQ(1.5, parser.parseFromString("1.5").evaluateAsDouble());
+    for (auto name : {".", "..a", "c.", "c.1", "c..x", "c .x", "c. x"}) {
+        SCOPED_TRACE(name);
+        STORM_SILENT_EXPECT_THROW(parser.parseFromString(name), storm::exceptions::WrongFormatException);
+    }
 }
 
 TEST(FormulaParserTest, LabelAndExpressionTest) {
