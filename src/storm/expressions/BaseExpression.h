@@ -6,6 +6,7 @@
 #include <memory>
 #include <set>
 #include <unordered_map>
+#include <unordered_set>
 
 #include "storm/adapters/RationalNumberForward.h"
 #include "storm/expressions/Type.h"
@@ -183,10 +184,12 @@ class BaseExpression : public std::enable_shared_from_this<BaseExpression> {
      */
     void gatherVariables(std::set<storm::expressions::Variable>& variables) const;
 
-    using VariableGatheringCache = std::unordered_map<std::shared_ptr<BaseExpression const>, std::set<storm::expressions::Variable>>;
+    // Nodes are owned by the expression throughout a traversal. A visited node has
+    // already contributed its variables to the result in this binding scope.
+    using VariableGatheringCache = std::unordered_set<BaseExpression const*>;
 
-    /*! Gather variables using a cache of each subexpression's free variables for this pass. */
-    void gatherVariablesCached(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const;
+    /*! Gather into the same result set with the visited nodes of the current scope. */
+    void gatherVariables(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const;
 
     /*! Gather this node's free variables, using the supplied cache for its children. */
     virtual void gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const = 0;

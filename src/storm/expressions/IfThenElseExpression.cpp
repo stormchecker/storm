@@ -69,9 +69,9 @@ double IfThenElseExpression::evaluateAsDouble(Valuation const* valuation) const 
 }
 
 void IfThenElseExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
-    this->condition->gatherVariablesCached(variables, cache);
-    this->thenExpression->gatherVariablesCached(variables, cache);
-    this->elseExpression->gatherVariablesCached(variables, cache);
+    this->condition->gatherVariables(variables, cache);
+    this->thenExpression->gatherVariables(variables, cache);
+    this->elseExpression->gatherVariables(variables, cache);
 }
 
 std::shared_ptr<BaseExpression const> IfThenElseExpression::simplifyImpl(SimplificationCache& cache) const {

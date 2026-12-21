@@ -205,6 +205,12 @@ TEST(JaniFunctions, SharedVariablesAcrossArrayBindings) {
     std::set<storm::expressions::Variable> existing{i};
     bound->gatherVariables(existing);
     EXPECT_EQ((std::set<storm::expressions::Variable>{i, x}), existing);
+    // The same element can also be free outside the constructor in either traversal order.
+    auto access =
+        std::make_shared<storm::expressions::ArrayAccessExpression>(*manager, manager->getIntegerType(), bound, manager->integer(0).getBaseExpressionPointer());
+    auto element = shared->toExpression();
+    EXPECT_EQ((std::set<storm::expressions::Variable>{i, x}), (access->toExpression() + element).getVariables());
+    EXPECT_EQ((std::set<storm::expressions::Variable>{i, x}), (element + access->toExpression()).getVariables());
     auto call = functionCall(*manager, "uninterpreted", {shared, shared});
     EXPECT_EQ((std::set<storm::expressions::Variable>{i, x}), call.getVariables());
 }

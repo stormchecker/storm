@@ -20,8 +20,8 @@ bool BinaryExpression::containsVariables() const {
 }
 
 void BinaryExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
-    this->getFirstOperand()->gatherVariablesCached(variables, cache);
-    this->getSecondOperand()->gatherVariablesCached(variables, cache);
+    this->getFirstOperand()->gatherVariables(variables, cache);
+    this->getSecondOperand()->gatherVariables(variables, cache);
 }
 
 std::shared_ptr<BaseExpression const> const& BinaryExpression::getFirstOperand() const {

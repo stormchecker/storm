@@ -657,6 +657,21 @@ class CountedSharedExpression : public storm::expressions::BinaryNumericalFuncti
 };
 }  // namespace
 
+TEST(Expression, UnsharedVariableChain) {
+    auto manager = std::make_shared<storm::expressions::ExpressionManager>();
+    auto expression = manager->declareIntegerVariable("x").getExpression();
+    for (uint64_t i = 0; i < 512; ++i) {
+        expression = expression + manager->declareIntegerVariable("v" + std::to_string(i)).getExpression();
+    }
+
+    // Storing the free variables of each prefix would require quadratic space.
+    storm::expressions::BaseExpression::VariableGatheringCache visited;
+    std::set<storm::expressions::Variable> variables;
+    expression.getBaseExpression().gatherVariables(variables, visited);
+    EXPECT_EQ(513ul, variables.size());
+    EXPECT_TRUE(visited.empty());
+}
+
 TEST(Expression, SharedDagTransformations) {
     auto manager = std::make_shared<storm::expressions::ExpressionManager>();
     auto x = manager->declareIntegerVariable("x");

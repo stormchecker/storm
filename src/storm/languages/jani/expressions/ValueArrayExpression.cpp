@@ -17,7 +17,7 @@ ValueArrayExpression::ValueArrayExpression(ExpressionManager const& manager, Typ
 
 void ValueArrayExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
     for (auto const& e : elements) {
-        e->gatherVariablesCached(variables, cache);
+        e->gatherVariables(variables, cache);
     }
 }
 

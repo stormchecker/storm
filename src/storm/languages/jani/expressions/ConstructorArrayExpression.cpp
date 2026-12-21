@@ -17,11 +17,13 @@ ConstructorArrayExpression::ConstructorArrayExpression(ExpressionManager const& 
     // Intentionally left empty
 }
 
-void ConstructorArrayExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
-    // The indexVar should not be gathered (unless it is already contained).
+void ConstructorArrayExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache&) const {
+    // A shared subtree may also occur outside this binding, where its index
+    // variable is free. Only deduplicate visits within this constructor.
+    VariableGatheringCache cache;
     bool indexVarContained = variables.find(indexVar) != variables.end();
-    sizeExpression->gatherVariablesCached(variables, cache);
-    elementExpression->gatherVariablesCached(variables, cache);
+    sizeExpression->gatherVariables(variables, cache);
+    elementExpression->gatherVariables(variables, cache);
     if (!indexVarContained) {
         variables.erase(indexVar);
     }
