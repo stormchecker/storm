@@ -5,14 +5,33 @@
 #include "test/storm_gtest.h"
 
 #include "storm-parsers/api/model_descriptions.h"
+#include "storm-parsers/parser/FormulaParser.h"
 #include "storm-parsers/parser/JaniParser.h"
 #include "storm/exceptions/InvalidArgumentException.h"
+#include "storm/expressions/ExpressionManager.h"
 #include "storm/io/file.h"
 #include "storm/languages/jani/Model.h"
 #include "storm/languages/jani/ModelType.h"
 #include "storm/languages/jani/Property.h"
 #include "storm/logic/Formulas.h"
 #include "storm/logic/FragmentSpecification.h"
+
+TEST(JaniParser, DottedVariableInExternalProperty) {
+    auto const input = R"({
+        "jani-version": 1, "name": "example", "type": "dtmc",
+        "variables": [{"name": "sender.s", "type": "int", "initial-value": 0}],
+        "automata": [{
+            "name": "sender", "locations": [{"name": "l"}], "initial-locations": ["l"],
+            "edges": [{"location": "l", "destinations": [{"location": "l"}]}]
+        }],
+        "system": {"elements": [{"automaton": "sender"}]}
+    })";
+    auto model = storm::api::parseJaniModelFromString(input).first;
+    auto manager = model.getExpressionManager().getSharedPointer();
+    storm::parser::FormulaParser parser(manager);
+    auto formula = parser.parseSingleFormulaFromString("P=? [F sender.s=2]");
+    EXPECT_EQ(std::set<storm::expressions::Variable>{manager->getVariable("sender.s")}, formula->getUsedVariables());
+}
 
 TEST(JaniParser, DieExampleTest) {
     std::ifstream file;
