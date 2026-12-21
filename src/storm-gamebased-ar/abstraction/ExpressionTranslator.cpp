@@ -40,8 +40,7 @@ template<storm::dd::DdType DdType>
 boost::any ExpressionTranslator<DdType>::visit(BinaryBooleanFunctionExpression const& expression, boost::any const& data) {
     // Check whether the expression is either fully contained in the location variables fragment or the abstracted
     // variables fragment.
-    std::set<storm::expressions::Variable> variablesInExpression;
-    expression.gatherVariables(variablesInExpression);
+    auto variablesInExpression = expression.toExpression().getVariables();
 
     std::set<storm::expressions::Variable> tmp;
     std::set_intersection(variablesInExpression.begin(), variablesInExpression.end(), locationVariables.begin(), locationVariables.end(),
@@ -95,8 +94,7 @@ template<storm::dd::DdType DdType>
 boost::any ExpressionTranslator<DdType>::visit(BinaryRelationExpression const& expression, boost::any const& data) {
     // Check whether the expression is either fully contained in the location variables fragment or the abstracted
     // variables fragment.
-    std::set<storm::expressions::Variable> variablesInExpression;
-    expression.gatherVariables(variablesInExpression);
+    auto variablesInExpression = expression.toExpression().getVariables();
 
     std::set<storm::expressions::Variable> tmp;
     std::set_intersection(variablesInExpression.begin(), variablesInExpression.end(), locationVariables.begin(), locationVariables.end(),
@@ -172,8 +170,7 @@ template<storm::dd::DdType DdType>
 boost::any ExpressionTranslator<DdType>::visit(UnaryBooleanFunctionExpression const& expression, boost::any const& data) {
     // Check whether the expression is either fully contained in the location variables fragment or the abstracted
     // variables fragment.
-    std::set<storm::expressions::Variable> variablesInExpression;
-    expression.gatherVariables(variablesInExpression);
+    auto variablesInExpression = expression.toExpression().getVariables();
 
     std::set<storm::expressions::Variable> tmp;
     std::set_intersection(variablesInExpression.begin(), variablesInExpression.end(), locationVariables.begin(), locationVariables.end(),

@@ -15,22 +15,12 @@ BaseExpression::BaseExpression(ExpressionManager const& manager, Type const& typ
     // Intentionally left empty.
 }
 
-void BaseExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
-    VariableGatheringCache cache;
-    gatherVariables(variables, cache);
-}
-
 void BaseExpression::gatherVariables(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const {
     // Only nodes with multiple incoming edges can be reached twice. Skip the
     // hash table for uniquely owned nodes and stack-allocated roots.
     if (weak_from_this().use_count() <= 1 || cache.insert(this).second) {
         gatherVariablesImpl(variables, cache);
     }
-}
-
-std::shared_ptr<BaseExpression const> BaseExpression::simplify() const {
-    SimplificationCache cache;
-    return simplify(cache);
 }
 
 std::shared_ptr<BaseExpression const> BaseExpression::simplify(SimplificationCache& cache) const {

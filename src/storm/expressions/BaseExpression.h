@@ -177,13 +177,6 @@ class BaseExpression : public std::enable_shared_from_this<BaseExpression> {
      */
     virtual bool isFunctionApplication() const;
 
-    /*!
-     * Retrieves the set of all variables that appear in the expression.
-     *
-     * @param The set into which all variables in this expresson are inserted.
-     */
-    void gatherVariables(std::set<storm::expressions::Variable>& variables) const;
-
     // Nodes are owned by the expression throughout a traversal. A visited node has
     // already contributed its variables to the result in this binding scope.
     using VariableGatheringCache = std::unordered_set<BaseExpression const*>;
@@ -195,13 +188,6 @@ class BaseExpression : public std::enable_shared_from_this<BaseExpression> {
     virtual void gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const = 0;
 
     using SimplificationCache = std::unordered_map<std::shared_ptr<BaseExpression const>, std::shared_ptr<BaseExpression const>>;
-
-    /*!
-     * Simplifies the expression according to some simple rules, visiting each shared node once.
-     *
-     * @return A pointer to the simplified expression.
-     */
-    std::shared_ptr<BaseExpression const> simplify() const;
 
     /*! Simplify with a cache shared by the recursive calls of this pass. */
     std::shared_ptr<BaseExpression const> simplify(SimplificationCache& cache) const;

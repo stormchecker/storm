@@ -174,7 +174,7 @@ TEST(JaniFunctions, ArraysAndTranscendentalSubstitution) {
     EXPECT_FALSE(newConstructor.containsVariable({i}));
     auto const& constructed = dynamic_cast<storm::expressions::ConstructorArrayExpression const&>(newConstructor.getBaseExpression());
     EXPECT_EQ(i, constructed.getIndexVar());
-    EXPECT_EQ(5, constructed.at(1)->simplify()->evaluateAsInt());
+    EXPECT_EQ(5, constructed.at(1)->toExpression().simplify().evaluateAsInt());
     EXPECT_FALSE(newConstructor.containsVariable({x}));
     mapping.emplace(i, manager->integer(0));
     STORM_SILENT_ASSERT_THROW(storm::jani::substituteJaniExpression(constructor, mapping, false), storm::exceptions::InvalidArgumentException);
@@ -203,7 +203,7 @@ TEST(JaniFunctions, SharedVariablesAcrossArrayBindings) {
     EXPECT_EQ((std::set<storm::expressions::Variable>{i, x}), arrays.getVariables());
     EXPECT_EQ((std::set<storm::expressions::Variable>{x}), bound->toExpression().getVariables());
     std::set<storm::expressions::Variable> existing{i};
-    bound->gatherVariables(existing);
+    bound->toExpression().gatherVariables(existing);
     EXPECT_EQ((std::set<storm::expressions::Variable>{i, x}), existing);
     // The same element can also be free outside the constructor in either traversal order.
     auto access =

@@ -35,7 +35,8 @@ bool ConstructorArrayExpression::containsVariables() const {
     }
     // The index variable should not count
     std::set<storm::expressions::Variable> variables;
-    elementExpression->gatherVariables(variables);
+    VariableGatheringCache cache;
+    elementExpression->gatherVariables(variables, cache);
     variables.erase(indexVar);
     return !variables.empty();
 }

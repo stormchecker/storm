@@ -688,7 +688,8 @@ TEST(Expression, SharedDagTransformations) {
                                                                     expression.getBaseExpressionPointer(),
                                                                     storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Plus);
     std::set<storm::expressions::Variable> stackVariables;
-    stackNode.gatherVariables(stackVariables);
+    storm::expressions::BaseExpression::VariableGatheringCache visited;
+    stackNode.gatherVariables(stackVariables, visited);
     EXPECT_EQ(std::set<storm::expressions::Variable>{x}, stackVariables);
     EXPECT_EQ(depth, accepts);
     accepts = 0;
