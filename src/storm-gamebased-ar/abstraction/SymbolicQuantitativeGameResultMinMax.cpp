@@ -4,9 +4,9 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicQuantitativeGameResultMinMax<Type, ValueType>::SymbolicQuantitativeGameResultMinMax(SymbolicQuantitativeGameResult<Type, ValueType> const& min,
-                                                                                            SymbolicQuantitativeGameResult<Type, ValueType> const& max)
+template<typename ValueType>
+SymbolicQuantitativeGameResultMinMax<ValueType>::SymbolicQuantitativeGameResultMinMax(SymbolicQuantitativeGameResult<ValueType> const& min,
+                                                                                      SymbolicQuantitativeGameResult<ValueType> const& max)
     : min(min), max(max) {
     // Intentionally left empty.
 }

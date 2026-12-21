@@ -5,7 +5,6 @@
 #include "storm/adapters/RationalNumberAdapter.h"
 #include "storm/builder/DdJaniModelBuilder.h"
 #include "storm/builder/DdPrismModelBuilder.h"
-#include "storm/dd/DdType.h"
 #include "storm/exceptions/UnexpectedException.h"
 #include "storm/generator/JaniNextStateGenerator.h"
 #include "storm/generator/PrismNextStateGenerator.h"
@@ -17,13 +16,12 @@ namespace builder {
 
 storm::jani::ModelFeatures getSupportedJaniFeatures(BuilderType const& builderType) {
     // The supported jani features should be independent of the ValueType and Dd type. We just take sylvan and double for all.
-    storm::dd::DdType const ddType = storm::dd::DdType::Sylvan;
     typedef double ValueType;
     switch (builderType) {
         case BuilderType::Explicit:
             return storm::generator::JaniNextStateGenerator<ValueType>::getSupportedJaniFeatures();
         case BuilderType::Dd:
-            return storm::builder::DdJaniModelBuilder<ddType, ValueType>::getSupportedJaniFeatures();
+            return storm::builder::DdJaniModelBuilder<ValueType>::getSupportedJaniFeatures();
     }
     STORM_LOG_THROW(false, storm::exceptions::UnexpectedException, "Unexpected builder type.");
 }
@@ -31,7 +29,6 @@ storm::jani::ModelFeatures getSupportedJaniFeatures(BuilderType const& builderTy
 template<typename ValueType>
 bool canHandle(BuilderType const& builderType, storm::languages::SymbolicModelDescription const& modelDescription,
                storm::OptionalRef<std::vector<storm::jani::Property> const> properties) {
-    storm::dd::DdType const ddType = storm::dd::DdType::Sylvan;
     if (!modelDescription.hasModel()) {
         // If there is no model to be build, we assume that the task of obtaining a model is either not required or can be accomplished somehow.
         return true;
@@ -47,9 +44,9 @@ bool canHandle(BuilderType const& builderType, storm::languages::SymbolicModelDe
             }
         case BuilderType::Dd:
             if (modelDescription.isPrismProgram()) {
-                return storm::builder::DdPrismModelBuilder<ddType, ValueType>::canHandle(modelDescription.asPrismProgram());
+                return storm::builder::DdPrismModelBuilder<ValueType>::canHandle(modelDescription.asPrismProgram());
             } else {
-                return storm::builder::DdJaniModelBuilder<ddType, ValueType>::canHandle(modelDescription.asJaniModel(), properties);
+                return storm::builder::DdJaniModelBuilder<ValueType>::canHandle(modelDescription.asJaniModel(), properties);
             }
     }
     STORM_LOG_THROW(false, storm::exceptions::UnexpectedException, "Unhandled builderType.");

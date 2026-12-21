@@ -35,9 +35,9 @@ struct LabelInformation {
     std::map<std::string, storm::expressions::Expression> expressionLabels;
 };
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::sparse::Dtmc<ValueType>> SymbolicDtmcToSparseDtmcTransformer<Type, ValueType>::translate(
-    storm::models::symbolic::Dtmc<Type, ValueType> const& symbolicDtmc, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) {
+template<typename ValueType>
+std::shared_ptr<storm::models::sparse::Dtmc<ValueType>> SymbolicDtmcToSparseDtmcTransformer<ValueType>::translate(
+    storm::models::symbolic::Dtmc<ValueType> const& symbolicDtmc, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) {
     this->odd = symbolicDtmc.getReachableStates().createOdd();
     storm::storage::SparseMatrix<ValueType> transitionMatrix = symbolicDtmc.getTransitionMatrix().toMatrix(this->odd, this->odd);
     std::unordered_map<std::string, storm::models::sparse::StandardRewardModel<ValueType>> rewardModels;
@@ -77,18 +77,18 @@ std::shared_ptr<storm::models::sparse::Dtmc<ValueType>> SymbolicDtmcToSparseDtmc
     return std::make_shared<storm::models::sparse::Dtmc<ValueType>>(transitionMatrix, labelling, rewardModels);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Odd const& SymbolicDtmcToSparseDtmcTransformer<Type, ValueType>::getOdd() const {
+template<typename ValueType>
+storm::dd::Odd const& SymbolicDtmcToSparseDtmcTransformer<ValueType>::getOdd() const {
     return this->odd;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::sparse::Mdp<ValueType>> SymbolicMdpToSparseMdpTransformer<Type, ValueType>::translate(
-    storm::models::symbolic::Mdp<Type, ValueType> const& symbolicMdp, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) {
+template<typename ValueType>
+std::shared_ptr<storm::models::sparse::Mdp<ValueType>> SymbolicMdpToSparseMdpTransformer<ValueType>::translate(
+    storm::models::symbolic::Mdp<ValueType> const& symbolicMdp, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) {
     storm::dd::Odd odd = symbolicMdp.getReachableStates().createOdd();
 
     // Collect action reward vectors that need translation
-    std::vector<storm::dd::Add<Type, ValueType>> symbolicActionRewardVectors;
+    std::vector<storm::dd::Add<ValueType>> symbolicActionRewardVectors;
     std::map<std::string, uint64_t> rewardNameToActionRewardIndexMap;
     for (auto const& rewardModelNameAndModel : symbolicMdp.getRewardModels()) {
         if (rewardModelNameAndModel.second.hasStateActionRewards()) {
@@ -147,9 +147,9 @@ std::shared_ptr<storm::models::sparse::Mdp<ValueType>> SymbolicMdpToSparseMdpTra
     return std::make_shared<storm::models::sparse::Mdp<ValueType>>(transitionMatrix, labelling, rewardModels);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::sparse::Ctmc<ValueType>> SymbolicCtmcToSparseCtmcTransformer<Type, ValueType>::translate(
-    storm::models::symbolic::Ctmc<Type, ValueType> const& symbolicCtmc, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) {
+template<typename ValueType>
+std::shared_ptr<storm::models::sparse::Ctmc<ValueType>> SymbolicCtmcToSparseCtmcTransformer<ValueType>::translate(
+    storm::models::symbolic::Ctmc<ValueType> const& symbolicCtmc, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) {
     storm::dd::Odd odd = symbolicCtmc.getReachableStates().createOdd();
     storm::storage::SparseMatrix<ValueType> transitionMatrix = symbolicCtmc.getTransitionMatrix().toMatrix(odd, odd);
     std::unordered_map<std::string, storm::models::sparse::StandardRewardModel<ValueType>> rewardModels;
@@ -190,12 +190,12 @@ std::shared_ptr<storm::models::sparse::Ctmc<ValueType>> SymbolicCtmcToSparseCtmc
     return std::make_shared<storm::models::sparse::Ctmc<ValueType>>(transitionMatrix, labelling, rewardModels);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::sparse::MarkovAutomaton<ValueType>> SymbolicMaToSparseMaTransformer<Type, ValueType>::translate(
-    storm::models::symbolic::MarkovAutomaton<Type, ValueType> const& symbolicMa, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) {
+template<typename ValueType>
+std::shared_ptr<storm::models::sparse::MarkovAutomaton<ValueType>> SymbolicMaToSparseMaTransformer<ValueType>::translate(
+    storm::models::symbolic::MarkovAutomaton<ValueType> const& symbolicMa, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) {
     storm::dd::Odd odd = symbolicMa.getReachableStates().createOdd();
     // Collect action reward vectors that need translation
-    std::vector<storm::dd::Add<Type, ValueType>> symbolicActionRewardVectors;
+    std::vector<storm::dd::Add<ValueType>> symbolicActionRewardVectors;
     std::map<std::string, uint64_t> rewardNameToActionRewardIndexMap;
     for (auto const& rewardModelNameAndModel : symbolicMa.getRewardModels()) {
         if (rewardModelNameAndModel.second.hasStateActionRewards()) {
@@ -258,25 +258,21 @@ std::shared_ptr<storm::models::sparse::MarkovAutomaton<ValueType>> SymbolicMaToS
     return std::make_shared<storm::models::sparse::MarkovAutomaton<ValueType>>(std::move(components));
 }
 
-template class SymbolicDtmcToSparseDtmcTransformer<storm::dd::DdType::CUDD, double>;
-template class SymbolicDtmcToSparseDtmcTransformer<storm::dd::DdType::Sylvan, double>;
-template class SymbolicDtmcToSparseDtmcTransformer<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class SymbolicDtmcToSparseDtmcTransformer<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class SymbolicDtmcToSparseDtmcTransformer<double>;
+template class SymbolicDtmcToSparseDtmcTransformer<storm::RationalNumber>;
+template class SymbolicDtmcToSparseDtmcTransformer<storm::RationalFunction>;
 
-template class SymbolicMdpToSparseMdpTransformer<storm::dd::DdType::CUDD, double>;
-template class SymbolicMdpToSparseMdpTransformer<storm::dd::DdType::Sylvan, double>;
-template class SymbolicMdpToSparseMdpTransformer<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class SymbolicMdpToSparseMdpTransformer<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class SymbolicMdpToSparseMdpTransformer<double>;
+template class SymbolicMdpToSparseMdpTransformer<storm::RationalNumber>;
+template class SymbolicMdpToSparseMdpTransformer<storm::RationalFunction>;
 
-template class SymbolicCtmcToSparseCtmcTransformer<storm::dd::DdType::CUDD, double>;
-template class SymbolicCtmcToSparseCtmcTransformer<storm::dd::DdType::Sylvan, double>;
-template class SymbolicCtmcToSparseCtmcTransformer<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class SymbolicCtmcToSparseCtmcTransformer<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class SymbolicCtmcToSparseCtmcTransformer<double>;
+template class SymbolicCtmcToSparseCtmcTransformer<storm::RationalNumber>;
+template class SymbolicCtmcToSparseCtmcTransformer<storm::RationalFunction>;
 
-template class SymbolicMaToSparseMaTransformer<storm::dd::DdType::CUDD, double>;
-template class SymbolicMaToSparseMaTransformer<storm::dd::DdType::Sylvan, double>;
-template class SymbolicMaToSparseMaTransformer<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template class SymbolicMaToSparseMaTransformer<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template class SymbolicMaToSparseMaTransformer<double>;
+template class SymbolicMaToSparseMaTransformer<storm::RationalNumber>;
+template class SymbolicMaToSparseMaTransformer<storm::RationalFunction>;
 
 }  // namespace transformer
 }  // namespace storm

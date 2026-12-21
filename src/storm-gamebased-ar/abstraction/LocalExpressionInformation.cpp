@@ -10,8 +10,7 @@
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType>
-LocalExpressionInformation<DdType>::LocalExpressionInformation(AbstractionInformation<DdType> const& abstractionInformation)
+LocalExpressionInformation::LocalExpressionInformation(AbstractionInformation const& abstractionInformation)
     : relevantVariables(abstractionInformation.getAbstractedVariables()),
       expressionBlocks(relevantVariables.size()),
       abstractionInformation(abstractionInformation) {
@@ -26,8 +25,7 @@ LocalExpressionInformation<DdType>::LocalExpressionInformation(AbstractionInform
     }
 }
 
-template<storm::dd::DdType DdType>
-std::map<uint64_t, uint64_t> LocalExpressionInformation<DdType>::addExpression(uint_fast64_t globalExpressionIndex) {
+std::map<uint64_t, uint64_t> LocalExpressionInformation::addExpression(uint_fast64_t globalExpressionIndex) {
     storm::expressions::Expression const& expression = abstractionInformation.get().getPredicateByIndex(globalExpressionIndex);
 
     // Register the expression for all variables that appear in it.
@@ -45,19 +43,16 @@ std::map<uint64_t, uint64_t> LocalExpressionInformation<DdType>::addExpression(u
     return this->relate(expressionVariables);
 }
 
-template<storm::dd::DdType DdType>
-bool LocalExpressionInformation<DdType>::areRelated(storm::expressions::Variable const& firstVariable, storm::expressions::Variable const& secondVariable) {
+bool LocalExpressionInformation::areRelated(storm::expressions::Variable const& firstVariable, storm::expressions::Variable const& secondVariable) {
     return getBlockIndexOfVariable(firstVariable) == getBlockIndexOfVariable(secondVariable);
 }
 
-template<storm::dd::DdType DdType>
-std::map<uint64_t, uint64_t> LocalExpressionInformation<DdType>::relate(storm::expressions::Variable const& firstVariable,
-                                                                        storm::expressions::Variable const& secondVariable) {
+std::map<uint64_t, uint64_t> LocalExpressionInformation::relate(storm::expressions::Variable const& firstVariable,
+                                                                storm::expressions::Variable const& secondVariable) {
     return this->relate({firstVariable, secondVariable});
 }
 
-template<storm::dd::DdType DdType>
-std::map<uint64_t, uint64_t> LocalExpressionInformation<DdType>::relate(std::set<storm::expressions::Variable> const& variables) {
+std::map<uint64_t, uint64_t> LocalExpressionInformation::relate(std::set<storm::expressions::Variable> const& variables) {
     // Determine all blocks that need to be merged.
     std::set<uint_fast64_t> blocksToMerge;
     for (auto const& variable : variables) {
@@ -78,8 +73,7 @@ std::map<uint64_t, uint64_t> LocalExpressionInformation<DdType>::relate(std::set
     return this->mergeBlocks(blocksToMerge);
 }
 
-template<storm::dd::DdType DdType>
-std::map<uint64_t, uint64_t> LocalExpressionInformation<DdType>::mergeBlocks(std::set<uint_fast64_t> const& blocksToMerge) {
+std::map<uint64_t, uint64_t> LocalExpressionInformation::mergeBlocks(std::set<uint_fast64_t> const& blocksToMerge) {
     std::map<uint64_t, uint64_t> oldToNewIndices;
 
     // Merge all blocks into the block to keep.
@@ -125,29 +119,24 @@ std::map<uint64_t, uint64_t> LocalExpressionInformation<DdType>::mergeBlocks(std
     return oldToNewIndices;
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& LocalExpressionInformation<DdType>::getBlockOfVariable(storm::expressions::Variable const& variable) const {
+std::set<storm::expressions::Variable> const& LocalExpressionInformation::getBlockOfVariable(storm::expressions::Variable const& variable) const {
     return variableBlocks[getBlockIndexOfVariable(variable)];
 }
 
-template<storm::dd::DdType DdType>
-uint_fast64_t LocalExpressionInformation<DdType>::getNumberOfBlocks() const {
+uint_fast64_t LocalExpressionInformation::getNumberOfBlocks() const {
     return this->variableBlocks.size();
 }
 
-template<storm::dd::DdType DdType>
-std::set<storm::expressions::Variable> const& LocalExpressionInformation<DdType>::getVariableBlockWithIndex(uint_fast64_t blockIndex) const {
+std::set<storm::expressions::Variable> const& LocalExpressionInformation::getVariableBlockWithIndex(uint_fast64_t blockIndex) const {
     return this->variableBlocks[blockIndex];
 }
 
-template<storm::dd::DdType DdType>
-uint_fast64_t LocalExpressionInformation<DdType>::getBlockIndexOfVariable(storm::expressions::Variable const& variable) const {
+uint_fast64_t LocalExpressionInformation::getBlockIndexOfVariable(storm::expressions::Variable const& variable) const {
     STORM_LOG_ASSERT(this->relevantVariables.find(variable) != this->relevantVariables.end(), "Illegal variable '" << variable.getName() << "' for partition.");
     return this->variableToBlockMapping.find(variable)->second;
 }
 
-template<storm::dd::DdType DdType>
-std::set<uint_fast64_t> LocalExpressionInformation<DdType>::getBlockIndicesOfVariables(std::set<storm::expressions::Variable> const& variables) const {
+std::set<uint_fast64_t> LocalExpressionInformation::getBlockIndicesOfVariables(std::set<storm::expressions::Variable> const& variables) const {
     std::set<uint_fast64_t> result;
     for (auto const& variable : variables) {
         result.insert(getBlockIndexOfVariable(variable));
@@ -155,13 +144,11 @@ std::set<uint_fast64_t> LocalExpressionInformation<DdType>::getBlockIndicesOfVar
     return result;
 }
 
-template<storm::dd::DdType DdType>
-std::set<uint_fast64_t> const& LocalExpressionInformation<DdType>::getRelatedExpressions(storm::expressions::Variable const& variable) const {
+std::set<uint_fast64_t> const& LocalExpressionInformation::getRelatedExpressions(storm::expressions::Variable const& variable) const {
     return this->expressionBlocks[getBlockIndexOfVariable(variable)];
 }
 
-template<storm::dd::DdType DdType>
-std::set<uint_fast64_t> LocalExpressionInformation<DdType>::getRelatedExpressions(std::set<storm::expressions::Variable> const& variables) const {
+std::set<uint_fast64_t> LocalExpressionInformation::getRelatedExpressions(std::set<storm::expressions::Variable> const& variables) const {
     // Start by determining the indices of all expression blocks that are related to any of the variables.
     std::set<uint_fast64_t> relatedExpressionBlockIndices;
     for (auto const& variable : variables) {
@@ -176,14 +163,12 @@ std::set<uint_fast64_t> LocalExpressionInformation<DdType>::getRelatedExpression
     return result;
 }
 
-template<storm::dd::DdType DdType>
-std::set<uint_fast64_t> const& LocalExpressionInformation<DdType>::getExpressionsUsingVariable(storm::expressions::Variable const& variable) const {
+std::set<uint_fast64_t> const& LocalExpressionInformation::getExpressionsUsingVariable(storm::expressions::Variable const& variable) const {
     STORM_LOG_ASSERT(this->relevantVariables.find(variable) != this->relevantVariables.end(), "Illegal variable '" << variable.getName() << "' for partition.");
     return this->variableToExpressionsMapping.find(variable)->second;
 }
 
-template<storm::dd::DdType DdType>
-std::set<uint_fast64_t> LocalExpressionInformation<DdType>::getExpressionsUsingVariables(std::set<storm::expressions::Variable> const& variables) const {
+std::set<uint_fast64_t> LocalExpressionInformation::getExpressionsUsingVariables(std::set<storm::expressions::Variable> const& variables) const {
     std::set<uint_fast64_t> result;
 
     for (auto const& variable : variables) {
@@ -196,13 +181,11 @@ std::set<uint_fast64_t> LocalExpressionInformation<DdType>::getExpressionsUsingV
     return result;
 }
 
-template<storm::dd::DdType DdType>
-std::set<uint_fast64_t> const& LocalExpressionInformation<DdType>::getExpressionBlock(uint64_t index) const {
+std::set<uint_fast64_t> const& LocalExpressionInformation::getExpressionBlock(uint64_t index) const {
     return expressionBlocks[index];
 }
 
-template<storm::dd::DdType DdType>
-std::ostream& operator<<(std::ostream& out, LocalExpressionInformation<DdType> const& partition) {
+std::ostream& operator<<(std::ostream& out, LocalExpressionInformation const& partition) {
     std::vector<std::string> blocks;
     for (uint_fast64_t index = 0; index < partition.variableBlocks.size(); ++index) {
         auto const& variableBlock = partition.variableBlocks[index];
@@ -228,11 +211,5 @@ std::ostream& operator<<(std::ostream& out, LocalExpressionInformation<DdType> c
     out << "}";
     return out;
 }
-
-template class LocalExpressionInformation<storm::dd::DdType::CUDD>;
-template class LocalExpressionInformation<storm::dd::DdType::Sylvan>;
-
-template std::ostream& operator<<(std::ostream& out, LocalExpressionInformation<storm::dd::DdType::CUDD> const& partition);
-template std::ostream& operator<<(std::ostream& out, LocalExpressionInformation<storm::dd::DdType::Sylvan> const& partition);
 }  // namespace abstraction
 }  // namespace storm::gbar

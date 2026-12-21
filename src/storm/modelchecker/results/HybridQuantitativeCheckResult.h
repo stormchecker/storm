@@ -2,21 +2,19 @@
 
 #include "storm/dd/Add.h"
 #include "storm/dd/Bdd.h"
-#include "storm/dd/DdType.h"
 #include "storm/dd/Odd.h"
 #include "storm/modelchecker/results/QuantitativeCheckResult.h"
 
 namespace storm {
 namespace modelchecker {
-template<storm::dd::DdType Type, typename ValueType = double>
+template<typename ValueType = double>
 class HybridQuantitativeCheckResult : public QuantitativeCheckResult<ValueType> {
    public:
     using ExtendedValueType = typename QuantitativeCheckResult<ValueType>::ExtendedValueType;
 
     HybridQuantitativeCheckResult() = default;
-    HybridQuantitativeCheckResult(storm::dd::Bdd<Type> const& reachableStates, storm::dd::Bdd<Type> const& symbolicStates,
-                                  storm::dd::Add<Type, ValueType> const& symbolicValues, storm::dd::Bdd<Type> const& explicitStates, storm::dd::Odd const& odd,
-                                  std::vector<ValueType> const& explicitValues);
+    HybridQuantitativeCheckResult(storm::dd::Bdd const& reachableStates, storm::dd::Bdd const& symbolicStates, storm::dd::Add<ValueType> const& symbolicValues,
+                                  storm::dd::Bdd const& explicitStates, storm::dd::Odd const& odd, std::vector<ValueType> const& explicitValues);
 
     HybridQuantitativeCheckResult(HybridQuantitativeCheckResult const& other) = default;
     HybridQuantitativeCheckResult& operator=(HybridQuantitativeCheckResult const& other) = default;
@@ -34,11 +32,11 @@ class HybridQuantitativeCheckResult : public QuantitativeCheckResult<ValueType> 
 
     virtual bool isHybridQuantitativeCheckResult() const override;
 
-    storm::dd::Bdd<Type> const& getSymbolicStates() const;
+    storm::dd::Bdd const& getSymbolicStates() const;
 
-    storm::dd::Add<Type, ValueType> const& getSymbolicValueVector() const;
+    storm::dd::Add<ValueType> const& getSymbolicValueVector() const;
 
-    storm::dd::Bdd<Type> const& getExplicitStates() const;
+    storm::dd::Bdd const& getExplicitStates() const;
 
     storm::dd::Odd const& getOdd() const;
 
@@ -64,16 +62,16 @@ class HybridQuantitativeCheckResult : public QuantitativeCheckResult<ValueType> 
     }
 
     // The set of all reachable states.
-    storm::dd::Bdd<Type> reachableStates;
+    storm::dd::Bdd reachableStates;
 
     // The set of all states whose result is stored symbolically.
-    storm::dd::Bdd<Type> symbolicStates;
+    storm::dd::Bdd symbolicStates;
 
     // The symbolic value vector.
-    storm::dd::Add<Type, ValueType> symbolicValues;
+    storm::dd::Add<ValueType> symbolicValues;
 
     // The set of all states whose result is stored explicitly.
-    storm::dd::Bdd<Type> explicitStates;
+    storm::dd::Bdd explicitStates;
 
     // The ODD that enables translation of the explicit values to a symbolic format.
     storm::dd::Odd odd;

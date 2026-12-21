@@ -413,14 +413,13 @@ std::pair<storm::storage::BitVector, storm::storage::BitVector> performProb01(st
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProbGreater0(storm::models::symbolic::Model<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                         storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates,
-                                         boost::optional<uint_fast64_t> const& stepBound) {
+template<typename ValueType>
+storm::dd::Bdd performProbGreater0(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                   storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, boost::optional<uint_fast64_t> const& stepBound) {
     // Initialize environment for backward search.
-    storm::dd::DdManager<Type> const& manager = model.getManager();
-    storm::dd::Bdd<Type> lastIterationStates = manager.getBddZero();
-    storm::dd::Bdd<Type> statesWithProbabilityGreater0 = psiStates;
+    storm::dd::DdManager const& manager = model.getManager();
+    storm::dd::Bdd lastIterationStates = manager.getBddZero();
+    storm::dd::Bdd statesWithProbabilityGreater0 = psiStates;
 
     uint_fast64_t iterations = 0;
     while (lastIterationStates != statesWithProbabilityGreater0) {
@@ -439,28 +438,27 @@ storm::dd::Bdd<Type> performProbGreater0(storm::models::symbolic::Model<Type, Va
     return statesWithProbabilityGreater0;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProb1(storm::models::symbolic::Model<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                  storm::dd::Bdd<Type> const&, storm::dd::Bdd<Type> const& psiStates,
-                                  storm::dd::Bdd<Type> const& statesWithProbabilityGreater0) {
-    storm::dd::Bdd<Type> statesWithProbability1 =
+template<typename ValueType>
+storm::dd::Bdd performProb1(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const&,
+                            storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0) {
+    storm::dd::Bdd statesWithProbability1 =
         performProbGreater0(model, transitionMatrix, !psiStates && model.getReachableStates(), !statesWithProbabilityGreater0 && model.getReachableStates());
     statesWithProbability1 = !statesWithProbability1 && model.getReachableStates();
     return statesWithProbability1;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProb1(storm::models::symbolic::Model<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                  storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates) {
-    storm::dd::Bdd<Type> statesWithProbabilityGreater0 = performProbGreater0(model, transitionMatrix, phiStates, psiStates);
+template<typename ValueType>
+storm::dd::Bdd performProb1(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                            storm::dd::Bdd const& psiStates) {
+    storm::dd::Bdd statesWithProbabilityGreater0 = performProbGreater0(model, transitionMatrix, phiStates, psiStates);
     return performProb1(model, transitionMatrix, phiStates, psiStates, statesWithProbabilityGreater0);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01(storm::models::symbolic::DeterministicModel<Type, ValueType> const& model,
-                                                                    storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates) {
-    std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> result;
-    storm::dd::Bdd<Type> transitionMatrix = model.getTransitionMatrix().notZero();
+template<typename ValueType>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::DeterministicModel<ValueType> const& model, storm::dd::Bdd const& phiStates,
+                                                        storm::dd::Bdd const& psiStates) {
+    std::pair<storm::dd::Bdd, storm::dd::Bdd> result;
+    storm::dd::Bdd transitionMatrix = model.getTransitionMatrix().notZero();
     result.first = performProbGreater0(model, transitionMatrix, phiStates, psiStates);
     result.second = !performProbGreater0(model, transitionMatrix, !psiStates && model.getReachableStates(), !result.first && model.getReachableStates()) &&
                     model.getReachableStates();
@@ -468,11 +466,10 @@ std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01(storm::model
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01(storm::models::symbolic::Model<Type, ValueType> const& model,
-                                                                    storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                                                    storm::dd::Bdd<Type> const& psiStates) {
-    std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> result;
+template<typename ValueType>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                                        storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates) {
+    std::pair<storm::dd::Bdd, storm::dd::Bdd> result;
     result.first = performProbGreater0(model, transitionMatrix, phiStates, psiStates);
     result.second = !performProbGreater0(model, transitionMatrix, !psiStates && model.getReachableStates(), !result.first && model.getReachableStates()) &&
                     model.getReachableStates();
@@ -1120,18 +1117,17 @@ std::pair<storm::storage::BitVector, storm::storage::BitVector> performProb01Min
                             psiStates);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> computeSchedulerProbGreater0E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                   storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                                   storm::dd::Bdd<Type> const& psiStates) {
+template<typename ValueType>
+storm::dd::Bdd computeSchedulerProbGreater0E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates) {
     // Initialize environment for backward search.
-    storm::dd::DdManager<Type> const& manager = model.getManager();
-    storm::dd::Bdd<Type> statesWithProbabilityGreater0E = manager.getBddZero();
-    storm::dd::Bdd<Type> frontier = psiStates;
-    storm::dd::Bdd<Type> scheduler = manager.getBddZero();
+    storm::dd::DdManager const& manager = model.getManager();
+    storm::dd::Bdd statesWithProbabilityGreater0E = manager.getBddZero();
+    storm::dd::Bdd frontier = psiStates;
+    storm::dd::Bdd scheduler = manager.getBddZero();
 
     while (!frontier.isZero()) {
-        storm::dd::Bdd<Type> statesAndChoicesWithProbabilityGreater0E =
+        storm::dd::Bdd statesAndChoicesWithProbabilityGreater0E =
             frontier.inverseRelationalProductWithExtendedRelation(transitionMatrix, model.getRowVariables(), model.getColumnVariables());
         frontier = phiStates && statesAndChoicesWithProbabilityGreater0E.existsAbstract(model.getNondeterminismVariables()) && !statesWithProbabilityGreater0E;
         scheduler = scheduler || (frontier && statesAndChoicesWithProbabilityGreater0E).existsAbstractRepresentative(model.getNondeterminismVariables());
@@ -1141,16 +1137,15 @@ storm::dd::Bdd<Type> computeSchedulerProbGreater0E(storm::models::symbolic::Nond
     return scheduler;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProbGreater0E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                          storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                          storm::dd::Bdd<Type> const& psiStates) {
+template<typename ValueType>
+storm::dd::Bdd performProbGreater0E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates) {
     // Initialize environment for backward search.
-    storm::dd::DdManager<Type> const& manager = model.getManager();
-    storm::dd::Bdd<Type> lastIterationStates = manager.getBddZero();
-    storm::dd::Bdd<Type> statesWithProbabilityGreater0E = psiStates;
+    storm::dd::DdManager const& manager = model.getManager();
+    storm::dd::Bdd lastIterationStates = manager.getBddZero();
+    storm::dd::Bdd statesWithProbabilityGreater0E = psiStates;
 
-    storm::dd::Bdd<Type> abstractedTransitionMatrix = transitionMatrix.existsAbstract(model.getNondeterminismVariables());
+    storm::dd::Bdd abstractedTransitionMatrix = transitionMatrix.existsAbstract(model.getNondeterminismVariables());
     while (lastIterationStates != statesWithProbabilityGreater0E) {
         lastIterationStates = statesWithProbabilityGreater0E;
         statesWithProbabilityGreater0E =
@@ -1162,20 +1157,19 @@ storm::dd::Bdd<Type> performProbGreater0E(storm::models::symbolic::Nondeterminis
     return statesWithProbabilityGreater0E;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProb0A(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                   storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates) {
+template<typename ValueType>
+storm::dd::Bdd performProb0A(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates) {
     return !performProbGreater0E(model, transitionMatrix, phiStates, psiStates) && model.getReachableStates();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProbGreater0A(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                          storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                          storm::dd::Bdd<Type> const& psiStates) {
+template<typename ValueType>
+storm::dd::Bdd performProbGreater0A(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates) {
     // Initialize environment for backward search.
-    storm::dd::DdManager<Type> const& manager = model.getManager();
-    storm::dd::Bdd<Type> lastIterationStates = manager.getBddZero();
-    storm::dd::Bdd<Type> statesWithProbabilityGreater0A = psiStates;
+    storm::dd::DdManager const& manager = model.getManager();
+    storm::dd::Bdd lastIterationStates = manager.getBddZero();
+    storm::dd::Bdd statesWithProbabilityGreater0A = psiStates;
 
     while (lastIterationStates != statesWithProbabilityGreater0A) {
         lastIterationStates = statesWithProbabilityGreater0A;
@@ -1190,19 +1184,19 @@ storm::dd::Bdd<Type> performProbGreater0A(storm::models::symbolic::Nondeterminis
     return statesWithProbabilityGreater0A;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProb0E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                   storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates) {
+template<typename ValueType>
+storm::dd::Bdd performProb0E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates) {
     return !performProbGreater0A(model, transitionMatrix, phiStates, psiStates) && model.getReachableStates();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProb1A(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                   storm::dd::Bdd<Type> const& psiStates, storm::dd::Bdd<Type> const& statesWithProbabilityGreater0A) {
+template<typename ValueType>
+storm::dd::Bdd performProb1A(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                             storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0A) {
     // Initialize environment for backward search.
-    storm::dd::DdManager<Type> const& manager = model.getManager();
-    storm::dd::Bdd<Type> lastIterationStates = manager.getBddZero();
-    storm::dd::Bdd<Type> statesWithProbability1A = psiStates || statesWithProbabilityGreater0A;
+    storm::dd::DdManager const& manager = model.getManager();
+    storm::dd::Bdd lastIterationStates = manager.getBddZero();
+    storm::dd::Bdd statesWithProbability1A = psiStates || statesWithProbabilityGreater0A;
 
     while (lastIterationStates != statesWithProbability1A) {
         lastIterationStates = statesWithProbability1A;
@@ -1217,24 +1211,23 @@ storm::dd::Bdd<Type> performProb1A(storm::models::symbolic::NondeterministicMode
     return statesWithProbability1A;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProb1E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                   storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates,
-                                   storm::dd::Bdd<Type> const& statesWithProbabilityGreater0E) {
+template<typename ValueType>
+storm::dd::Bdd performProb1E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0E) {
     // Initialize environment for backward search.
-    storm::dd::DdManager<Type> const& manager = model.getManager();
-    storm::dd::Bdd<Type> statesWithProbability1E = statesWithProbabilityGreater0E;
+    storm::dd::DdManager const& manager = model.getManager();
+    storm::dd::Bdd statesWithProbability1E = statesWithProbabilityGreater0E;
 
     bool outerLoopDone = false;
     while (!outerLoopDone) {
-        storm::dd::Bdd<Type> innerStates = manager.getBddZero();
+        storm::dd::Bdd innerStates = manager.getBddZero();
 
         bool innerLoopDone = false;
         while (!innerLoopDone) {
-            storm::dd::Bdd<Type> temporary = statesWithProbability1E.swapVariables(model.getRowColumnMetaVariablePairs());
+            storm::dd::Bdd temporary = statesWithProbability1E.swapVariables(model.getRowColumnMetaVariablePairs());
             temporary = transitionMatrix.implies(temporary).universalAbstract(model.getColumnVariables());
 
-            storm::dd::Bdd<Type> temporary2 =
+            storm::dd::Bdd temporary2 =
                 innerStates.inverseRelationalProductWithExtendedRelation(transitionMatrix, model.getRowVariables(), model.getColumnVariables());
 
             temporary = temporary.andExists(temporary2, model.getNondeterminismVariables());
@@ -1258,22 +1251,21 @@ storm::dd::Bdd<Type> performProb1E(storm::models::symbolic::NondeterministicMode
     return statesWithProbability1E;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> computeSchedulerProb1E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                            storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                            storm::dd::Bdd<Type> const& psiStates, storm::dd::Bdd<Type> const& statesWithProbability1E) {
+template<typename ValueType>
+storm::dd::Bdd computeSchedulerProb1E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbability1E) {
     // Initialize environment for backward search.
-    storm::dd::DdManager<Type> const& manager = model.getManager();
-    storm::dd::Bdd<Type> scheduler = manager.getBddZero();
+    storm::dd::DdManager const& manager = model.getManager();
+    storm::dd::Bdd scheduler = manager.getBddZero();
 
-    storm::dd::Bdd<Type> innerStates = manager.getBddZero();
+    storm::dd::Bdd innerStates = manager.getBddZero();
 
     bool innerLoopDone = false;
     while (!innerLoopDone) {
-        storm::dd::Bdd<Type> temporary = statesWithProbability1E.swapVariables(model.getRowColumnMetaVariablePairs());
+        storm::dd::Bdd temporary = statesWithProbability1E.swapVariables(model.getRowColumnMetaVariablePairs());
         temporary = transitionMatrix.implies(temporary).universalAbstract(model.getColumnVariables());
 
-        storm::dd::Bdd<Type> temporary2 =
+        storm::dd::Bdd temporary2 =
             innerStates.inverseRelationalProductWithExtendedRelation(transitionMatrix, model.getRowVariables(), model.getColumnVariables());
         temporary &= temporary2;
         temporary &= phiStates;
@@ -1294,33 +1286,33 @@ storm::dd::Bdd<Type> computeSchedulerProb1E(storm::models::symbolic::Nondetermin
     return scheduler;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01Max(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                                       storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates) {
+template<typename ValueType>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                           storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates) {
     return performProb01Max(model, model.getTransitionMatrix().notZero(), phiStates, psiStates);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01Max(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                                       storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                                                       storm::dd::Bdd<Type> const& psiStates) {
-    std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> result;
+template<typename ValueType>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                           storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                           storm::dd::Bdd const& psiStates) {
+    std::pair<storm::dd::Bdd, storm::dd::Bdd> result;
     result.first = performProb0A(model, transitionMatrix, phiStates, psiStates);
     result.second = performProb1E(model, transitionMatrix, phiStates, psiStates, !result.first && model.getReachableStates());
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01Min(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                                       storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates) {
+template<typename ValueType>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                           storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates) {
     return performProb01Min(model, model.getTransitionMatrix().notZero(), phiStates, psiStates);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01Min(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                                       storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                                                       storm::dd::Bdd<Type> const& psiStates) {
-    std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> result;
+template<typename ValueType>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                           storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                           storm::dd::Bdd const& psiStates) {
+    std::pair<storm::dd::Bdd, storm::dd::Bdd> result;
     result.first = performProb0E(model, transitionMatrix, phiStates, psiStates);
     result.second = performProb1A(model, transitionMatrix, psiStates, !result.first && model.getReachableStates());
     return result;
@@ -1465,18 +1457,17 @@ ExplicitGameProb01Result performProb0(storm::storage::SparseMatrix<ValueType> co
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicGameProb01Result<Type> performProb0(storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType> const& model,
-                                            storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                            storm::dd::Bdd<Type> const& psiStates, storm::OptimizationDirection const& player1Strategy,
-                                            storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy, bool producePlayer2Strategy) {
+template<typename ValueType>
+SymbolicGameProb01Result performProb0(storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::OptimizationDirection const& player1Strategy,
+                                      storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy, bool producePlayer2Strategy) {
     // The solution sets.
-    storm::dd::Bdd<Type> player1States = psiStates;
-    storm::dd::Bdd<Type> player2States = model.getManager().getBddZero();
+    storm::dd::Bdd player1States = psiStates;
+    storm::dd::Bdd player2States = model.getManager().getBddZero();
 
     bool done = false;
     while (!done) {
-        storm::dd::Bdd<Type> tmp =
+        storm::dd::Bdd tmp =
             (transitionMatrix && player1States.swapVariables(model.getRowColumnMetaVariablePairs())).existsAbstract(model.getColumnVariables()) && phiStates;
 
         if (player2Strategy == OptimizationDirection::Minimize) {
@@ -1510,19 +1501,18 @@ SymbolicGameProb01Result<Type> performProb0(storm::models::symbolic::StochasticT
     player2States = !player2States && transitionMatrix.existsAbstract(variablesToAbstract);
 
     // Determine all transitions between prob0 states.
-    storm::dd::Bdd<Type> transitionsBetweenProb0States =
-        player2States && (transitionMatrix && player1States.swapVariables(model.getRowColumnMetaVariablePairs()));
+    storm::dd::Bdd transitionsBetweenProb0States = player2States && (transitionMatrix && player1States.swapVariables(model.getRowColumnMetaVariablePairs()));
 
     // Determine the distributions that have only successors that are prob0 states.
-    storm::dd::Bdd<Type> onlyProb0Successors = (transitionsBetweenProb0States || model.getIllegalSuccessorMask()).universalAbstract(model.getColumnVariables());
+    storm::dd::Bdd onlyProb0Successors = (transitionsBetweenProb0States || model.getIllegalSuccessorMask()).universalAbstract(model.getColumnVariables());
 
-    boost::optional<storm::dd::Bdd<Type>> player2StrategyBdd;
+    boost::optional<storm::dd::Bdd> player2StrategyBdd;
     if (producePlayer2Strategy) {
         // Pick a distribution that has only prob0 successors.
         player2StrategyBdd = onlyProb0Successors.existsAbstractRepresentative(model.getPlayer2Variables());
     }
 
-    boost::optional<storm::dd::Bdd<Type>> player1StrategyBdd;
+    boost::optional<storm::dd::Bdd> player1StrategyBdd;
     if (producePlayer1Strategy) {
         // Move from player 2 choices with only prob0 successors to player 1 choices with only prob 0 successors.
         onlyProb0Successors = (player1States && onlyProb0Successors).existsAbstract(model.getPlayer2Variables());
@@ -1531,7 +1521,7 @@ SymbolicGameProb01Result<Type> performProb0(storm::models::symbolic::StochasticT
         player1StrategyBdd = onlyProb0Successors.existsAbstractRepresentative(model.getPlayer1Variables());
     }
 
-    return SymbolicGameProb01Result<Type>(player1States, player2States, player1StrategyBdd, player2StrategyBdd);
+    return SymbolicGameProb01Result(player1States, player2States, player1StrategyBdd, player2StrategyBdd);
 }
 
 template<typename ValueType>
@@ -1657,27 +1647,26 @@ ExplicitGameProb01Result performProb1(storm::storage::SparseMatrix<ValueType> co
     return result;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicGameProb01Result<Type> performProb1(storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType> const& model,
-                                            storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                            storm::dd::Bdd<Type> const& psiStates, storm::OptimizationDirection const& player1Strategy,
-                                            storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy, bool producePlayer2Strategy,
-                                            boost::optional<storm::dd::Bdd<Type>> const& player1Candidates) {
+template<typename ValueType>
+SymbolicGameProb01Result performProb1(storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::OptimizationDirection const& player1Strategy,
+                                      storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy, bool producePlayer2Strategy,
+                                      boost::optional<storm::dd::Bdd> const& player1Candidates) {
     // Create the potential prob1 states of player 1.
-    storm::dd::Bdd<Type> maybePlayer1States = model.getReachableStates();
+    storm::dd::Bdd maybePlayer1States = model.getReachableStates();
     if (player1Candidates) {
         maybePlayer1States &= player1Candidates.get();
     }
 
     // Initialize potential prob1 states of player 2.
-    storm::dd::Bdd<Type> maybePlayer2States = model.getManager().getBddZero();
+    storm::dd::Bdd maybePlayer2States = model.getManager().getBddZero();
 
     // A flag that governs whether strategies are produced in the current iteration.
     bool produceStrategiesInIteration = false;
-    boost::optional<storm::dd::Bdd<Type>> player1StrategyBdd;
-    boost::optional<storm::dd::Bdd<Type>> consideredPlayer1States;
-    boost::optional<storm::dd::Bdd<Type>> player2StrategyBdd;
-    boost::optional<storm::dd::Bdd<Type>> consideredPlayer2States;
+    boost::optional<storm::dd::Bdd> player1StrategyBdd;
+    boost::optional<storm::dd::Bdd> consideredPlayer1States;
+    boost::optional<storm::dd::Bdd> player2StrategyBdd;
+    boost::optional<storm::dd::Bdd> consideredPlayer2States;
 
     bool maybeStatesDone = false;
     while (!maybeStatesDone || produceStrategiesInIteration) {
@@ -1695,22 +1684,22 @@ SymbolicGameProb01Result<Type> performProb1(storm::models::symbolic::StochasticT
             }
         }
 
-        storm::dd::Bdd<Type> player1Solution = psiStates;
-        storm::dd::Bdd<Type> player2Solution = model.getManager().getBddZero();
+        storm::dd::Bdd player1Solution = psiStates;
+        storm::dd::Bdd player2Solution = model.getManager().getBddZero();
         while (!solutionStatesDone) {
             // Start by computing the transitions that have only maybe states as successors. Note that at
             // this point, there may be illegal transitions.
-            storm::dd::Bdd<Type> distributionsStayingInMaybe =
+            storm::dd::Bdd distributionsStayingInMaybe =
                 (!transitionMatrix || maybePlayer1States.swapVariables(model.getRowColumnMetaVariablePairs())).universalAbstract(model.getColumnVariables());
 
             // Then, determine all distributions that have at least one successor in the states that have
             // probability 1.
-            storm::dd::Bdd<Type> distributionsWithProb1Successor =
+            storm::dd::Bdd distributionsWithProb1Successor =
                 (transitionMatrix && player1Solution.swapVariables(model.getRowColumnMetaVariablePairs())).existsAbstract(model.getColumnVariables());
 
             // The valid distributions are then those that emanate from phi states, stay completely in the
             // maybe states and have at least one successor with probability 1.
-            storm::dd::Bdd<Type> valid = phiStates && distributionsStayingInMaybe && distributionsWithProb1Successor;
+            storm::dd::Bdd valid = phiStates && distributionsStayingInMaybe && distributionsWithProb1Successor;
 
             // Depending on the strategy of player 2, we need to check whether all choices are valid or
             // there exists a valid choice.
@@ -1718,7 +1707,7 @@ SymbolicGameProb01Result<Type> performProb1(storm::models::symbolic::StochasticT
                 valid = (valid || model.getIllegalPlayer2Mask()).universalAbstract(model.getPlayer2Variables());
             } else {
                 if (produceStrategiesInIteration) {
-                    storm::dd::Bdd<Type> newValidDistributions = valid && !consideredPlayer2States.get();
+                    storm::dd::Bdd newValidDistributions = valid && !consideredPlayer2States.get();
                     player2StrategyBdd.get() = player2StrategyBdd.get() || newValidDistributions.existsAbstractRepresentative(model.getPlayer2Variables());
                 }
 
@@ -1736,7 +1725,7 @@ SymbolicGameProb01Result<Type> performProb1(storm::models::symbolic::StochasticT
                 valid = (valid || model.getIllegalPlayer1Mask()).universalAbstract(model.getPlayer1Variables());
             } else {
                 if (produceStrategiesInIteration) {
-                    storm::dd::Bdd<Type> newValidDistributions = valid && !consideredPlayer1States.get();
+                    storm::dd::Bdd newValidDistributions = valid && !consideredPlayer1States.get();
                     player1StrategyBdd.get() = player1StrategyBdd.get() || newValidDistributions.existsAbstractRepresentative(model.getPlayer1Variables());
                 }
 
@@ -1783,7 +1772,7 @@ SymbolicGameProb01Result<Type> performProb1(storm::models::symbolic::StochasticT
     // 'arbitrary', do so now.
     bool strategiesToCompute = (producePlayer1Strategy && !player1StrategyBdd) || (producePlayer2Strategy && !player2StrategyBdd);
     if (strategiesToCompute) {
-        storm::dd::Bdd<Type> relevantStates = (transitionMatrix && maybePlayer2States).existsAbstract(model.getColumnVariables());
+        storm::dd::Bdd relevantStates = (transitionMatrix && maybePlayer2States).existsAbstract(model.getColumnVariables());
         if (producePlayer2Strategy && !player2StrategyBdd) {
             player2StrategyBdd = relevantStates.existsAbstractRepresentative(model.getPlayer2Variables());
         }
@@ -1793,7 +1782,7 @@ SymbolicGameProb01Result<Type> performProb1(storm::models::symbolic::StochasticT
         }
     }
 
-    return SymbolicGameProb01Result<Type>(maybePlayer1States, maybePlayer2States, player1StrategyBdd, player2StrategyBdd);
+    return SymbolicGameProb01Result(maybePlayer1States, maybePlayer2States, player1StrategyBdd, player2StrategyBdd);
 }
 
 template<typename T>
@@ -2553,385 +2542,203 @@ template std::pair<storm::storage::BitVector, storm::storage::BitVector> perform
 template std::vector<uint_fast64_t> getTopologicalSort(storm::storage::SparseMatrix<storm::RationalFunction> const& matrix,
                                                        std::vector<uint64_t> const& firstStates);
 
-// Instantiations for CUDD.
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> performProbGreater0(storm::models::symbolic::Model<storm::dd::DdType::CUDD, double> const& model,
-                                                                     storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix,
-                                                                     storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-                                                                     storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates,
-                                                                     boost::optional<uint_fast64_t> const& stepBound = boost::optional<uint_fast64_t>());
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> performProb1(storm::models::symbolic::Model<storm::dd::DdType::CUDD, double> const& model,
-                                                              storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix,
-                                                              storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-                                                              storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates,
-                                                              storm::dd::Bdd<storm::dd::DdType::CUDD> const& statesWithProbabilityGreater0);
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> performProb1(storm::models::symbolic::Model<storm::dd::DdType::CUDD, double> const& model,
-                                                              storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix,
-                                                              storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-                                                              storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::CUDD>, storm::dd::Bdd<storm::dd::DdType::CUDD>> performProb01(
-    storm::models::symbolic::DeterministicModel<storm::dd::DdType::CUDD, double> const& model, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::CUDD>, storm::dd::Bdd<storm::dd::DdType::CUDD>> performProb01(
-    storm::models::symbolic::Model<storm::dd::DdType::CUDD, double> const& model, storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates, storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> computeSchedulerProbGreater0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> performProbGreater0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> performProb0A(storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> performProbGreater0A(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> performProb0E(storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> performProb1A(storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& statesWithProbabilityGreater0A);
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> performProb1E(storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates,
-                                                               storm::dd::Bdd<storm::dd::DdType::CUDD> const& statesWithProbabilityGreater0E);
-
-template storm::dd::Bdd<storm::dd::DdType::CUDD> computeSchedulerProb1E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates, storm::dd::Bdd<storm::dd::DdType::CUDD> const& statesWithProbability1E);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::CUDD>, storm::dd::Bdd<storm::dd::DdType::CUDD>> performProb01Max(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::CUDD>, storm::dd::Bdd<storm::dd::DdType::CUDD>> performProb01Max(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::CUDD>, storm::dd::Bdd<storm::dd::DdType::CUDD>> performProb01Min(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::CUDD>, storm::dd::Bdd<storm::dd::DdType::CUDD>> performProb01Min(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates);
-
-template SymbolicGameProb01Result<storm::dd::DdType::CUDD> performProb0(
-    storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates, storm::OptimizationDirection const& player1Strategy,
-    storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy, bool producePlayer2Strategy);
-
-template SymbolicGameProb01Result<storm::dd::DdType::CUDD> performProb1(
-    storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::CUDD, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::CUDD> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::CUDD> const& psiStates, storm::OptimizationDirection const& player1Strategy,
-    storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy, bool producePlayer2Strategy,
-    boost::optional<storm::dd::Bdd<storm::dd::DdType::CUDD>> const& player1Candidates);
-
-// Instantiations for Sylvan (double).
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProbGreater0(storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double> const& model,
-                                                                       storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                       storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                       storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-                                                                       boost::optional<uint_fast64_t> const& stepBound = boost::optional<uint_fast64_t>());
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1(storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double> const& model,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbabilityGreater0);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1(storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double> const& model,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01(
-    storm::models::symbolic::DeterministicModel<storm::dd::DdType::Sylvan, double> const& model, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01(
-    storm::models::symbolic::Model<storm::dd::DdType::Sylvan, double> const& model, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> computeSchedulerProbGreater0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProbGreater0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb0A(storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProbGreater0A(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb0E(storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1A(storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbabilityGreater0A);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1E(storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-                                                                 storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbabilityGreater0E);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> computeSchedulerProb1E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbability1E);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Max(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Max(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Min(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Min(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, double> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template SymbolicGameProb01Result<storm::dd::DdType::Sylvan> performProb0(
-    storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan> const& model, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-    storm::OptimizationDirection const& player1Strategy, storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy,
-    bool producePlayer2Strategy);
-
-template SymbolicGameProb01Result<storm::dd::DdType::Sylvan> performProb1(
-    storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan> const& model, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-    storm::OptimizationDirection const& player1Strategy, storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy,
-    bool producePlayer2Strategy, boost::optional<storm::dd::Bdd<storm::dd::DdType::Sylvan>> const& player1Candidates);
-
-// Instantiations for Sylvan (rational number).
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProbGreater0(
-    storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, boost::optional<uint_fast64_t> const& stepBound = boost::optional<uint_fast64_t>());
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1(storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbabilityGreater0);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1(storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01(
-    storm::models::symbolic::DeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01(
-    storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> computeSchedulerProbGreater0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProbGreater0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb0A(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProbGreater0A(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1A(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbabilityGreater0A);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbabilityGreater0E);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> computeSchedulerProb1E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbability1E);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Max(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Max(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Min(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Min(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template SymbolicGameProb01Result<storm::dd::DdType::Sylvan> performProb0(
-    storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, storm::OptimizationDirection const& player1Strategy,
-    storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy, bool producePlayer2Strategy);
-
-template SymbolicGameProb01Result<storm::dd::DdType::Sylvan> performProb1(
-    storm::models::symbolic::StochasticTwoPlayerGame<storm::dd::DdType::Sylvan, storm::RationalNumber> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, storm::OptimizationDirection const& player1Strategy,
-    storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy, bool producePlayer2Strategy,
-    boost::optional<storm::dd::Bdd<storm::dd::DdType::Sylvan>> const& player1Candidates);
-
-// Instantiations for Sylvan (rational function).
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProbGreater0(
-    storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, boost::optional<uint_fast64_t> const& stepBound = boost::optional<uint_fast64_t>());
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1(storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbabilityGreater0);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1(storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-                                                                storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01(
-    storm::models::symbolic::DeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01(
-    storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> computeSchedulerProbGreater0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProbGreater0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb0A(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProbGreater0A(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb0E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1A(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbabilityGreater0A);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> performProb1E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbabilityGreater0E);
-
-template storm::dd::Bdd<storm::dd::DdType::Sylvan> computeSchedulerProb1E(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& statesWithProbability1E);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Max(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Max(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Min(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
-
-template std::pair<storm::dd::Bdd<storm::dd::DdType::Sylvan>, storm::dd::Bdd<storm::dd::DdType::Sylvan>> performProb01Min(
-    storm::models::symbolic::NondeterministicModel<storm::dd::DdType::Sylvan, storm::RationalFunction> const& model,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& transitionMatrix, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& phiStates,
-    storm::dd::Bdd<storm::dd::DdType::Sylvan> const& psiStates);
+// Instantiations for symbolic models (double).
+
+template storm::dd::Bdd performProbGreater0(storm::models::symbolic::Model<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                            storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                            boost::optional<uint_fast64_t> const& stepBound = boost::optional<uint_fast64_t>());
+
+template storm::dd::Bdd performProb1(storm::models::symbolic::Model<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                     storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0);
+
+template storm::dd::Bdd performProb1(storm::models::symbolic::Model<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                     storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::DeterministicModel<double> const& model,
+                                                                 storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::Model<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                                                 storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd computeSchedulerProbGreater0E(storm::models::symbolic::NondeterministicModel<double> const& model,
+                                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProbGreater0E(storm::models::symbolic::NondeterministicModel<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProb0A(storm::models::symbolic::NondeterministicModel<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProbGreater0A(storm::models::symbolic::NondeterministicModel<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProb0E(storm::models::symbolic::NondeterministicModel<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProb1A(storm::models::symbolic::NondeterministicModel<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0A);
+
+template storm::dd::Bdd performProb1E(storm::models::symbolic::NondeterministicModel<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0E);
+
+template storm::dd::Bdd computeSchedulerProb1E(storm::models::symbolic::NondeterministicModel<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                               storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbability1E);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<double> const& model,
+                                                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<double> const& model,
+                                                                    storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                    storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<double> const& model,
+                                                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<double> const& model,
+                                                                    storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                    storm::dd::Bdd const& psiStates);
+
+template SymbolicGameProb01Result performProb0(storm::models::symbolic::StochasticTwoPlayerGame<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                               storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                               storm::OptimizationDirection const& player1Strategy, storm::OptimizationDirection const& player2Strategy,
+                                               bool producePlayer1Strategy, bool producePlayer2Strategy);
+
+template SymbolicGameProb01Result performProb1(storm::models::symbolic::StochasticTwoPlayerGame<double> const& model, storm::dd::Bdd const& transitionMatrix,
+                                               storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                               storm::OptimizationDirection const& player1Strategy, storm::OptimizationDirection const& player2Strategy,
+                                               bool producePlayer1Strategy, bool producePlayer2Strategy,
+                                               boost::optional<storm::dd::Bdd> const& player1Candidates);
+
+// Instantiations for symbolic models (rational number).
+
+template storm::dd::Bdd performProbGreater0(storm::models::symbolic::Model<storm::RationalNumber> const& model, storm::dd::Bdd const& transitionMatrix,
+                                            storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                            boost::optional<uint_fast64_t> const& stepBound = boost::optional<uint_fast64_t>());
+
+template storm::dd::Bdd performProb1(storm::models::symbolic::Model<storm::RationalNumber> const& model, storm::dd::Bdd const& transitionMatrix,
+                                     storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0);
+
+template storm::dd::Bdd performProb1(storm::models::symbolic::Model<storm::RationalNumber> const& model, storm::dd::Bdd const& transitionMatrix,
+                                     storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::DeterministicModel<storm::RationalNumber> const& model,
+                                                                 storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::Model<storm::RationalNumber> const& model,
+                                                                 storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                 storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd computeSchedulerProbGreater0E(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProbGreater0E(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                             storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProb0A(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProbGreater0A(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                             storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProb0E(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProb1A(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& psiStates,
+                                      storm::dd::Bdd const& statesWithProbabilityGreater0A);
+
+template storm::dd::Bdd performProb1E(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                      storm::dd::Bdd const& statesWithProbabilityGreater0E);
+
+template storm::dd::Bdd computeSchedulerProb1E(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                               storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                               storm::dd::Bdd const& statesWithProbability1E);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                                                    storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                    storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<storm::RationalNumber> const& model,
+                                                                    storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                    storm::dd::Bdd const& psiStates);
+
+template SymbolicGameProb01Result performProb0(storm::models::symbolic::StochasticTwoPlayerGame<storm::RationalNumber> const& model,
+                                               storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                               storm::OptimizationDirection const& player1Strategy, storm::OptimizationDirection const& player2Strategy,
+                                               bool producePlayer1Strategy, bool producePlayer2Strategy);
+
+template SymbolicGameProb01Result performProb1(storm::models::symbolic::StochasticTwoPlayerGame<storm::RationalNumber> const& model,
+                                               storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                               storm::OptimizationDirection const& player1Strategy, storm::OptimizationDirection const& player2Strategy,
+                                               bool producePlayer1Strategy, bool producePlayer2Strategy,
+                                               boost::optional<storm::dd::Bdd> const& player1Candidates);
+
+// Instantiations for symbolic models (rational function).
+
+template storm::dd::Bdd performProbGreater0(storm::models::symbolic::Model<storm::RationalFunction> const& model, storm::dd::Bdd const& transitionMatrix,
+                                            storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                            boost::optional<uint_fast64_t> const& stepBound = boost::optional<uint_fast64_t>());
+
+template storm::dd::Bdd performProb1(storm::models::symbolic::Model<storm::RationalFunction> const& model, storm::dd::Bdd const& transitionMatrix,
+                                     storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0);
+
+template storm::dd::Bdd performProb1(storm::models::symbolic::Model<storm::RationalFunction> const& model, storm::dd::Bdd const& transitionMatrix,
+                                     storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::DeterministicModel<storm::RationalFunction> const& model,
+                                                                 storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::Model<storm::RationalFunction> const& model,
+                                                                 storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                 storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd computeSchedulerProbGreater0E(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProbGreater0E(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                             storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProb0A(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProbGreater0A(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                             storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProb0E(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template storm::dd::Bdd performProb1A(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& psiStates,
+                                      storm::dd::Bdd const& statesWithProbabilityGreater0A);
+
+template storm::dd::Bdd performProb1E(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                      storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                      storm::dd::Bdd const& statesWithProbabilityGreater0E);
+
+template storm::dd::Bdd computeSchedulerProb1E(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                               storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                               storm::dd::Bdd const& statesWithProbability1E);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                                                    storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                    storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
+
+template std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<storm::RationalFunction> const& model,
+                                                                    storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                                    storm::dd::Bdd const& psiStates);
 
 }  // namespace graph
 }  // namespace utility

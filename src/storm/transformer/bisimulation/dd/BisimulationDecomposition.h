@@ -3,7 +3,6 @@
 #include <memory>
 #include <vector>
 
-#include "storm/dd/DdType.h"
 #include "storm/logic/Formula.h"
 #include "storm/transformer/bisimulation/BisimulationType.h"
 #include "storm/transformer/bisimulation/dd/BisimulationOptions.h"
@@ -17,38 +16,36 @@ template<typename ValueType>
 class Model;
 
 namespace symbolic {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Model;
 }
 }  // namespace models
 
 namespace dd {
 namespace bisimulation {
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class Partition;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class PartitionRefiner;
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
+template<typename ValueType, typename ExportValueType>
 class PartialQuotientExtractor;
 }  // namespace bisimulation
 
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType = ValueType>
+template<typename ValueType, typename ExportValueType = ValueType>
 class BisimulationDecomposition {
    public:
-    BisimulationDecomposition(storm::models::symbolic::Model<DdType, ValueType> const& model, storm::bisimulation::BisimulationType const& bisimulationType,
+    BisimulationDecomposition(storm::models::symbolic::Model<ValueType> const& model, storm::bisimulation::BisimulationType const& bisimulationType,
                               bisimulation::BisimulationOptions const& bisimulationOptions = bisimulation::BisimulationOptions());
-    BisimulationDecomposition(storm::models::symbolic::Model<DdType, ValueType> const& model, storm::bisimulation::BisimulationType const& bisimulationType,
-                              bisimulation::PreservationInformation<DdType, ValueType> const& preservationInformation,
+    BisimulationDecomposition(storm::models::symbolic::Model<ValueType> const& model, storm::bisimulation::BisimulationType const& bisimulationType,
+                              bisimulation::PreservationInformation<ValueType> const& preservationInformation,
                               bisimulation::BisimulationOptions const& bisimulationOptions = bisimulation::BisimulationOptions());
-    BisimulationDecomposition(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                              std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas,
+    BisimulationDecomposition(storm::models::symbolic::Model<ValueType> const& model, std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas,
                               storm::bisimulation::BisimulationType const& bisimulationType,
                               bisimulation::BisimulationOptions const& bisimulationOptions = bisimulation::BisimulationOptions());
-    BisimulationDecomposition(storm::models::symbolic::Model<DdType, ValueType> const& model,
-                              bisimulation::Partition<DdType, ValueType> const& initialPartition,
-                              bisimulation::PreservationInformation<DdType, ValueType> const& preservationInformation,
+    BisimulationDecomposition(storm::models::symbolic::Model<ValueType> const& model, bisimulation::Partition<ValueType> const& initialPartition,
+                              bisimulation::PreservationInformation<ValueType> const& preservationInformation,
                               bisimulation::BisimulationOptions const& bisimulationOptions = bisimulation::BisimulationOptions());
 
     ~BisimulationDecomposition();
@@ -81,19 +78,19 @@ class BisimulationDecomposition {
     void refineWrtRewardModels();
 
     // The model for which to compute the bisimulation decomposition.
-    storm::models::symbolic::Model<DdType, ValueType> const& model;
+    storm::models::symbolic::Model<ValueType> const& model;
 
     // The object capturing what is preserved.
-    bisimulation::PreservationInformation<DdType, ValueType> preservationInformation;
+    bisimulation::PreservationInformation<ValueType> preservationInformation;
 
     // The configuration used for the bisimulation minimization.
     bisimulation::BisimulationOptions bisimulationOptions;
 
     // The refiner to use.
-    std::unique_ptr<bisimulation::PartitionRefiner<DdType, ValueType>> refiner;
+    std::unique_ptr<bisimulation::PartitionRefiner<ValueType>> refiner;
 
     // A quotient extractor that is used when the fixpoint has not been reached yet.
-    mutable std::unique_ptr<bisimulation::PartialQuotientExtractor<DdType, ValueType, ExportValueType>> partialQuotientExtractor;
+    mutable std::unique_ptr<bisimulation::PartialQuotientExtractor<ValueType, ExportValueType>> partialQuotientExtractor;
 
     // A flag indicating whether progress is reported.
     bool verboseProgress;

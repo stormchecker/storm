@@ -11,16 +11,16 @@ namespace storm {
 namespace dd {
 // Forward-declare some classes.
 template<DdType LibraryType>
-class DdManager;
+class DdManagerImpl;
 
 template<DdType LibraryType>
-class Bdd;
+class BddImpl;
 
 template<DdType LibraryType>
 class Dd {
    public:
     // Declare the DdManager so it can access the internals of a DD.
-    friend class DdManager<LibraryType>;
+    friend class DdManagerImpl<LibraryType>;
 
     // Instantiate all copy/move constructors/assignments with the default implementation.
     Dd() = default;
@@ -36,7 +36,7 @@ class Dd {
      *
      * @return The support represented as a BDD.
      */
-    virtual Bdd<LibraryType> getSupport() const = 0;
+    virtual BddImpl<LibraryType> getSupport() const = 0;
 
     /*!
      * Retrieves the number of encodings that are mapped to a non-zero value.
@@ -115,7 +115,7 @@ class Dd {
      *
      * A pointer to the manager that is responsible for this DD.
      */
-    DdManager<LibraryType>& getDdManager() const;
+    DdManagerImpl<LibraryType>& getDdManager() const;
 
     /*!
      * Retrieves the set of all meta variables contained in the DD.
@@ -166,7 +166,7 @@ class Dd {
      * @param ddManager The manager responsible for this DD.
      * @param containedMetaVariables The meta variables that appear in the DD.
      */
-    Dd(DdManager<LibraryType> const& ddManager,
+    Dd(DdManagerImpl<LibraryType> const& ddManager,
        std::set<storm::expressions::Variable> const& containedMetaVariables = std::set<storm::expressions::Variable>());
 
     /*!
@@ -189,7 +189,7 @@ class Dd {
 
    private:
     // A pointer to the manager responsible for this DD.
-    DdManager<LibraryType>* ddManager;
+    DdManagerImpl<LibraryType>* ddManager;
 
     // The meta variables that appear in this DD.
     std::set<storm::expressions::Variable> containedMetaVariables;

@@ -17,6 +17,7 @@
 #include "storm/builder/BuilderType.h"
 #include "storm/builder/DdJaniModelBuilder.h"
 #include "storm/builder/DdPrismModelBuilder.h"
+#include "storm/dd/backend/DdBackends.h"
 
 #include "storm/generator/JaniNextStateGenerator.h"
 #include "storm/generator/PrismNextStateGenerator.h"
@@ -33,14 +34,17 @@ inline storm::jani::ModelFeatures getSupportedJaniFeatures(storm::builder::Build
     return storm::builder::getSupportedJaniFeatures(builderType);
 }
 
-template<storm::dd::DdType LibraryType, typename ValueType>
-std::shared_ptr<storm::models::symbolic::Model<LibraryType, ValueType>> buildSymbolicModel(
-    storm::Environment const& env, storm::languages::SymbolicModelDescription const& model,
-    std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas, bool buildFullModel = false, bool applyMaximumProgress = true,
-    bool fixDeadlocks = true) {
+template<typename ValueType>
+std::shared_ptr<storm::models::symbolic::Model<ValueType>> buildSymbolicModel(storm::Environment const& env, storm::dd::DdType ddType,
+                                                                              storm::languages::SymbolicModelDescription const& model,
+                                                                              std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas,
+                                                                              bool buildFullModel = false, bool applyMaximumProgress = true,
+                                                                              bool fixDeadlocks = true) {
+    STORM_LOG_THROW(storm::dd::ddTypeSupportsValueType<ValueType>(ddType), storm::exceptions::NotSupportedException,
+                    "The selected DD library " << storm::dd::ddLibraryName(ddType) << " does not support this value type.");
     if (model.isPrismProgram()) {
-        typename storm::builder::DdPrismModelBuilder<LibraryType, ValueType>::Options options;
-        options = typename storm::builder::DdPrismModelBuilder<LibraryType, ValueType>::Options(formulas);
+        typename storm::builder::DdPrismModelBuilder<ValueType>::Options options;
+        options = typename storm::builder::DdPrismModelBuilder<ValueType>::Options(formulas);
         options.fixDeadlocks = fixDeadlocks;
         if (buildFullModel) {
             options.buildAllLabels = true;
@@ -48,11 +52,11 @@ std::shared_ptr<storm::models::symbolic::Model<LibraryType, ValueType>> buildSym
             options.terminalStates.clear();
         }
 
-        storm::builder::DdPrismModelBuilder<LibraryType, ValueType> builder;
-        return builder.build(env, model.asPrismProgram(), options);
+        storm::builder::DdPrismModelBuilder<ValueType> builder;
+        return builder.build(env, ddType, model.asPrismProgram(), options);
     } else {
         STORM_LOG_THROW(model.isJaniModel(), storm::exceptions::NotSupportedException, "Building symbolic model from this model description is unsupported.");
-        typename storm::builder::DdJaniModelBuilder<LibraryType, ValueType>::Options options(formulas);
+        typename storm::builder::DdJaniModelBuilder<ValueType>::Options options(formulas);
         options.fixDeadlocks = fixDeadlocks;
 
         if (buildFullModel) {
@@ -65,23 +69,9 @@ std::shared_ptr<storm::models::symbolic::Model<LibraryType, ValueType>> buildSym
                 (model.getModelType() == storm::languages::SymbolicModelDescription::ModelType::MA && applyMaximumProgress);
         }
 
-        storm::builder::DdJaniModelBuilder<LibraryType, ValueType> builder;
-        return builder.build(env, model.asJaniModel(), options);
+        storm::builder::DdJaniModelBuilder<ValueType> builder;
+        return builder.build(env, ddType, model.asJaniModel(), options);
     }
-}
-
-template<>
-inline std::shared_ptr<storm::models::symbolic::Model<storm::dd::DdType::CUDD, storm::RationalNumber>> buildSymbolicModel(
-    storm::Environment const&, storm::languages::SymbolicModelDescription const&, std::vector<std::shared_ptr<storm::logic::Formula const>> const&, bool, bool,
-    bool) {
-    STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "CUDD does not support rational numbers.");
-}
-
-template<>
-inline std::shared_ptr<storm::models::symbolic::Model<storm::dd::DdType::CUDD, storm::RationalFunction>> buildSymbolicModel(
-    storm::Environment const&, storm::languages::SymbolicModelDescription const&, std::vector<std::shared_ptr<storm::logic::Formula const>> const&, bool, bool,
-    bool) {
-    STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "CUDD does not support rational functions.");
 }
 
 /**

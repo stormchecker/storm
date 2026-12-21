@@ -3,8 +3,6 @@
 #include <map>
 #include <vector>
 
-#include "storm/dd/DdType.h"
-
 #include "storm-gamebased-ar/abstraction/AbstractionOptions.h"
 #include "storm-gamebased-ar/abstraction/MenuGame.h"
 #include "storm-gamebased-ar/abstraction/RefinementCommand.h"
@@ -13,7 +11,7 @@
 
 namespace storm {
 namespace dd {
-template<storm::dd::DdType DdType>
+
 class Bdd;
 }
 }  // namespace storm
@@ -21,22 +19,21 @@ class Bdd;
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType>
 class AbstractionInformation;
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class MenuGameAbstractor {
    public:
     explicit MenuGameAbstractor(AbstractionOptions const& options);
     virtual ~MenuGameAbstractor() = default;
 
-    virtual storm::dd::DdManager<DdType> const& getDdManager() const = 0;
+    virtual storm::dd::DdManager const& getDdManager() const = 0;
 
     /// Retrieves the abstraction.
-    virtual MenuGame<DdType, ValueType> abstract() = 0;
+    virtual MenuGame<ValueType> abstract() = 0;
 
     /// Retrieves information about the abstraction.
-    virtual AbstractionInformation<DdType> const& getAbstractionInformation() const = 0;
+    virtual AbstractionInformation const& getAbstractionInformation() const = 0;
     virtual storm::expressions::Expression const& getGuard(uint64_t player1Choice) const = 0;
     virtual std::pair<uint64_t, uint64_t> getPlayer1ChoiceRange() const = 0;
     virtual uint64_t getNumberOfUpdates(uint64_t player1Choice) const = 0;
@@ -50,13 +47,13 @@ class MenuGameAbstractor {
      * Retrieves a BDD that characterizes the states corresponding to the given expression. For this to work,
      * appropriate predicates must have been used to refine the abstraction, otherwise this will fail.
      */
-    virtual storm::dd::Bdd<DdType> getStates(storm::expressions::Expression const& expression) = 0;
+    virtual storm::dd::Bdd getStates(storm::expressions::Expression const& expression) = 0;
 
     /// Methods to refine the abstraction.
     virtual void refine(RefinementCommand const& command) = 0;
 
     /// Exports a representation of the current abstraction state in the dot format.
-    virtual void exportToDot(std::string const& filename, storm::dd::Bdd<DdType> const& highlightStatesBdd, storm::dd::Bdd<DdType> const& filter) const = 0;
+    virtual void exportToDot(std::string const& filename, storm::dd::Bdd const& highlightStatesBdd, storm::dd::Bdd const& filter) const = 0;
 
     /// Retrieves the number of predicates currently in use.
     virtual uint64_t getNumberOfPredicates() const = 0;
@@ -86,8 +83,8 @@ class MenuGameAbstractor {
    protected:
     bool isRestrictToRelevantStatesSet() const;
 
-    void exportToDot(storm::gbar::abstraction::MenuGame<DdType, ValueType> const& currentGame, std::string const& filename,
-                     storm::dd::Bdd<DdType> const& highlightStatesBdd, storm::dd::Bdd<DdType> const& filter) const;
+    void exportToDot(storm::gbar::abstraction::MenuGame<ValueType> const& currentGame, std::string const& filename, storm::dd::Bdd const& highlightStatesBdd,
+                     storm::dd::Bdd const& filter) const;
 
    private:
     bool restrictToRelevantStates;

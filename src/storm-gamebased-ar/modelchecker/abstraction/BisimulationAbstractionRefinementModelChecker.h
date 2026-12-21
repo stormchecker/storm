@@ -10,7 +10,7 @@ class Model;
 }
 
 namespace storm::dd {
-template<storm::dd::DdType DdType, typename ValueType, typename ExportValueType>
+template<typename ValueType, typename ExportValueType>
 class BisimulationDecomposition;
 }
 
@@ -21,7 +21,6 @@ template<typename ModelType>
 class BisimulationAbstractionRefinementModelChecker : public AbstractAbstractionRefinementModelChecker<ModelType> {
    public:
     typedef typename ModelType::ValueType ValueType;
-    static const storm::dd::DdType DdType = ModelType::DdType;
 
     /*!
      * Constructs a model checker for the given model.
@@ -44,12 +43,12 @@ class BisimulationAbstractionRefinementModelChecker : public AbstractAbstraction
 
    private:
     template<typename QuotientModelType>
-    std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>> getConstraintAndTargetStates(QuotientModelType const& quotient);
+    std::pair<storm::dd::Bdd, storm::dd::Bdd> getConstraintAndTargetStates(QuotientModelType const& quotient);
 
     ModelType const& model;
 
     /// The bisimulation object that maintains and refines the model.
-    std::unique_ptr<storm::dd::BisimulationDecomposition<DdType, ValueType, ValueType>> bisimulation;
+    std::unique_ptr<storm::dd::BisimulationDecomposition<ValueType, ValueType>> bisimulation;
 
     /// Maintains the last abstract model that was returned.
     std::shared_ptr<storm::models::Model<ValueType>> lastAbstractModel;

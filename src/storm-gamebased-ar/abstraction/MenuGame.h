@@ -10,15 +10,15 @@ namespace abstraction {
 /*!
  * This class represents a discrete-time stochastic two-player game.
  */
-template<storm::dd::DdType Type, typename ValueType>
-class MenuGame : public storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType> {
+template<typename ValueType>
+class MenuGame : public storm::models::symbolic::StochasticTwoPlayerGame<ValueType> {
    public:
-    typedef typename storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType>::RewardModelType RewardModelType;
+    typedef typename storm::models::symbolic::StochasticTwoPlayerGame<ValueType>::RewardModelType RewardModelType;
 
-    MenuGame(MenuGame<Type, ValueType> const& other) = default;
-    MenuGame& operator=(MenuGame<Type, ValueType> const& other) = default;
-    MenuGame(MenuGame<Type, ValueType>&& other) = default;
-    MenuGame& operator=(MenuGame<Type, ValueType>&& other) = default;
+    MenuGame(MenuGame<ValueType> const& other) = default;
+    MenuGame& operator=(MenuGame<ValueType> const& other) = default;
+    MenuGame(MenuGame<ValueType>&& other) = default;
+    MenuGame& operator=(MenuGame<ValueType>&& other) = default;
 
     /*!
      * Constructs a model from the given data.
@@ -39,16 +39,16 @@ class MenuGame : public storm::models::symbolic::StochasticTwoPlayerGame<Type, V
      * @param expressionToBddMap A mapping from expressions (used) in the abstraction to the BDDs encoding
      * them.
      */
-    MenuGame(std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> reachableStates, storm::dd::Bdd<Type> initialStates,
-             storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix, storm::dd::Bdd<Type> bottomStates,
-             std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
+    MenuGame(std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates, storm::dd::Bdd deadlockStates,
+             storm::dd::Add<ValueType> transitionMatrix, storm::dd::Bdd bottomStates, std::set<storm::expressions::Variable> const& rowVariables,
+             std::set<storm::expressions::Variable> const& columnVariables,
              std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
              std::set<storm::expressions::Variable> const& player1Variables, std::set<storm::expressions::Variable> const& player2Variables,
              std::set<storm::expressions::Variable> const& allNondeterminismVariables,
              std::set<storm::expressions::Variable> const& probabilisticBranchingVariables,
-             storm::expressions::ExpressionMap<storm::dd::Bdd<Type>> const& expressionToBddMap);
+             storm::expressions::ExpressionMap<storm::dd::Bdd> const& expressionToBddMap);
 
-    virtual storm::dd::Bdd<Type> getStates(std::string const& label) const override;
+    virtual storm::dd::Bdd getStates(std::string const& label) const override;
 
     /*!
      * Returns the set of states satisfying the given expression (that must be of boolean type). Note that
@@ -57,7 +57,7 @@ class MenuGame : public storm::models::symbolic::StochasticTwoPlayerGame<Type, V
      * @param expression The expression that needs to hold in the states.
      * @return The set of states satisfying the given expression.
      */
-    virtual storm::dd::Bdd<Type> getStates(storm::expressions::Expression const& expression) const override;
+    virtual storm::dd::Bdd getStates(storm::expressions::Expression const& expression) const override;
 
     /*!
      * Returns the set of states satisfying the given expression (that must be of boolean type). Note that
@@ -67,14 +67,14 @@ class MenuGame : public storm::models::symbolic::StochasticTwoPlayerGame<Type, V
      * @param negated If set to true, the result is the set of states not satisfying the expression.
      * @return The set of states labeled satisfying the given expression.
      */
-    storm::dd::Bdd<Type> getStates(storm::expressions::Expression const& expression, bool negated) const;
+    storm::dd::Bdd getStates(storm::expressions::Expression const& expression, bool negated) const;
 
     /*!
      * Retrieves the bottom states of the model.
      *
      * @return The bottom states of the model.
      */
-    storm::dd::Bdd<Type> getBottomStates() const;
+    storm::dd::Bdd getBottomStates() const;
 
     /*!
      * Retrieves the transition matrix extended by variables that encode additional information for the
@@ -82,7 +82,7 @@ class MenuGame : public storm::models::symbolic::StochasticTwoPlayerGame<Type, V
      *
      * @reutrn Th extended transition matrix.
      */
-    storm::dd::Add<Type, ValueType> const& getExtendedTransitionMatrix() const;
+    storm::dd::Add<ValueType> const& getExtendedTransitionMatrix() const;
 
     /*!
      * Retrieves the variables used to encode additional information for the probabilistic branching in the
@@ -96,16 +96,16 @@ class MenuGame : public storm::models::symbolic::StochasticTwoPlayerGame<Type, V
 
    private:
     // The transition relation extended byt the probabilistic branching variables.
-    storm::dd::Add<Type, ValueType> extendedTransitionMatrix;
+    storm::dd::Add<ValueType> extendedTransitionMatrix;
 
     // The meta variables used to probabilistic branching.
     std::set<storm::expressions::Variable> probabilisticBranchingVariables;
 
     // A mapping from expressions that were used in the abstraction process to the the BDDs representing them.
-    storm::expressions::ExpressionMap<storm::dd::Bdd<Type>> expressionToBddMap;
+    storm::expressions::ExpressionMap<storm::dd::Bdd> expressionToBddMap;
 
     // The bottom states of the model.
-    storm::dd::Bdd<Type> bottomStates;
+    storm::dd::Bdd bottomStates;
 };
 
 }  // namespace abstraction

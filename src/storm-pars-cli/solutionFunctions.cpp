@@ -90,16 +90,16 @@ void computeSolutionFunctionsWithSparseEngine(storm::Environment const& env, std
         });
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void computeSolutionFunctionsWithSymbolicEngine(storm::Environment const& env, std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model,
+template<typename ValueType>
+void computeSolutionFunctionsWithSymbolicEngine(storm::Environment const& env, std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model,
                                                 storm::cli::SymbolicInput const& input) {
     verifyProperties<ValueType>(
         input.properties,
         [&env, &model](std::shared_ptr<storm::logic::Formula const> const& formula) {
             std::unique_ptr<storm::modelchecker::CheckResult> result =
-                storm::api::verifyWithDdEngine<DdType, ValueType>(env, model, storm::api::createTask<ValueType>(formula, true));
+                storm::api::verifyWithDdEngine<ValueType>(env, model, storm::api::createTask<ValueType>(formula, true));
             if (result) {
-                result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
+                result->filter(storm::modelchecker::SymbolicQualitativeCheckResult(model->getReachableStates(), model->getInitialStates()));
             }
             return result;
         },
@@ -107,7 +107,7 @@ void computeSolutionFunctionsWithSymbolicEngine(storm::Environment const& env, s
             auto parametricSettings = storm::settings::getModule<storm::settings::modules::ParametricSettings>();
             if (parametricSettings.exportResultToFile() && model->isOfType(storm::models::ModelType::Dtmc)) {
                 STORM_LOG_WARN("For symbolic engines, we currently do not support collecting graph-preserving constraints.");
-                std::optional<ValueType> rationalFunction = asSolutionFunction<ValueType>(result->asSymbolicQuantitativeCheckResult<DdType, ValueType>().sum());
+                std::optional<ValueType> rationalFunction = asSolutionFunction<ValueType>(result->asSymbolicQuantitativeCheckResult<ValueType>().sum());
                 api::exportParametricResultToFile<ValueType>(rationalFunction, storm::NullRef, parametricSettings.exportResultPath());
             }
         });
@@ -122,8 +122,7 @@ template void computeSolutionFunctionsWithSparseEngine<storm::RationalFunction>(
                                                                                 std::shared_ptr<storm::models::sparse::Model<storm::RationalFunction>> const&,
                                                                                 storm::cli::SymbolicInput const&);
 
-template void computeSolutionFunctionsWithSymbolicEngine<storm::dd::DdType::Sylvan, storm::RationalFunction>(
-    storm::Environment const&, std::shared_ptr<storm::models::symbolic::Model<storm::dd::DdType::Sylvan, storm::RationalFunction>> const&,
-    storm::cli::SymbolicInput const&);
+template void computeSolutionFunctionsWithSymbolicEngine<storm::RationalFunction>(
+    storm::Environment const&, std::shared_ptr<storm::models::symbolic::Model<storm::RationalFunction>> const&, storm::cli::SymbolicInput const&);
 
 }  // namespace storm::pars

@@ -16,10 +16,10 @@
 namespace storm::gbar {
 namespace abstraction {
 namespace jani {
-template<storm::dd::DdType DdType, typename ValueType>
-EdgeAbstractor<DdType, ValueType>::EdgeAbstractor(uint64_t edgeId, storm::jani::Edge const& edge, AbstractionInformation<DdType>& abstractionInformation,
-                                                  std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory, bool useDecomposition,
-                                                  bool addPredicatesForValidBlocks, bool debug)
+template<typename ValueType>
+EdgeAbstractor<ValueType>::EdgeAbstractor(uint64_t edgeId, storm::jani::Edge const& edge, AbstractionInformation& abstractionInformation,
+                                          std::shared_ptr<storm::utility::solver::SmtSolverFactory> const& smtSolverFactory, bool useDecomposition,
+                                          bool addPredicatesForValidBlocks, bool debug)
     : smtSolver(smtSolverFactory->create(abstractionInformation.getExpressionManager())),
       abstractionInformation(abstractionInformation),
       edgeId(edgeId),
@@ -61,8 +61,8 @@ EdgeAbstractor<DdType, ValueType>::EdgeAbstractor(uint64_t edgeId, storm::jani::
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void EdgeAbstractor<DdType, ValueType>::refine(std::vector<uint_fast64_t> const& predicates) {
+template<typename ValueType>
+void EdgeAbstractor<ValueType>::refine(std::vector<uint_fast64_t> const& predicates) {
     // Add all predicates to the variable partition.
     for (auto predicateIndex : predicates) {
         localExpressionInformation.addExpression(predicateIndex);
@@ -83,28 +83,28 @@ void EdgeAbstractor<DdType, ValueType>::refine(std::vector<uint_fast64_t> const&
     bottomStateAbstractor.refine(predicates);
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::expressions::Expression const& EdgeAbstractor<DdType, ValueType>::getGuard() const {
+template<typename ValueType>
+storm::expressions::Expression const& EdgeAbstractor<ValueType>::getGuard() const {
     return edge.get().getGuard();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-uint64_t EdgeAbstractor<DdType, ValueType>::getNumberOfUpdates(uint64_t player1Choice) const {
+template<typename ValueType>
+uint64_t EdgeAbstractor<ValueType>::getNumberOfUpdates(uint64_t player1Choice) const {
     return edge.get().getNumberOfDestinations();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::map<storm::expressions::Variable, storm::expressions::Expression> EdgeAbstractor<DdType, ValueType>::getVariableUpdates(uint64_t auxiliaryChoice) const {
+template<typename ValueType>
+std::map<storm::expressions::Variable, storm::expressions::Expression> EdgeAbstractor<ValueType>::getVariableUpdates(uint64_t auxiliaryChoice) const {
     return edge.get().getDestination(auxiliaryChoice).getAsVariableToExpressionMap();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::set<storm::expressions::Variable> const& EdgeAbstractor<DdType, ValueType>::getAssignedVariables() const {
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& EdgeAbstractor<ValueType>::getAssignedVariables() const {
     return assignedVariables;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void EdgeAbstractor<DdType, ValueType>::recomputeCachedBdd() {
+template<typename ValueType>
+void EdgeAbstractor<ValueType>::recomputeCachedBdd() {
     if (useDecomposition) {
         recomputeCachedBddWithDecomposition();
     } else {
@@ -112,8 +112,8 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBdd() {
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition() {
+template<typename ValueType>
+void EdgeAbstractor<ValueType>::recomputeCachedBddWithDecomposition() {
     STORM_LOG_TRACE("Recomputing BDD for edge with id " << edgeId << " and guard " << edge.get().getGuard() << " using the decomposition.");
     auto start = std::chrono::high_resolution_clock::now();
 
@@ -307,7 +307,7 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition() {
     // Then enumerate the solutions for each of the blocks of the decomposition
     uint64_t usedNondeterminismVariables = 0;
     uint64_t blockCounter = 0;
-    std::vector<storm::dd::Bdd<DdType>> blockBdds;
+    std::vector<storm::dd::Bdd> blockBdds;
     for (auto const& block : relevantBlockPartition) {
         std::set<uint64_t> relevantPredicates;
         for (auto const& innerBlock : block) {
@@ -347,7 +347,7 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition() {
             }
         }
 
-        std::unordered_map<storm::dd::Bdd<DdType>, std::vector<storm::dd::Bdd<DdType>>> sourceToDistributionsMap;
+        std::unordered_map<storm::dd::Bdd, std::vector<storm::dd::Bdd>> sourceToDistributionsMap;
         numberOfSolutions = 0;
         smtSolver->allSat(transitionDecisionVariables, [&sourceToDistributionsMap, this, &numberOfSolutions, &sourceVariablesAndPredicates,
                                                         &destinationVariablesAndPredicates](storm::solver::SmtSolver::ModelReference const& model) {
@@ -373,7 +373,7 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition() {
                                                     : (blockCounter == 0 ? 1 : 0);
 
         // Finally, build overall result.
-        storm::dd::Bdd<DdType> resultBdd = this->getAbstractionInformation().getDdManager().getBddZero();
+        storm::dd::Bdd resultBdd = this->getAbstractionInformation().getDdManager().getBddZero();
 
         for (auto const& sourceDistributionsPair : sourceToDistributionsMap) {
             STORM_LOG_ASSERT(!sourceDistributionsPair.first.isZero(), "The source BDD must not be empty.");
@@ -381,7 +381,7 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition() {
 
             // We start with the distribution index of 1, because 0 is reserved for a potential bottom choice.
             uint_fast64_t distributionIndex = blockCounter == 0 ? 1 : 0;
-            storm::dd::Bdd<DdType> allDistributions = this->getAbstractionInformation().getDdManager().getBddZero();
+            storm::dd::Bdd allDistributions = this->getAbstractionInformation().getDdManager().getBddZero();
             for (auto const& distribution : sourceDistributionsPair.second) {
                 allDistributions |= distribution && this->getAbstractionInformation().encodePlayer2Choice(
                                                         distributionIndex, usedNondeterminismVariables, usedNondeterminismVariables + numberOfVariablesNeeded);
@@ -402,7 +402,7 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition() {
     }
 
     // multiply the results
-    storm::dd::Bdd<DdType> resultBdd = getAbstractionInformation().getDdManager().getBddOne();
+    storm::dd::Bdd resultBdd = getAbstractionInformation().getDdManager().getBddOne();
     for (auto const& blockBdd : blockBdds) {
         resultBdd &= blockBdd;
     }
@@ -432,7 +432,7 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition() {
     resultBdd &= this->getAbstractionInformation().encodePlayer1Choice(edgeId, this->getAbstractionInformation().getPlayer1VariableCount());
 
     // Cache the result.
-    cachedDd = GameBddResult<DdType>(resultBdd, usedNondeterminismVariables);
+    cachedDd = GameBddResult(resultBdd, usedNondeterminismVariables);
 
     auto end = std::chrono::high_resolution_clock::now();
 
@@ -441,13 +441,13 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithDecomposition() {
     forceRecomputation = false;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecomposition() {
+template<typename ValueType>
+void EdgeAbstractor<ValueType>::recomputeCachedBddWithoutDecomposition() {
     STORM_LOG_TRACE("Recomputing BDD for edge with id " << edgeId << " and guard " << edge.get().getGuard());
     auto start = std::chrono::high_resolution_clock::now();
 
     // Create a mapping from source state DDs to their distributions.
-    std::unordered_map<storm::dd::Bdd<DdType>, std::vector<storm::dd::Bdd<DdType>>> sourceToDistributionsMap;
+    std::unordered_map<storm::dd::Bdd, std::vector<storm::dd::Bdd>> sourceToDistributionsMap;
     uint64_t numberOfSolutions = 0;
     smtSolver->allSat(decisionVariables, [&sourceToDistributionsMap, this, &numberOfSolutions](storm::solver::SmtSolver::ModelReference const& model) {
         sourceToDistributionsMap[getSourceStateBdd(model, relevantPredicatesAndVariables.first)].push_back(
@@ -468,7 +468,7 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecomposition()
     uint_fast64_t numberOfVariablesNeeded = static_cast<uint_fast64_t>(std::ceil(std::log2(maximalNumberOfChoices + 1)));
 
     // Finally, build overall result.
-    storm::dd::Bdd<DdType> resultBdd = this->getAbstractionInformation().getDdManager().getBddZero();
+    storm::dd::Bdd resultBdd = this->getAbstractionInformation().getDdManager().getBddZero();
     if (!skipBottomStates) {
         abstractGuard = this->getAbstractionInformation().getDdManager().getBddZero();
     }
@@ -481,7 +481,7 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecomposition()
         STORM_LOG_ASSERT(!sourceDistributionsPair.second.empty(), "The distributions must not be empty.");
         // We start with the distribution index of 1, becase 0 is reserved for a potential bottom choice.
         uint_fast64_t distributionIndex = 1;
-        storm::dd::Bdd<DdType> allDistributions = this->getAbstractionInformation().getDdManager().getBddZero();
+        storm::dd::Bdd allDistributions = this->getAbstractionInformation().getDdManager().getBddZero();
         for (auto const& distribution : sourceDistributionsPair.second) {
             allDistributions |= distribution && this->getAbstractionInformation().encodePlayer2Choice(distributionIndex, 0, numberOfVariablesNeeded);
             ++distributionIndex;
@@ -496,7 +496,7 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecomposition()
     STORM_LOG_ASSERT(sourceToDistributionsMap.empty() || !resultBdd.isZero(), "The BDD must not be empty, if there were distributions.");
 
     // Cache the result.
-    cachedDd = GameBddResult<DdType>(resultBdd, numberOfVariablesNeeded);
+    cachedDd = GameBddResult(resultBdd, numberOfVariablesNeeded);
     auto end = std::chrono::high_resolution_clock::now();
 
     STORM_LOG_TRACE("Enumerated " << numberOfSolutions << " solutions in " << std::chrono::duration_cast<std::chrono::milliseconds>(end - start).count()
@@ -504,8 +504,8 @@ void EdgeAbstractor<DdType, ValueType>::recomputeCachedBddWithoutDecomposition()
     forceRecomputation = false;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<std::set<uint_fast64_t>, std::set<uint_fast64_t>> EdgeAbstractor<DdType, ValueType>::computeRelevantPredicates(
+template<typename ValueType>
+std::pair<std::set<uint_fast64_t>, std::set<uint_fast64_t>> EdgeAbstractor<ValueType>::computeRelevantPredicates(
     storm::jani::OrderedAssignments const& assignments) const {
     std::pair<std::set<uint_fast64_t>, std::set<uint_fast64_t>> result;
 
@@ -530,8 +530,8 @@ std::pair<std::set<uint_fast64_t>, std::set<uint_fast64_t>> EdgeAbstractor<DdTyp
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> EdgeAbstractor<DdType, ValueType>::computeRelevantPredicates() const {
+template<typename ValueType>
+std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> EdgeAbstractor<ValueType>::computeRelevantPredicates() const {
     std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> result;
 
     // To start with, all predicates related to the guard are relevant source predicates.
@@ -547,8 +547,8 @@ std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> EdgeAbs
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-bool EdgeAbstractor<DdType, ValueType>::relevantPredicatesChanged(
+template<typename ValueType>
+bool EdgeAbstractor<ValueType>::relevantPredicatesChanged(
     std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> const& newRelevantPredicates) const {
     if (newRelevantPredicates.first.size() > relevantPredicatesAndVariables.first.size()) {
         return true;
@@ -563,9 +563,8 @@ bool EdgeAbstractor<DdType, ValueType>::relevantPredicatesChanged(
     return false;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void EdgeAbstractor<DdType, ValueType>::addMissingPredicates(
-    std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> const& newRelevantPredicates) {
+template<typename ValueType>
+void EdgeAbstractor<ValueType>::addMissingPredicates(std::pair<std::set<uint_fast64_t>, std::vector<std::set<uint_fast64_t>>> const& newRelevantPredicates) {
     // Determine and add new relevant source predicates.
     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> newSourceVariables =
         this->getAbstractionInformation().declareNewVariables(relevantPredicatesAndVariables.first, newRelevantPredicates.first);
@@ -602,11 +601,11 @@ void EdgeAbstractor<DdType, ValueType>::addMissingPredicates(
     }
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> EdgeAbstractor<DdType, ValueType>::getSourceStateBdd(
+template<typename ValueType>
+storm::dd::Bdd EdgeAbstractor<ValueType>::getSourceStateBdd(
     storm::solver::SmtSolver::ModelReference const& model,
     std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>> const& variablePredicates) const {
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddOne();
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddOne();
     for (auto variableIndexPairIt = variablePredicates.rbegin(), variableIndexPairIte = variablePredicates.rend(); variableIndexPairIt != variableIndexPairIte;
          ++variableIndexPairIt) {
         auto const& variableIndexPair = *variableIndexPairIt;
@@ -621,14 +620,14 @@ storm::dd::Bdd<DdType> EdgeAbstractor<DdType, ValueType>::getSourceStateBdd(
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> EdgeAbstractor<DdType, ValueType>::getDistributionBdd(
+template<typename ValueType>
+storm::dd::Bdd EdgeAbstractor<ValueType>::getDistributionBdd(
     storm::solver::SmtSolver::ModelReference const& model,
     std::vector<std::vector<std::pair<storm::expressions::Variable, uint_fast64_t>>> const& variablePredicates) const {
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddZero();
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddZero();
 
     for (uint_fast64_t destinationIndex = 0; destinationIndex < edge.get().getNumberOfDestinations(); ++destinationIndex) {
-        storm::dd::Bdd<DdType> updateBdd = this->getAbstractionInformation().getDdManager().getBddOne();
+        storm::dd::Bdd updateBdd = this->getAbstractionInformation().getDdManager().getBddOne();
 
         // Translate block variables for this update into a successor block.
         for (auto variableIndexPairIt = variablePredicates[destinationIndex].rbegin(), variableIndexPairIte = variablePredicates[destinationIndex].rend();
@@ -649,16 +648,16 @@ storm::dd::Bdd<DdType> EdgeAbstractor<DdType, ValueType>::getDistributionBdd(
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Bdd<DdType> EdgeAbstractor<DdType, ValueType>::computeMissingDestinationIdentities() const {
-    storm::dd::Bdd<DdType> result = this->getAbstractionInformation().getDdManager().getBddZero();
+template<typename ValueType>
+storm::dd::Bdd EdgeAbstractor<ValueType>::computeMissingDestinationIdentities() const {
+    storm::dd::Bdd result = this->getAbstractionInformation().getDdManager().getBddZero();
 
     for (uint_fast64_t destinationIndex = 0; destinationIndex < edge.get().getNumberOfDestinations(); ++destinationIndex) {
         // Compute the identities that are missing for this update.
         auto updateRelevantIt = relevantPredicatesAndVariables.second[destinationIndex].rbegin();
         auto updateRelevantIte = relevantPredicatesAndVariables.second[destinationIndex].rend();
 
-        storm::dd::Bdd<DdType> updateIdentity = this->getAbstractionInformation().getDdManager().getBddOne();
+        storm::dd::Bdd updateIdentity = this->getAbstractionInformation().getDdManager().getBddOne();
         for (uint_fast64_t predicateIndex = this->getAbstractionInformation().getNumberOfPredicates() - 1;; --predicateIndex) {
             if (updateRelevantIt == updateRelevantIte || updateRelevantIt->second != predicateIndex) {
                 updateIdentity &= this->getAbstractionInformation().getPredicateIdentity(predicateIndex);
@@ -676,8 +675,8 @@ storm::dd::Bdd<DdType> EdgeAbstractor<DdType, ValueType>::computeMissingDestinat
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-GameBddResult<DdType> EdgeAbstractor<DdType, ValueType>::abstract() {
+template<typename ValueType>
+GameBddResult EdgeAbstractor<ValueType>::abstract() {
     if (forceRecomputation) {
         this->recomputeCachedBdd();
     } else {
@@ -689,13 +688,12 @@ GameBddResult<DdType> EdgeAbstractor<DdType, ValueType>::abstract() {
     return cachedDd;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-BottomStateResult<DdType> EdgeAbstractor<DdType, ValueType>::getBottomStateTransitions(
-    storm::dd::Bdd<DdType> const& reachableStates, uint_fast64_t numberOfPlayer2Variables,
+template<typename ValueType>
+BottomStateResult EdgeAbstractor<ValueType>::getBottomStateTransitions(
+    storm::dd::Bdd const& reachableStates, uint_fast64_t numberOfPlayer2Variables,
     boost::optional<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& locationVariables) {
     STORM_LOG_TRACE("Computing bottom state transitions of edge with index " << edgeId << ".");
-    BottomStateResult<DdType> result(this->getAbstractionInformation().getDdManager().getBddZero(),
-                                     this->getAbstractionInformation().getDdManager().getBddZero());
+    BottomStateResult result(this->getAbstractionInformation().getDdManager().getBddZero(), this->getAbstractionInformation().getDdManager().getBddZero());
 
     // If the guard of this command is a predicate, there are not bottom states/transitions.
     if (skipBottomStates) {
@@ -703,7 +701,7 @@ BottomStateResult<DdType> EdgeAbstractor<DdType, ValueType>::getBottomStateTrans
         return result;
     }
 
-    storm::dd::Bdd<DdType> reachableStatesWithEdge = reachableStates && abstractGuard;
+    storm::dd::Bdd reachableStatesWithEdge = reachableStates && abstractGuard;
     // needed?
     //                if (locationVariables) {
     //                    reachableStatesWithEdge = (reachableStates && abstractGuard &&
@@ -744,12 +742,12 @@ BottomStateResult<DdType> EdgeAbstractor<DdType, ValueType>::getBottomStateTrans
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> EdgeAbstractor<DdType, ValueType>::getEdgeDecoratorAdd(
+template<typename ValueType>
+storm::dd::Add<ValueType> EdgeAbstractor<ValueType>::getEdgeDecoratorAdd(
     boost::optional<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& locationVariables) const {
-    storm::dd::Add<DdType, ValueType> result = this->getAbstractionInformation().getDdManager().template getAddZero<ValueType>();
+    storm::dd::Add<ValueType> result = this->getAbstractionInformation().getDdManager().template getAddZero<ValueType>();
     for (uint_fast64_t destinationIndex = 0; destinationIndex < edge.get().getNumberOfDestinations(); ++destinationIndex) {
-        storm::dd::Add<DdType, ValueType> tmp =
+        storm::dd::Add<ValueType> tmp =
             this->getAbstractionInformation()
                 .encodeAux(destinationIndex, 0, this->getAbstractionInformation().getAuxVariableCount())
                 .template toAdd<ValueType>() *
@@ -762,7 +760,7 @@ storm::dd::Add<DdType, ValueType> EdgeAbstractor<DdType, ValueType>::getEdgeDeco
         result += tmp;
     }
 
-    storm::dd::Add<DdType, ValueType> tmp = this->getAbstractionInformation().getDdManager().template getAddOne<ValueType>();
+    storm::dd::Add<ValueType> tmp = this->getAbstractionInformation().getDdManager().template getAddOne<ValueType>();
     if (locationVariables) {
         tmp *= this->getAbstractionInformation().encodeLocation(locationVariables.get().first, edge.get().getSourceLocationIndex()).template toAdd<ValueType>();
     }
@@ -774,29 +772,28 @@ storm::dd::Add<DdType, ValueType> EdgeAbstractor<DdType, ValueType>::getEdgeDeco
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-storm::jani::Edge const& EdgeAbstractor<DdType, ValueType>::getConcreteEdge() const {
+template<typename ValueType>
+storm::jani::Edge const& EdgeAbstractor<ValueType>::getConcreteEdge() const {
     return edge.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-AbstractionInformation<DdType> const& EdgeAbstractor<DdType, ValueType>::getAbstractionInformation() const {
+template<typename ValueType>
+AbstractionInformation const& EdgeAbstractor<ValueType>::getAbstractionInformation() const {
     return abstractionInformation.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-AbstractionInformation<DdType>& EdgeAbstractor<DdType, ValueType>::getAbstractionInformation() {
+template<typename ValueType>
+AbstractionInformation& EdgeAbstractor<ValueType>::getAbstractionInformation() {
     return abstractionInformation.get();
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-void EdgeAbstractor<DdType, ValueType>::notifyGuardIsPredicate() {
+template<typename ValueType>
+void EdgeAbstractor<ValueType>::notifyGuardIsPredicate() {
     skipBottomStates = true;
 }
 
-template class EdgeAbstractor<storm::dd::DdType::CUDD, double>;
-template class EdgeAbstractor<storm::dd::DdType::Sylvan, double>;
-template class EdgeAbstractor<storm::dd::DdType::Sylvan, storm::RationalNumber>;
+template class EdgeAbstractor<double>;
+template class EdgeAbstractor<storm::RationalNumber>;
 }  // namespace jani
 }  // namespace abstraction
 }  // namespace storm::gbar

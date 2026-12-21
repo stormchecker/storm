@@ -1,7 +1,7 @@
 #include "storm/dd/sylvan/InternalSylvanAdd.h"
 
 #include "storm/adapters/RationalFunctionAdapter.h"
-#include "storm/dd/DdManager.h"
+#include "storm/dd/impl/DdManagerImpl.h"
 #include "storm/dd/sylvan/InternalSylvanDdManager.h"
 #include "storm/dd/sylvan/SylvanAddIterator.h"
 #include "storm/exceptions/InvalidOperationException.h"
@@ -812,18 +812,18 @@ void InternalAdd<DdType::Sylvan, ValueType>::exportToText(std::string const& fil
 }
 
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType> InternalAdd<DdType::Sylvan, ValueType>::begin(DdManager<DdType::Sylvan> const& fullDdManager,
-                                                                                     InternalBdd<DdType::Sylvan> const& variableCube,
-                                                                                     uint_fast64_t numberOfDdVariables,
-                                                                                     std::set<storm::expressions::Variable> const& metaVariables,
-                                                                                     bool enumerateDontCareMetaVariables) const {
-    return AddIterator<DdType::Sylvan, ValueType>::createBeginIterator(fullDdManager, this->getSylvanMtbdd(), variableCube.getSylvanBdd(), numberOfDdVariables,
-                                                                       &metaVariables, enumerateDontCareMetaVariables);
+AddIteratorImpl<DdType::Sylvan, ValueType> InternalAdd<DdType::Sylvan, ValueType>::begin(DdManagerImpl<DdType::Sylvan> const& fullDdManager,
+                                                                                         InternalBdd<DdType::Sylvan> const& variableCube,
+                                                                                         uint_fast64_t numberOfDdVariables,
+                                                                                         std::set<storm::expressions::Variable> const& metaVariables,
+                                                                                         bool enumerateDontCareMetaVariables) const {
+    return AddIteratorImpl<DdType::Sylvan, ValueType>::createBeginIterator(fullDdManager, this->getSylvanMtbdd(), variableCube.getSylvanBdd(),
+                                                                           numberOfDdVariables, &metaVariables, enumerateDontCareMetaVariables);
 }
 
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType> InternalAdd<DdType::Sylvan, ValueType>::end(DdManager<DdType::Sylvan> const& fullDdManager) const {
-    return AddIterator<DdType::Sylvan, ValueType>::createEndIterator(fullDdManager);
+AddIteratorImpl<DdType::Sylvan, ValueType> InternalAdd<DdType::Sylvan, ValueType>::end(DdManagerImpl<DdType::Sylvan> const& fullDdManager) const {
+    return AddIteratorImpl<DdType::Sylvan, ValueType>::createEndIterator(fullDdManager);
 }
 
 template<typename ValueType>
@@ -1758,18 +1758,18 @@ void InternalAdd<DdType::Sylvan, ValueType>::exportToText(std::string const& fil
 }
 
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType> InternalAdd<DdType::Sylvan, ValueType>::begin(DdManager<DdType::Sylvan> const& fullDdManager,
-                                                                                     InternalBdd<DdType::Sylvan> const& variableCube,
-                                                                                     uint_fast64_t numberOfDdVariables,
-                                                                                     std::set<storm::expressions::Variable> const& metaVariables,
-                                                                                     bool enumerateDontCareMetaVariables) const {
+AddIteratorImpl<DdType::Sylvan, ValueType> InternalAdd<DdType::Sylvan, ValueType>::begin(DdManagerImpl<DdType::Sylvan> const& fullDdManager,
+                                                                                         InternalBdd<DdType::Sylvan> const& variableCube,
+                                                                                         uint_fast64_t numberOfDdVariables,
+                                                                                         std::set<storm::expressions::Variable> const& metaVariables,
+                                                                                         bool enumerateDontCareMetaVariables) const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
                     "version of Storm with Sylvan support.");
 }
 
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType> InternalAdd<DdType::Sylvan, ValueType>::end(DdManager<DdType::Sylvan> const& fullDdManager) const {
+AddIteratorImpl<DdType::Sylvan, ValueType> InternalAdd<DdType::Sylvan, ValueType>::end(DdManagerImpl<DdType::Sylvan> const& fullDdManager) const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
                     "version of Storm with Sylvan support.");

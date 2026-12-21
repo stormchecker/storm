@@ -386,19 +386,20 @@ void InternalAdd<DdType::CUDD, ValueType>::exportToText(std::string const&) cons
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType> InternalAdd<DdType::CUDD, ValueType>::begin(DdManager<DdType::CUDD> const& fullDdManager, InternalBdd<DdType::CUDD> const&,
-                                                                                 uint_fast64_t, std::set<storm::expressions::Variable> const& metaVariables,
-                                                                                 bool enumerateDontCareMetaVariables) const {
+AddIteratorImpl<DdType::CUDD, ValueType> InternalAdd<DdType::CUDD, ValueType>::begin(DdManagerImpl<DdType::CUDD> const& fullDdManager,
+                                                                                     InternalBdd<DdType::CUDD> const&, uint_fast64_t,
+                                                                                     std::set<storm::expressions::Variable> const& metaVariables,
+                                                                                     bool enumerateDontCareMetaVariables) const {
     int* cube;
     double value;
     DdGen* generator = this->getCuddAdd().FirstCube(&cube, &value);
-    return AddIterator<DdType::CUDD, ValueType>(fullDdManager, generator, cube, storm::utility::convertNumber<ValueType>(value),
-                                                (Cudd_IsGenEmpty(generator) != 0), &metaVariables, enumerateDontCareMetaVariables);
+    return AddIteratorImpl<DdType::CUDD, ValueType>(fullDdManager, generator, cube, storm::utility::convertNumber<ValueType>(value),
+                                                    (Cudd_IsGenEmpty(generator) != 0), &metaVariables, enumerateDontCareMetaVariables);
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType> InternalAdd<DdType::CUDD, ValueType>::end(DdManager<DdType::CUDD> const& fullDdManager) const {
-    return AddIterator<DdType::CUDD, ValueType>(fullDdManager, nullptr, nullptr, 0, true, nullptr, false);
+AddIteratorImpl<DdType::CUDD, ValueType> InternalAdd<DdType::CUDD, ValueType>::end(DdManagerImpl<DdType::CUDD> const& fullDdManager) const {
+    return AddIteratorImpl<DdType::CUDD, ValueType>(fullDdManager, nullptr, nullptr, 0, true, nullptr, false);
 }
 
 template<typename ValueType>
@@ -1240,16 +1241,17 @@ void InternalAdd<DdType::CUDD, ValueType>::exportToText(std::string const&) cons
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType> InternalAdd<DdType::CUDD, ValueType>::begin(DdManager<DdType::CUDD> const& fullDdManager, InternalBdd<DdType::CUDD> const&,
-                                                                                 uint_fast64_t, std::set<storm::expressions::Variable> const& metaVariables,
-                                                                                 bool enumerateDontCareMetaVariables) const {
+AddIteratorImpl<DdType::CUDD, ValueType> InternalAdd<DdType::CUDD, ValueType>::begin(DdManagerImpl<DdType::CUDD> const& fullDdManager,
+                                                                                     InternalBdd<DdType::CUDD> const&, uint_fast64_t,
+                                                                                     std::set<storm::expressions::Variable> const& metaVariables,
+                                                                                     bool enumerateDontCareMetaVariables) const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");
 }
 
 template<typename ValueType>
-AddIterator<DdType::CUDD, ValueType> InternalAdd<DdType::CUDD, ValueType>::end(DdManager<DdType::CUDD> const& fullDdManager) const {
+AddIteratorImpl<DdType::CUDD, ValueType> InternalAdd<DdType::CUDD, ValueType>::end(DdManagerImpl<DdType::CUDD> const& fullDdManager) const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for CUDD. Yet, a method was called that requires this support. Please choose a version "
                     "of Storm with CUDD support.");

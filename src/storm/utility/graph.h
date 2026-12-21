@@ -4,7 +4,6 @@
 #include <set>
 
 #include "storm/dd/Bdd.h"
-#include "storm/dd/DdType.h"
 #include "storm/models/sparse/DeterministicModel.h"
 #include "storm/models/sparse/NondeterministicModel.h"
 #include "storm/solver/OptimizationDirection.h"
@@ -22,26 +21,26 @@ class SparseMatrix;
 namespace models {
 
 namespace symbolic {
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class Model;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class DeterministicModel;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class NondeterministicModel;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class StochasticTwoPlayerGame;
 }  // namespace symbolic
 
 }  // namespace models
 
 namespace dd {
-template<storm::dd::DdType Type>
+
 class Bdd;
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class Add;
 
 }  // namespace dd
@@ -215,10 +214,10 @@ std::pair<storm::storage::BitVector, storm::storage::BitVector> performProb01(st
  * @param stepBound If given, this number indicates the maximal amount of steps allowed.
  * @return All states with positive probability.
  */
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProbGreater0(storm::models::symbolic::Model<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                         storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates,
-                                         boost::optional<uint_fast64_t> const& stepBound = boost::optional<uint_fast64_t>());
+template<typename ValueType>
+storm::dd::Bdd performProbGreater0(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                   storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates,
+                                   boost::optional<uint_fast64_t> const& stepBound = boost::optional<uint_fast64_t>());
 /*!
  * Computes the set of states that have a probability of one of reaching psi states after only passing
  * through phi states before.
@@ -231,10 +230,9 @@ storm::dd::Bdd<Type> performProbGreater0(storm::models::symbolic::Model<Type, Va
  * until psi as a BDD.
  * @return All states with probability 1.
  */
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProb1(storm::models::symbolic::Model<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                  storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates,
-                                  storm::dd::Bdd<Type> const& statesWithProbabilityGreater0);
+template<typename ValueType>
+storm::dd::Bdd performProb1(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                            storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0);
 
 /*!
  * Computes the set of states that have a probability of one of reaching psi states after only passing
@@ -246,9 +244,9 @@ storm::dd::Bdd<Type> performProb1(storm::models::symbolic::Model<Type, ValueType
  * @param psiStates The BDD containing all psi states of the model.
  * @return All states with probability 1.
  */
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> performProb1(storm::models::symbolic::Model<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                  storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType>
+storm::dd::Bdd performProb1(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                            storm::dd::Bdd const& psiStates);
 
 /*!
  * Computes the sets of states that have probability 0 or 1, respectively, of satisfying phi until psi in a
@@ -259,9 +257,9 @@ storm::dd::Bdd<Type> performProb1(storm::models::symbolic::Model<Type, ValueType
  * @param psiStates The BDD containing all psi states of the model.
  * @return A pair of BDDs that represent all states with probability 0 and 1, respectively.
  */
-template<storm::dd::DdType Type, typename ValueType>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01(storm::models::symbolic::DeterministicModel<Type, ValueType> const& model,
-                                                                    storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::DeterministicModel<ValueType> const& model, storm::dd::Bdd const& phiStates,
+                                                        storm::dd::Bdd const& psiStates);
 
 /*!
  * Computes the sets of states that have probability 0 or 1, respectively, of satisfying phi until psi in a
@@ -273,10 +271,9 @@ std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01(storm::model
  * @param psiStates The BDD containing all psi states of the model.
  * @return A pair of BDDs that represent all states with probability 0 and 1, respectively.
  */
-template<storm::dd::DdType Type, typename ValueType>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01(storm::models::symbolic::Model<Type, ValueType> const& model,
-                                                                    storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                                                    storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01(storm::models::symbolic::Model<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                                        storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
 
 /*!
  * Computes a scheduler for the given states that chooses an action that stays completely in the very same set.
@@ -543,18 +540,16 @@ std::pair<storm::storage::BitVector, storm::storage::BitVector> performProb01Min
  * @param psiStates The BDD containing all psi states of the model.
  * @return A BDD representing all such states.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-storm::dd::Bdd<Type> performProbGreater0E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                          storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                          storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType = double>
+storm::dd::Bdd performProbGreater0E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
 
 /*!
  * Computes a scheduler realizing a probability greater zero of satisfying phi until psi for all such states.
  */
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> computeSchedulerProbGreater0E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                   storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                                   storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType>
+storm::dd::Bdd computeSchedulerProbGreater0E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
 
 /*!
  * Computes the set of states for which there does not exist a scheduler that achieves a probability greater
@@ -566,9 +561,9 @@ storm::dd::Bdd<Type> computeSchedulerProbGreater0E(storm::models::symbolic::Nond
  * @param psiStates The psi states of the model.
  * @return A BDD representing all such states.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-storm::dd::Bdd<Type> performProb0A(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                   storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType = double>
+storm::dd::Bdd performProb0A(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
 
 /*!
  * Computes the set of states for which all schedulers achieve a probability greater than zero of satisfying
@@ -580,10 +575,9 @@ storm::dd::Bdd<Type> performProb0A(storm::models::symbolic::NondeterministicMode
  * @param psiStates The BDD containing all psi states of the model.
  * @return A BDD representing all such states.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-storm::dd::Bdd<Type> performProbGreater0A(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                          storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                          storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType = double>
+storm::dd::Bdd performProbGreater0A(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                    storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
 
 /*!
  * Computes the set of states for which there exists a scheduler that achieves probability zero of satisfying
@@ -595,9 +589,9 @@ storm::dd::Bdd<Type> performProbGreater0A(storm::models::symbolic::Nondeterminis
  * @param psiStates The BDD containing all psi states of the model.
  * @return A BDD representing all such states.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-storm::dd::Bdd<Type> performProb0E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                   storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType = double>
+storm::dd::Bdd performProb0E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
 
 /*!
  * Computes the set of states for which all schedulers achieve probability one of satisfying phi until psi.
@@ -610,9 +604,9 @@ storm::dd::Bdd<Type> performProb0E(storm::models::symbolic::NondeterministicMode
  * all schedulers.
  * @return A BDD representing all such states.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-storm::dd::Bdd<Type> performProb1A(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                   storm::dd::Bdd<Type> const& psiStates, storm::dd::Bdd<Type> const& statesWithProbabilityGreater0A);
+template<typename ValueType = double>
+storm::dd::Bdd performProb1A(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                             storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0A);
 
 /*!
  * Computes the set of states for which there exists a scheduler that achieves probability one of satisfying
@@ -626,43 +620,40 @@ storm::dd::Bdd<Type> performProb1A(storm::models::symbolic::NondeterministicMode
  * greater than zero.
  * @return A BDD representing all such states.
  */
-template<storm::dd::DdType Type, typename ValueType = double>
-storm::dd::Bdd<Type> performProb1E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model, storm::dd::Bdd<Type> const& transitionMatrix,
-                                   storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates,
-                                   storm::dd::Bdd<Type> const& statesWithProbabilityGreater0E);
+template<typename ValueType = double>
+storm::dd::Bdd performProb1E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                             storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbabilityGreater0E);
 
 /*!
  * Computes a scheduler satisfying phi until psi with probability 1.
  */
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> computeSchedulerProb1E(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                            storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                            storm::dd::Bdd<Type> const& psiStates, storm::dd::Bdd<Type> const& statesWithProbability1E);
+template<typename ValueType>
+storm::dd::Bdd computeSchedulerProb1E(storm::models::symbolic::NondeterministicModel<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::dd::Bdd const& statesWithProbability1E);
 
-template<storm::dd::DdType Type, typename ValueType = double>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01Max(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                                       storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType = double>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                           storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
 
-template<storm::dd::DdType Type, typename ValueType = double>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01Max(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                                       storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                                                       storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType = double>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Max(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                           storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                           storm::dd::Bdd const& psiStates);
 
-template<storm::dd::DdType Type, typename ValueType = double>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01Min(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                                       storm::dd::Bdd<Type> const& phiStates, storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType = double>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                           storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates);
 
-template<storm::dd::DdType Type, typename ValueType = double>
-std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01Min(storm::models::symbolic::NondeterministicModel<Type, ValueType> const& model,
-                                                                       storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                                                       storm::dd::Bdd<Type> const& psiStates);
+template<typename ValueType = double>
+std::pair<storm::dd::Bdd, storm::dd::Bdd> performProb01Min(storm::models::symbolic::NondeterministicModel<ValueType> const& model,
+                                                           storm::dd::Bdd const& transitionMatrix, storm::dd::Bdd const& phiStates,
+                                                           storm::dd::Bdd const& psiStates);
 
-template<storm::dd::DdType Type>
 struct SymbolicGameProb01Result {
     SymbolicGameProb01Result() = default;
-    SymbolicGameProb01Result(storm::dd::Bdd<Type> const& player1States, storm::dd::Bdd<Type> const& player2States,
-                             boost::optional<storm::dd::Bdd<Type>> const& player1Strategy = boost::none,
-                             boost::optional<storm::dd::Bdd<Type>> const& player2Strategy = boost::none)
+    SymbolicGameProb01Result(storm::dd::Bdd const& player1States, storm::dd::Bdd const& player2States,
+                             boost::optional<storm::dd::Bdd> const& player1Strategy = boost::none,
+                             boost::optional<storm::dd::Bdd> const& player2Strategy = boost::none)
         : player1States(player1States), player2States(player2States), player1Strategy(player1Strategy), player2Strategy(player2Strategy) {
         // Intentionally left empty.
     }
@@ -671,11 +662,11 @@ struct SymbolicGameProb01Result {
         return static_cast<bool>(player1Strategy);
     }
 
-    storm::dd::Bdd<Type> const& getPlayer1Strategy() const {
+    storm::dd::Bdd const& getPlayer1Strategy() const {
         return player1Strategy.get();
     }
 
-    boost::optional<storm::dd::Bdd<Type>> const& getOptionalPlayer1Strategy() {
+    boost::optional<storm::dd::Bdd> const& getOptionalPlayer1Strategy() {
         return player1Strategy;
     }
 
@@ -683,26 +674,26 @@ struct SymbolicGameProb01Result {
         return static_cast<bool>(player2Strategy);
     }
 
-    storm::dd::Bdd<Type> const& getPlayer2Strategy() const {
+    storm::dd::Bdd const& getPlayer2Strategy() const {
         return player2Strategy.get();
     }
 
-    boost::optional<storm::dd::Bdd<Type>> const& getOptionalPlayer2Strategy() {
+    boost::optional<storm::dd::Bdd> const& getOptionalPlayer2Strategy() {
         return player2Strategy;
     }
 
-    storm::dd::Bdd<Type> const& getPlayer1States() const {
+    storm::dd::Bdd const& getPlayer1States() const {
         return player1States;
     }
 
-    storm::dd::Bdd<Type> const& getPlayer2States() const {
+    storm::dd::Bdd const& getPlayer2States() const {
         return player2States;
     }
 
-    storm::dd::Bdd<Type> player1States;
-    storm::dd::Bdd<Type> player2States;
-    boost::optional<storm::dd::Bdd<Type>> player1Strategy;
-    boost::optional<storm::dd::Bdd<Type>> player2Strategy;
+    storm::dd::Bdd player1States;
+    storm::dd::Bdd player2States;
+    boost::optional<storm::dd::Bdd> player1Strategy;
+    boost::optional<storm::dd::Bdd> player2Strategy;
 };
 
 /*!
@@ -715,12 +706,11 @@ struct SymbolicGameProb01Result {
  * @param producePlayer1Strategy A flag indicating whether the strategy of player 1 shall be produced.
  * @param producePlayer2Strategy A flag indicating whether the strategy of player 2 shall be produced.
  */
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicGameProb01Result<Type> performProb0(storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType> const& model,
-                                            storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                            storm::dd::Bdd<Type> const& psiStates, storm::OptimizationDirection const& player1Strategy,
-                                            storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy = false,
-                                            bool producePlayer2Strategy = false);
+template<typename ValueType>
+SymbolicGameProb01Result performProb0(storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::OptimizationDirection const& player1Strategy,
+                                      storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy = false,
+                                      bool producePlayer2Strategy = false);
 
 /*!
  * Computes the set of states that have probability 1 given the strategies of the two players.
@@ -733,12 +723,11 @@ SymbolicGameProb01Result<Type> performProb0(storm::models::symbolic::StochasticT
  * @param producePlayer2Strategy A flag indicating whether the strategy of player 2 shall be produced.
  * @param player1Candidates If given, this set constrains the candidates of player 1 states that are considered.
  */
-template<storm::dd::DdType Type, typename ValueType>
-SymbolicGameProb01Result<Type> performProb1(storm::models::symbolic::StochasticTwoPlayerGame<Type, ValueType> const& model,
-                                            storm::dd::Bdd<Type> const& transitionMatrix, storm::dd::Bdd<Type> const& phiStates,
-                                            storm::dd::Bdd<Type> const& psiStates, storm::OptimizationDirection const& player1Strategy,
-                                            storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy = false,
-                                            bool producePlayer2Strategy = false, boost::optional<storm::dd::Bdd<Type>> const& player1Candidates = boost::none);
+template<typename ValueType>
+SymbolicGameProb01Result performProb1(storm::models::symbolic::StochasticTwoPlayerGame<ValueType> const& model, storm::dd::Bdd const& transitionMatrix,
+                                      storm::dd::Bdd const& phiStates, storm::dd::Bdd const& psiStates, storm::OptimizationDirection const& player1Strategy,
+                                      storm::OptimizationDirection const& player2Strategy, bool producePlayer1Strategy = false,
+                                      bool producePlayer2Strategy = false, boost::optional<storm::dd::Bdd> const& player1Candidates = boost::none);
 
 struct ExplicitGameProb01Result {
     ExplicitGameProb01Result() = default;

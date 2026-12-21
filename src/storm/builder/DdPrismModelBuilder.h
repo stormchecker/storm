@@ -11,32 +11,24 @@
 #include "storm/logic/Formulas.h"
 #include "storm/utility/macros.h"
 
+#include "storm/dd/DdManager.h"
 #include "storm/dd/DdType.h"
 
 namespace storm {
 class Environment;
-namespace dd {
-template<storm::dd::DdType T>
-class Bdd;
-template<storm::dd::DdType LibraryType, typename ValueType>
-class Add;
-template<storm::dd::DdType T>
-class DdManager;
-}  // namespace dd
-
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType T, typename ValueType>
+template<typename ValueType>
 class Model;
 
-template<storm::dd::DdType T, typename ValueType>
+template<typename ValueType>
 class StandardRewardModel;
 }  // namespace symbolic
 }  // namespace models
 
 namespace builder {
 
-template<storm::dd::DdType Type, typename ValueType = double>
+template<typename ValueType = double>
 class DdPrismModelBuilder {
    public:
     /*!
@@ -110,12 +102,13 @@ class DdPrismModelBuilder {
      * decision diagram).
      *
      * @param env The environment providing the settings for the DD library (e.g. Sylvan or CUDD).
+     * @param ddType The DD library to use.
      * @param program The program to translate.
      * @param options The options to use when building the model.
      * @return A pointer to the resulting model.
      */
-    std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> build(storm::Environment const& env, storm::prism::Program const& program,
-                                                                           Options const& options = Options());
+    std::shared_ptr<storm::models::symbolic::Model<ValueType>> build(storm::Environment const& env, storm::dd::DdType ddType,
+                                                                     storm::prism::Program const& program, Options const& options = Options());
 
    private:
     // This structure can store the decision diagrams representing a particular action.
@@ -124,13 +117,13 @@ class DdPrismModelBuilder {
             // Intentionally left empty.
         }
 
-        UpdateDecisionDiagram(storm::dd::Add<Type, ValueType> const& updateDd, std::set<storm::expressions::Variable> const& assignedGlobalVariables)
+        UpdateDecisionDiagram(storm::dd::Add<ValueType> const& updateDd, std::set<storm::expressions::Variable> const& assignedGlobalVariables)
             : updateDd(updateDd), assignedGlobalVariables(assignedGlobalVariables) {
             // Intentionally left empty.
         }
 
         // The DD representing the update behaviour.
-        storm::dd::Add<Type, ValueType> updateDd;
+        storm::dd::Add<ValueType> updateDd;
 
         // Keep track of the global variables that were written by this update.
         std::set<storm::expressions::Variable> assignedGlobalVariables;
@@ -142,7 +135,7 @@ class DdPrismModelBuilder {
             // Intentionally left empty.
         }
 
-        ActionDecisionDiagram(storm::dd::DdManager<Type> const& manager,
+        ActionDecisionDiagram(storm::dd::DdManager const& manager,
                               std::set<storm::expressions::Variable> const& assignedGlobalVariables = std::set<storm::expressions::Variable>(),
                               uint_fast64_t numberOfUsedNondeterminismVariables = 0)
             : guardDd(manager.getBddZero()),
@@ -152,7 +145,7 @@ class DdPrismModelBuilder {
             // Intentionally left empty.
         }
 
-        ActionDecisionDiagram(storm::dd::Bdd<Type> guardDd, storm::dd::Add<Type, ValueType> transitionsDd,
+        ActionDecisionDiagram(storm::dd::Bdd guardDd, storm::dd::Add<ValueType> transitionsDd,
                               std::set<storm::expressions::Variable> const& assignedGlobalVariables = std::set<storm::expressions::Variable>(),
                               uint_fast64_t numberOfUsedNondeterminismVariables = 0)
             : guardDd(guardDd),
@@ -173,10 +166,10 @@ class DdPrismModelBuilder {
         ActionDecisionDiagram& operator=(ActionDecisionDiagram const& other) = default;
 
         // The guard of the action.
-        storm::dd::Bdd<Type> guardDd;
+        storm::dd::Bdd guardDd;
 
         // The actual transitions (source and target states).
-        storm::dd::Add<Type, ValueType> transitionsDd;
+        storm::dd::Add<ValueType> transitionsDd;
 
         // The number of variables that are used to encode the nondeterminism.
         uint_fast64_t numberOfUsedNondeterminismVariables;
@@ -191,7 +184,7 @@ class DdPrismModelBuilder {
             // Intentionally left empty.
         }
 
-        ModuleDecisionDiagram(storm::dd::DdManager<Type> const& manager)
+        ModuleDecisionDiagram(storm::dd::DdManager const& manager)
             : independentAction(manager),
               synchronizingActionToDecisionDiagramMap(),
               identity(manager.template getAddZero<ValueType>()),
@@ -201,7 +194,7 @@ class DdPrismModelBuilder {
 
         ModuleDecisionDiagram(ActionDecisionDiagram const& independentAction,
                               std::map<uint_fast64_t, ActionDecisionDiagram> const& synchronizingActionToDecisionDiagramMap,
-                              storm::dd::Add<Type, ValueType> const& identity, uint_fast64_t numberOfUsedNondeterminismVariables = 0)
+                              storm::dd::Add<ValueType> const& identity, uint_fast64_t numberOfUsedNondeterminismVariables = 0)
             : independentAction(independentAction),
               synchronizingActionToDecisionDiagramMap(synchronizingActionToDecisionDiagramMap),
               identity(identity),
@@ -231,7 +224,7 @@ class DdPrismModelBuilder {
         std::map<uint_fast64_t, ActionDecisionDiagram> synchronizingActionToDecisionDiagramMap;
 
         // A decision diagram that represents the identity of this module.
-        storm::dd::Add<Type, ValueType> identity;
+        storm::dd::Add<ValueType> identity;
 
         // The number of variables encoding the nondeterminism that were actually used.
         uint_fast64_t numberOfUsedNondeterminismVariables;
@@ -248,10 +241,10 @@ class DdPrismModelBuilder {
     struct SystemResult;
 
    private:
-    std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(storm::prism::Program const& program, Options const& options,
-                                                                                   std::shared_ptr<storm::dd::DdManager<Type>> const& manager);
+    std::shared_ptr<storm::models::symbolic::Model<ValueType>> buildInternal(storm::prism::Program const& program, Options const& options,
+                                                                             std::shared_ptr<storm::dd::DdManager> const& manager);
 
-    template<storm::dd::DdType TypePrime, typename ValueTypePrime>
+    template<typename ValueTypePrime>
     friend class ModuleComposer;
 
     static std::set<storm::expressions::Variable> equalizeAssignedGlobalVariables(GenerationInformation const& generationInfo, ActionDecisionDiagram& action1,
@@ -260,11 +253,11 @@ class DdPrismModelBuilder {
     static std::set<storm::expressions::Variable> equalizeAssignedGlobalVariables(GenerationInformation const& generationInfo,
                                                                                   std::vector<ActionDecisionDiagram>& actionDds);
 
-    static storm::dd::Add<Type, ValueType> encodeChoice(GenerationInformation& generationInfo, uint_fast64_t nondeterminismVariableOffset,
-                                                        uint_fast64_t numberOfBinaryVariables, int_fast64_t value);
+    static storm::dd::Add<ValueType> encodeChoice(GenerationInformation& generationInfo, uint_fast64_t nondeterminismVariableOffset,
+                                                  uint_fast64_t numberOfBinaryVariables, int_fast64_t value);
 
     static UpdateDecisionDiagram createUpdateDecisionDiagram(GenerationInformation& generationInfo, storm::prism::Module const& module,
-                                                             storm::dd::Add<Type, ValueType> const& guard, storm::prism::Update const& update);
+                                                             storm::dd::Add<ValueType> const& guard, storm::prism::Update const& update);
 
     static ActionDecisionDiagram createCommandDecisionDiagram(GenerationInformation& generationInfo, storm::prism::Module const& module,
                                                               storm::prism::Command const& command);
@@ -280,8 +273,8 @@ class DdPrismModelBuilder {
     static ActionDecisionDiagram combineSynchronizingActions(ActionDecisionDiagram const& action1, ActionDecisionDiagram const& action2);
 
     static ActionDecisionDiagram combineUnsynchronizedActions(GenerationInformation const& generationInfo, ActionDecisionDiagram& action1,
-                                                              ActionDecisionDiagram& action2, storm::dd::Add<Type, ValueType> const& identityDd1,
-                                                              storm::dd::Add<Type, ValueType> const& identityDd2);
+                                                              ActionDecisionDiagram& action2, storm::dd::Add<ValueType> const& identityDd1,
+                                                              storm::dd::Add<ValueType> const& identityDd2);
 
     static ActionDecisionDiagram combineUnsynchronizedActions(GenerationInformation const& generationInfo, ActionDecisionDiagram& action1,
                                                               ActionDecisionDiagram& action2);
@@ -289,23 +282,25 @@ class DdPrismModelBuilder {
     static ModuleDecisionDiagram createModuleDecisionDiagram(GenerationInformation& generationInfo, storm::prism::Module const& module,
                                                              std::map<uint_fast64_t, uint_fast64_t> const& synchronizingActionToOffsetMap);
 
-    static storm::dd::Add<Type, ValueType> getSynchronizationDecisionDiagram(GenerationInformation& generationInfo, uint_fast64_t actionIndex = 0);
+    static storm::dd::Add<ValueType> getSynchronizationDecisionDiagram(GenerationInformation& generationInfo, uint_fast64_t actionIndex = 0);
 
-    static storm::dd::Add<Type, ValueType> createSystemFromModule(GenerationInformation& generationInfo, ModuleDecisionDiagram& module);
+    static storm::dd::Add<ValueType> createSystemFromModule(GenerationInformation& generationInfo, ModuleDecisionDiagram& module);
 
-    static std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<Type, ValueType>> createRewardModelDecisionDiagrams(
+    static std::unordered_map<std::string, storm::models::symbolic::StandardRewardModel<ValueType>> createRewardModelDecisionDiagrams(
         std::vector<std::reference_wrapper<storm::prism::RewardModel const>> const& selectedRewardModels, SystemResult& system,
-        GenerationInformation& generationInfo, ModuleDecisionDiagram const& globalModule, storm::dd::Add<Type, ValueType> const& reachableStatesAdd,
-        storm::dd::Add<Type, ValueType> const& transitionMatrix);
+        GenerationInformation& generationInfo, ModuleDecisionDiagram const& globalModule, storm::dd::Add<ValueType> const& reachableStatesAdd,
+        storm::dd::Add<ValueType> const& transitionMatrix);
 
-    static storm::models::symbolic::StandardRewardModel<Type, ValueType> createRewardModelDecisionDiagrams(
-        GenerationInformation& generationInfo, storm::prism::RewardModel const& rewardModel, ModuleDecisionDiagram const& globalModule,
-        storm::dd::Add<Type, ValueType> const& reachableStatesAdd, storm::dd::Add<Type, ValueType> const& transitionMatrix,
-        boost::optional<storm::dd::Add<Type, ValueType>>& stateActionDd);
+    static storm::models::symbolic::StandardRewardModel<ValueType> createRewardModelDecisionDiagrams(GenerationInformation& generationInfo,
+                                                                                                     storm::prism::RewardModel const& rewardModel,
+                                                                                                     ModuleDecisionDiagram const& globalModule,
+                                                                                                     storm::dd::Add<ValueType> const& reachableStatesAdd,
+                                                                                                     storm::dd::Add<ValueType> const& transitionMatrix,
+                                                                                                     boost::optional<storm::dd::Add<ValueType>>& stateActionDd);
 
     static SystemResult createSystemDecisionDiagram(GenerationInformation& generationInfo);
 
-    static storm::dd::Bdd<Type> createInitialStatesDecisionDiagram(GenerationInformation& generationInfo);
+    static storm::dd::Bdd createInitialStatesDecisionDiagram(GenerationInformation& generationInfo);
 };
 
 }  // namespace builder

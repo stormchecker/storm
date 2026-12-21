@@ -1,6 +1,5 @@
 #pragma once
 
-#include "storm/dd/DdType.h"
 #include "storm/modelchecker/propositional/SymbolicPropositionalModelChecker.h"
 #include "storm/solver/MinMaxLinearEquationSolver.h"
 #include "storm/solver/OptimizationDirection.h"
@@ -8,7 +7,7 @@
 namespace storm {
 namespace models {
 namespace symbolic {
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class Mdp;
 }
 }  // namespace models
@@ -18,7 +17,6 @@ template<typename ModelType>
 class HybridMdpPrctlModelChecker : public SymbolicPropositionalModelChecker<ModelType> {
    public:
     typedef typename ModelType::ValueType ValueType;
-    static const storm::dd::DdType DdType = ModelType::DdType;
 
     explicit HybridMdpPrctlModelChecker(ModelType const& model);
 

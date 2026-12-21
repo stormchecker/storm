@@ -256,8 +256,8 @@ PreprocessResult preprocessSparseModel(std::shared_ptr<storm::models::sparse::Mo
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
-PreprocessResult preprocessDdModel(std::shared_ptr<storm::models::symbolic::Model<DdType, ValueType>> const& model, cli::SymbolicInput const& input,
+template<typename ValueType>
+PreprocessResult preprocessDdModel(std::shared_ptr<storm::models::symbolic::Model<ValueType>> const& model, cli::SymbolicInput const& input,
                                    storm::cli::ModelProcessingInformation const& mpi) {
     auto bisimulationSettings = storm::settings::getModule<storm::settings::modules::BisimulationSettings>();
 
@@ -278,7 +278,7 @@ PreprocessResult preprocessDdModel(std::shared_ptr<storm::models::symbolic::Mode
     } else {
         STORM_LOG_ASSERT(mpi.engine == storm::utility::Engine::Dd, "Expected Dd engine.");
         if (mpi.applyBisimulation) {
-            result.model = storm::cli::preprocessDdModelBisimulation(result.model->template as<storm::models::symbolic::Model<DdType, ValueType>>(), input,
+            result.model = storm::cli::preprocessDdModelBisimulation(result.model->template as<storm::models::symbolic::Model<ValueType>>(), input,
                                                                      bisimulationSettings, mpi);
             result.changed = true;
         }
@@ -286,7 +286,7 @@ PreprocessResult preprocessDdModel(std::shared_ptr<storm::models::symbolic::Mode
     return result;
 }
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 PreprocessResult preprocessModel(std::shared_ptr<storm::models::ModelBase> const& model, cli::SymbolicInput const& input,
                                  storm::cli::ModelProcessingInformation const& mpi) {
     storm::utility::Stopwatch preprocessingWatch(true);
@@ -296,7 +296,7 @@ PreprocessResult preprocessModel(std::shared_ptr<storm::models::ModelBase> const
         result = storm::pars::preprocessSparseModel<ValueType>(result.model->as<storm::models::sparse::Model<ValueType>>(), input, mpi);
     } else {
         STORM_LOG_ASSERT(model->isSymbolicModel(), "Unexpected model type.");
-        result = storm::pars::preprocessDdModel<DdType, ValueType>(result.model->as<storm::models::symbolic::Model<DdType, ValueType>>(), input, mpi);
+        result = storm::pars::preprocessDdModel<ValueType>(result.model->as<storm::models::symbolic::Model<ValueType>>(), input, mpi);
     }
 
     if (result.changed) {
@@ -450,9 +450,8 @@ void processInput(cli::SymbolicInput&& input, storm::cli::ModelProcessingInforma
     }
 
     using ValueType = storm::RationalFunction;
-    auto const DdType = storm::dd::DdType::Sylvan;
     STORM_LOG_THROW(model->supportsParameters(), storm::exceptions::UnexpectedException, "Expected a parametric model.");
-    STORM_LOG_THROW(model->isSparseModel() || model->getDdType().value() == DdType, storm::exceptions::UnexpectedException,
+    STORM_LOG_THROW(model->isSparseModel() || model->getDdType().value() == storm::dd::DdType::Sylvan, storm::exceptions::UnexpectedException,
                     "Expected type of model representation.");
 
     // If minimization is active and the model is parametric, parameters might be minimized away because they are inconsequential.
@@ -460,7 +459,7 @@ void processInput(cli::SymbolicInput&& input, storm::cli::ModelProcessingInforma
     std::set<RationalFunctionVariable> omittedParameters;
 
     if (model) {
-        auto preprocessingResult = storm::pars::preprocessModel<DdType, ValueType>(model, input, mpi);
+        auto preprocessingResult = storm::pars::preprocessModel<ValueType>(model, input, mpi);
         if (preprocessingResult.changed) {
             if (model->isOfType(models::ModelType::Dtmc) || model->isOfType(models::ModelType::Mdp)) {
                 auto const previousParams = storm::models::sparse::getAllParameters(*model->template as<storm::models::sparse::Model<ValueType>>());
@@ -509,7 +508,7 @@ void processInput(cli::SymbolicInput&& input, storm::cli::ModelProcessingInforma
         if (model->isSparseModel()) {
             computeSolutionFunctionsWithSparseEngine(mpi.env, model->as<storm::models::sparse::Model<ValueType>>(), input);
         } else {
-            computeSolutionFunctionsWithSymbolicEngine(mpi.env, model->as<storm::models::symbolic::Model<DdType, ValueType>>(), input);
+            computeSolutionFunctionsWithSymbolicEngine(mpi.env, model->as<storm::models::symbolic::Model<ValueType>>(), input);
         }
     } else if (mode == storm::pars::utility::ParametricMode::Monotonicity) {
         STORM_LOG_INFO("Monotonicity mode started.");

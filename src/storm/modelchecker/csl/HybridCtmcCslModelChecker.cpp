@@ -45,10 +45,10 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeUntilP
     storm::logic::UntilFormula const& pathFormula = checkTask.getFormula();
     std::unique_ptr<CheckResult> leftResultPointer = this->check(env, pathFormula.getLeftSubformula());
     std::unique_ptr<CheckResult> rightResultPointer = this->check(env, pathFormula.getRightSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& leftResult = leftResultPointer->asSymbolicQualitativeCheckResult<DdType>();
-    SymbolicQualitativeCheckResult<DdType> const& rightResult = rightResultPointer->asSymbolicQualitativeCheckResult<DdType>();
+    SymbolicQualitativeCheckResult const& leftResult = leftResultPointer->asSymbolicQualitativeCheckResult();
+    SymbolicQualitativeCheckResult const& rightResult = rightResultPointer->asSymbolicQualitativeCheckResult();
 
-    return storm::modelchecker::helper::HybridCtmcCslHelper::computeUntilProbabilities<DdType, ValueType>(
+    return storm::modelchecker::helper::HybridCtmcCslHelper::computeUntilProbabilities<ValueType>(
         env, this->getModel(), this->getModel().getTransitionMatrix(), this->getModel().getExitRateVector(), leftResult.getTruthValuesVector(),
         rightResult.getTruthValuesVector(), checkTask.isQualitativeSet());
 }
@@ -58,9 +58,9 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeNextPr
                                                                                             CheckTask<storm::logic::NextFormula, ValueType> const& checkTask) {
     storm::logic::NextFormula const& pathFormula = checkTask.getFormula();
     std::unique_ptr<CheckResult> subResultPointer = this->check(env, pathFormula.getSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& subResult = subResultPointer->asSymbolicQualitativeCheckResult<DdType>();
+    SymbolicQualitativeCheckResult const& subResult = subResultPointer->asSymbolicQualitativeCheckResult();
 
-    return storm::modelchecker::helper::HybridCtmcCslHelper::computeNextProbabilities<DdType, ValueType>(
+    return storm::modelchecker::helper::HybridCtmcCslHelper::computeNextProbabilities<ValueType>(
         env, this->getModel(), this->getModel().getTransitionMatrix(), this->getModel().getExitRateVector(), subResult.getTruthValuesVector());
 }
 
@@ -69,9 +69,9 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeReacha
     Environment const& env, CheckTask<storm::logic::EventuallyFormula, ValueType> const& checkTask) {
     storm::logic::EventuallyFormula const& eventuallyFormula = checkTask.getFormula();
     std::unique_ptr<CheckResult> subResultPointer = this->check(env, eventuallyFormula.getSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& subResult = subResultPointer->asSymbolicQualitativeCheckResult<DdType>();
+    SymbolicQualitativeCheckResult const& subResult = subResultPointer->asSymbolicQualitativeCheckResult();
     auto rewardModel = storm::utility::createFilteredRewardModel(this->getModel(), checkTask);
-    return storm::modelchecker::helper::HybridCtmcCslHelper::computeReachabilityRewards<DdType, ValueType>(
+    return storm::modelchecker::helper::HybridCtmcCslHelper::computeReachabilityRewards<ValueType>(
         env, this->getModel(), this->getModel().getTransitionMatrix(), this->getModel().getExitRateVector(), rewardModel.get(),
         subResult.getTruthValuesVector(), checkTask.isQualitativeSet());
 }
@@ -81,11 +81,11 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeReacha
     Environment const& env, CheckTask<storm::logic::EventuallyFormula, ValueType> const& checkTask) {
     storm::logic::EventuallyFormula const& eventuallyFormula = checkTask.getFormula();
     std::unique_ptr<CheckResult> subResultPointer = this->check(env, eventuallyFormula.getSubformula());
-    SymbolicQualitativeCheckResult<DdType> const& subResult = subResultPointer->asSymbolicQualitativeCheckResult<DdType>();
+    SymbolicQualitativeCheckResult const& subResult = subResultPointer->asSymbolicQualitativeCheckResult();
 
-    storm::models::symbolic::StandardRewardModel<DdType, ValueType> timeRewardModel(this->getModel().getManager().getConstant(storm::utility::one<ValueType>()),
-                                                                                    boost::none, boost::none);
-    return storm::modelchecker::helper::HybridCtmcCslHelper::computeReachabilityRewards<DdType, ValueType>(
+    storm::models::symbolic::StandardRewardModel<ValueType> timeRewardModel(this->getModel().getManager().getConstant(storm::utility::one<ValueType>()),
+                                                                            boost::none, boost::none);
+    return storm::modelchecker::helper::HybridCtmcCslHelper::computeReachabilityRewards<ValueType>(
         env, this->getModel(), this->getModel().getTransitionMatrix(), this->getModel().getExitRateVector(), timeRewardModel, subResult.getTruthValuesVector(),
         checkTask.isQualitativeSet());
 }
@@ -100,8 +100,8 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeBounde
         storm::logic::BoundedUntilFormula const& pathFormula = checkTask.getFormula();
         std::unique_ptr<CheckResult> leftResultPointer = this->check(env, pathFormula.getLeftSubformula());
         std::unique_ptr<CheckResult> rightResultPointer = this->check(env, pathFormula.getRightSubformula());
-        SymbolicQualitativeCheckResult<DdType> const& leftResult = leftResultPointer->asSymbolicQualitativeCheckResult<DdType>();
-        SymbolicQualitativeCheckResult<DdType> const& rightResult = rightResultPointer->asSymbolicQualitativeCheckResult<DdType>();
+        SymbolicQualitativeCheckResult const& leftResult = leftResultPointer->asSymbolicQualitativeCheckResult();
+        SymbolicQualitativeCheckResult const& rightResult = rightResultPointer->asSymbolicQualitativeCheckResult();
 
         STORM_LOG_THROW(pathFormula.getTimeBoundReference().isTimeBound(), storm::exceptions::NotImplementedException,
                         "Currently step-bounded and reward-bounded properties on CTMCs are not supported.");
@@ -114,7 +114,7 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeBounde
             upperBound = pathFormula.getNonStrictUpperBound<ValueType>();
         }
 
-        return storm::modelchecker::helper::HybridCtmcCslHelper::computeBoundedUntilProbabilities<DdType, ValueType>(
+        return storm::modelchecker::helper::HybridCtmcCslHelper::computeBoundedUntilProbabilities<ValueType>(
             env, this->getModel(), checkTask.isOnlyInitialStatesRelevantSet(), this->getModel().getTransitionMatrix(), this->getModel().getExitRateVector(),
             leftResult.getTruthValuesVector(), rightResult.getTruthValuesVector(), checkTask.isQualitativeSet(), lowerBound, upperBound);
     }
@@ -131,7 +131,7 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeInstan
 
         STORM_LOG_THROW(!rewardPathFormula.isStepBounded(), storm::exceptions::NotImplementedException,
                         "Currently step-bounded properties on CTMCs are not supported.");
-        return storm::modelchecker::helper::HybridCtmcCslHelper::computeInstantaneousRewards<DdType, ValueType>(
+        return storm::modelchecker::helper::HybridCtmcCslHelper::computeInstantaneousRewards<ValueType>(
             env, this->getModel(), checkTask.isOnlyInitialStatesRelevantSet(), this->getModel().getTransitionMatrix(), this->getModel().getExitRateVector(),
             checkTask.isRewardModelSet() ? this->getModel().getRewardModel(checkTask.getRewardModel()) : this->getModel().getRewardModel(""),
             rewardPathFormula.getBound<ValueType>());
@@ -150,7 +150,7 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeCumula
         STORM_LOG_THROW(rewardPathFormula.getTimeBoundReference().isTimeBound(), storm::exceptions::NotImplementedException,
                         "Currently step-bounded and reward-bounded properties on CTMCs are not supported.");
         auto rewardModel = storm::utility::createFilteredRewardModel(this->getModel(), checkTask);
-        return storm::modelchecker::helper::HybridCtmcCslHelper::computeCumulativeRewards<DdType, ValueType>(
+        return storm::modelchecker::helper::HybridCtmcCslHelper::computeCumulativeRewards<ValueType>(
             env, this->getModel(), checkTask.isOnlyInitialStatesRelevantSet(), this->getModel().getTransitionMatrix(), this->getModel().getExitRateVector(),
             rewardModel.get(), rewardPathFormula.getNonStrictBound<ValueType>());
     }
@@ -161,11 +161,11 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeLongRu
     Environment const& env, CheckTask<storm::logic::StateFormula, ValueType> const& checkTask) {
     storm::logic::StateFormula const& stateFormula = checkTask.getFormula();
     std::unique_ptr<CheckResult> subResultPointer = this->check(env, stateFormula);
-    SymbolicQualitativeCheckResult<DdType> const& subResult = subResultPointer->asSymbolicQualitativeCheckResult<DdType>();
+    SymbolicQualitativeCheckResult const& subResult = subResultPointer->asSymbolicQualitativeCheckResult();
 
     auto probabilisticTransitions = this->getModel().computeProbabilityMatrix();
-    storm::modelchecker::helper::HybridInfiniteHorizonHelper<DdType, ValueType, false> helper(this->getModel(), probabilisticTransitions,
-                                                                                              this->getModel().getExitRateVector());
+    storm::modelchecker::helper::HybridInfiniteHorizonHelper<ValueType, false> helper(this->getModel(), probabilisticTransitions,
+                                                                                      this->getModel().getExitRateVector());
     storm::modelchecker::helper::setInformationFromCheckTaskDeterministic(helper, checkTask, this->getModel());
     return helper.computeLongRunAverageProbabilities(env, subResult.getTruthValuesVector());
 }
@@ -175,18 +175,16 @@ std::unique_ptr<CheckResult> HybridCtmcCslModelChecker<ModelType>::computeLongRu
     Environment const& env, CheckTask<storm::logic::LongRunAverageRewardFormula, ValueType> const& checkTask) {
     auto rewardModel = storm::utility::createFilteredRewardModel(this->getModel(), checkTask);
     auto probabilisticTransitions = this->getModel().computeProbabilityMatrix();
-    storm::modelchecker::helper::HybridInfiniteHorizonHelper<DdType, ValueType, false> helper(this->getModel(), probabilisticTransitions,
-                                                                                              this->getModel().getExitRateVector());
+    storm::modelchecker::helper::HybridInfiniteHorizonHelper<ValueType, false> helper(this->getModel(), probabilisticTransitions,
+                                                                                      this->getModel().getExitRateVector());
     storm::modelchecker::helper::setInformationFromCheckTaskDeterministic(helper, checkTask, this->getModel());
     return helper.computeLongRunAverageRewards(env, rewardModel.get());
 }
 
 // Explicitly instantiate the model checker.
-template class HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::CUDD, double>>;
-template class HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, double>>;
-
-template class HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalNumber>>;
-template class HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<storm::dd::DdType::Sylvan, storm::RationalFunction>>;
+template class HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<double>>;
+template class HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<storm::RationalNumber>>;
+template class HybridCtmcCslModelChecker<storm::models::symbolic::Ctmc<storm::RationalFunction>>;
 
 }  // namespace modelchecker
 }  // namespace storm

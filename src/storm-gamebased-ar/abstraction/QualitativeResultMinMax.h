@@ -1,11 +1,8 @@
 #pragma once
 
-#include "storm/dd/DdType.h"
-
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType Type>
 class SymbolicQualitativeResultMinMax;
 
 class QualitativeResultMinMax {
@@ -15,11 +12,9 @@ class QualitativeResultMinMax {
     virtual bool isSymbolic() const;
     virtual bool isExplicit() const;
 
-    template<storm::dd::DdType Type>
-    SymbolicQualitativeResultMinMax<Type> const& asSymbolicQualitativeResultMinMax() const;
+    SymbolicQualitativeResultMinMax const& asSymbolicQualitativeResultMinMax() const;
 
-    template<storm::dd::DdType Type>
-    SymbolicQualitativeResultMinMax<Type>& asSymbolicQualitativeResultMinMax();
+    SymbolicQualitativeResultMinMax& asSymbolicQualitativeResultMinMax();
 };
 
 }  // namespace abstraction

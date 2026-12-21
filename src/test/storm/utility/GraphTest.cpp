@@ -25,7 +25,7 @@ class Cudd {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::CUDD;
+    static const storm::dd::DdType ddType = storm::dd::DdType::CUDD;
 };
 
 class Sylvan {
@@ -36,7 +36,7 @@ class Sylvan {
 #endif
     }
 
-    static const storm::dd::DdType DdType = storm::dd::DdType::Sylvan;
+    static const storm::dd::DdType ddType = storm::dd::DdType::Sylvan;
 };
 
 template<typename TestType>
@@ -44,7 +44,7 @@ class GraphTestSymbolic : public ::testing::Test {
    public:
     storm::Environment env;
 
-    static const storm::dd::DdType DdType = TestType::DdType;
+    static const storm::dd::DdType ddType = TestType::ddType;
 
    protected:
     void SetUp() override {
@@ -68,28 +68,28 @@ typedef ::testing::Types<Cudd, Sylvan> TestingTypes;
 TYPED_TEST_SUITE(GraphTestSymbolic, TestingTypes, );
 
 TYPED_TEST(GraphTestSymbolic, SymbolicProb01) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::languages::SymbolicModelDescription modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/crowds-5-5.pm");
     storm::prism::Program program = modelDescription.preprocess().asPrismProgram();
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = storm::builder::DdPrismModelBuilder<DdType>().build(this->env, program);
+    std::shared_ptr<storm::models::symbolic::Model<double>> model = storm::builder::DdPrismModelBuilder<double>().build(this->env, ddType, program);
 
     ASSERT_TRUE(model->getType() == storm::models::ModelType::Dtmc);
 
     {
         // This block is necessary, so the BDDs get disposed before the manager (contained in the model).
-        std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>> statesWithProbability01;
+        std::pair<storm::dd::Bdd, storm::dd::Bdd> statesWithProbability01;
 
-        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01(*model->template as<storm::models::symbolic::Dtmc<DdType>>(),
+        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01(*model->template as<storm::models::symbolic::Dtmc<double>>(),
                                                                                        model->getReachableStates(), model->getStates("observe0Greater1")));
         EXPECT_EQ(4409ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(1316ull, statesWithProbability01.second.getNonZeroCount());
 
-        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01(*model->template as<storm::models::symbolic::Dtmc<DdType>>(),
+        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01(*model->template as<storm::models::symbolic::Dtmc<double>>(),
                                                                                        model->getReachableStates(), model->getStates("observeIGreater1")));
         EXPECT_EQ(1091ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(4802ull, statesWithProbability01.second.getNonZeroCount());
 
-        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01(*model->template as<storm::models::symbolic::Dtmc<DdType>>(),
+        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01(*model->template as<storm::models::symbolic::Dtmc<double>>(),
                                                                                        model->getReachableStates(), model->getStates("observeOnlyTrueSender")));
         EXPECT_EQ(5829ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(1032ull, statesWithProbability01.second.getNonZeroCount());
@@ -97,23 +97,23 @@ TYPED_TEST(GraphTestSymbolic, SymbolicProb01) {
 }
 
 TYPED_TEST(GraphTestSymbolic, SymbolicProb01MinMax) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
+    const storm::dd::DdType ddType = TestFixture::ddType;
     storm::languages::SymbolicModelDescription modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/leader3.nm");
     storm::prism::Program program = modelDescription.preprocess().asPrismProgram();
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = storm::builder::DdPrismModelBuilder<DdType>().build(this->env, program);
+    std::shared_ptr<storm::models::symbolic::Model<double>> model = storm::builder::DdPrismModelBuilder<double>().build(this->env, ddType, program);
 
     ASSERT_TRUE(model->getType() == storm::models::ModelType::Mdp);
 
     {
         // This block is necessary, so the BDDs get disposed before the manager (contained in the model).
-        std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>> statesWithProbability01;
+        std::pair<storm::dd::Bdd, storm::dd::Bdd> statesWithProbability01;
 
-        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Min(*model->template as<storm::models::symbolic::Mdp<DdType>>(),
+        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Min(*model->template as<storm::models::symbolic::Mdp<double>>(),
                                                                                           model->getReachableStates(), model->getStates("elected")));
         EXPECT_EQ(0ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(364ull, statesWithProbability01.second.getNonZeroCount());
 
-        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Max(*model->template as<storm::models::symbolic::Mdp<DdType>>(),
+        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Max(*model->template as<storm::models::symbolic::Mdp<double>>(),
                                                                                           model->getReachableStates(), model->getStates("elected")));
         EXPECT_EQ(0ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(364ull, statesWithProbability01.second.getNonZeroCount());
@@ -121,30 +121,30 @@ TYPED_TEST(GraphTestSymbolic, SymbolicProb01MinMax) {
 
     modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/coin2-2.nm");
     program = modelDescription.preprocess().asPrismProgram();
-    model = storm::builder::DdPrismModelBuilder<DdType>().build(this->env, program);
+    model = storm::builder::DdPrismModelBuilder<double>().build(this->env, ddType, program);
 
     ASSERT_TRUE(model->getType() == storm::models::ModelType::Mdp);
 
     {
         // This block is necessary, so the BDDs get disposed before the manager (contained in the model).
-        std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>> statesWithProbability01;
+        std::pair<storm::dd::Bdd, storm::dd::Bdd> statesWithProbability01;
 
-        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Min(*model->template as<storm::models::symbolic::Mdp<DdType>>(),
+        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Min(*model->template as<storm::models::symbolic::Mdp<double>>(),
                                                                                           model->getReachableStates(), model->getStates("all_coins_equal_0")));
         EXPECT_EQ(77ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(149ull, statesWithProbability01.second.getNonZeroCount());
 
-        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Max(*model->template as<storm::models::symbolic::Mdp<DdType>>(),
+        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Max(*model->template as<storm::models::symbolic::Mdp<double>>(),
                                                                                           model->getReachableStates(), model->getStates("all_coins_equal_0")));
         EXPECT_EQ(74ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(198ull, statesWithProbability01.second.getNonZeroCount());
 
-        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Min(*model->template as<storm::models::symbolic::Mdp<DdType>>(),
+        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Min(*model->template as<storm::models::symbolic::Mdp<double>>(),
                                                                                           model->getReachableStates(), model->getStates("all_coins_equal_1")));
         EXPECT_EQ(94ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(33ull, statesWithProbability01.second.getNonZeroCount());
 
-        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Max(*model->template as<storm::models::symbolic::Mdp<DdType>>(),
+        ASSERT_NO_THROW(statesWithProbability01 = storm::utility::graph::performProb01Max(*model->template as<storm::models::symbolic::Mdp<double>>(),
                                                                                           model->getReachableStates(), model->getStates("all_coins_equal_1")));
         EXPECT_EQ(83ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(35ull, statesWithProbability01.second.getNonZeroCount());
@@ -152,22 +152,22 @@ TYPED_TEST(GraphTestSymbolic, SymbolicProb01MinMax) {
 
     modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/csma2-2.nm");
     program = modelDescription.preprocess().asPrismProgram();
-    model = storm::builder::DdPrismModelBuilder<DdType>().build(this->env, program);
+    model = storm::builder::DdPrismModelBuilder<double>().build(this->env, ddType, program);
 
     ASSERT_TRUE(model->getType() == storm::models::ModelType::Mdp);
 
     {
         // This block is necessary, so the BDDs get disposed before the manager (contained in the model).
-        std::pair<storm::dd::Bdd<DdType>, storm::dd::Bdd<DdType>> statesWithProbability01;
+        std::pair<storm::dd::Bdd, storm::dd::Bdd> statesWithProbability01;
 
         ASSERT_NO_THROW(statesWithProbability01 =
-                            storm::utility::graph::performProb01Min(*model->template as<storm::models::symbolic::Mdp<DdType>>(), model->getReachableStates(),
+                            storm::utility::graph::performProb01Min(*model->template as<storm::models::symbolic::Mdp<double>>(), model->getReachableStates(),
                                                                     model->getStates("collision_max_backoff")));
         EXPECT_EQ(993ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(16ull, statesWithProbability01.second.getNonZeroCount());
 
         ASSERT_NO_THROW(statesWithProbability01 =
-                            storm::utility::graph::performProb01Max(*model->template as<storm::models::symbolic::Mdp<DdType>>(), model->getReachableStates(),
+                            storm::utility::graph::performProb01Max(*model->template as<storm::models::symbolic::Mdp<double>>(), model->getReachableStates(),
                                                                     model->getStates("collision_max_backoff")));
         EXPECT_EQ(993ull, statesWithProbability01.first.getNonZeroCount());
         EXPECT_EQ(16ull, statesWithProbability01.second.getNonZeroCount());

@@ -1,1226 +1,563 @@
 #include "storm/dd/Add.h"
 
-#include <boost/algorithm/string/join.hpp>
-
-#include "storm/adapters/RationalFunctionAdapter.h"
 #include "storm/dd/DdManager.h"
-#include "storm/dd/DdMetaVariable.h"
+#include "storm/dd/ImplForwarding.h"
 #include "storm/dd/Odd.h"
-#include "storm/exceptions/InvalidArgumentException.h"
-#include "storm/exceptions/InvalidOperationException.h"
-#include "storm/exceptions/NotSupportedException.h"
-#include "storm/storage/BitVector.h"
-#include "storm/storage/SparseMatrix.h"
-#include "storm/utility/macros.h"
+#include "storm/dd/impl/BddImpl.h"
+#include "storm/dd/impl/DdManagerImpl.h"
 
 namespace storm {
 namespace dd {
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType>::Add(DdManager<LibraryType> const& ddManager, InternalAdd<LibraryType, ValueType> const& internalAdd,
-                                 std::set<storm::expressions::Variable> const& containedMetaVariables)
-    : Dd<LibraryType>(ddManager, containedMetaVariables), internalAdd(internalAdd) {
-    // Intentionally left empty.
+
+template<typename ValueType>
+DdManager& Add<ValueType>::getDdManager() const {
+    return const_cast<DdManager&>(*manager_);
 }
 
-template<DdType LibraryType, typename ValueType>
-bool Add<LibraryType, ValueType>::operator==(Add<LibraryType, ValueType> const& other) const {
-    return internalAdd == other.internalAdd;
+template<typename ValueType>
+DdType Add<ValueType>::getDdType() const {
+    return std::visit([]<typename Alt>(Alt const&) { return detail::altDdType<Alt>; }, impl_);
 }
 
-template<DdType LibraryType, typename ValueType>
-bool Add<LibraryType, ValueType>::operator!=(Add<LibraryType, ValueType> const& other) const {
-    return internalAdd != other.internalAdd;
+template<typename ValueType>
+bool Add<ValueType>::containsMetaVariable(storm::expressions::Variable const& metaVariable) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(containsMetaVariable), metaVariable);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::operator+(Add<LibraryType, ValueType> const& other) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd + other.internalAdd, Dd<LibraryType>::joinMetaVariables(*this, other));
+template<typename ValueType>
+bool Add<ValueType>::containsMetaVariables(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(containsMetaVariables), metaVariables);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType>& Add<LibraryType, ValueType>::operator+=(Add<LibraryType, ValueType> const& other) {
-    this->addMetaVariables(other.getContainedMetaVariables());
-    internalAdd += other.internalAdd;
-    return *this;
+template<typename ValueType>
+std::set<storm::expressions::Variable> const& Add<ValueType>::getContainedMetaVariables() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getContainedMetaVariables));
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::operator*(Add<LibraryType, ValueType> const& other) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd * other.internalAdd, Dd<LibraryType>::joinMetaVariables(*this, other));
+template<typename ValueType>
+std::set<storm::expressions::Variable>& Add<ValueType>::getContainedMetaVariables() {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getContainedMetaVariables));
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType>& Add<LibraryType, ValueType>::operator*=(Add<LibraryType, ValueType> const& other) {
-    this->addMetaVariables(other.getContainedMetaVariables());
-    internalAdd *= other.internalAdd;
-    return *this;
+template<typename ValueType>
+void Add<ValueType>::addMetaVariables(std::set<storm::expressions::Variable> const& metaVariables) {
+    detail::call(impl_, STORM_DD_CALL(addMetaVariables), metaVariables);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::operator-(Add<LibraryType, ValueType> const& other) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd - other.internalAdd, Dd<LibraryType>::joinMetaVariables(*this, other));
+template<typename ValueType>
+void Add<ValueType>::addMetaVariable(storm::expressions::Variable const& metaVariable) {
+    detail::call(impl_, STORM_DD_CALL(addMetaVariable), metaVariable);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::operator-() const {
-    return this->getDdManager().template getAddZero<ValueType>() - *this;
+template<typename ValueType>
+void Add<ValueType>::removeMetaVariable(storm::expressions::Variable const& metaVariable) {
+    detail::call(impl_, STORM_DD_CALL(removeMetaVariable), metaVariable);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType>& Add<LibraryType, ValueType>::operator-=(Add<LibraryType, ValueType> const& other) {
-    this->addMetaVariables(other.getContainedMetaVariables());
-    internalAdd -= other.internalAdd;
-    return *this;
+template<typename ValueType>
+void Add<ValueType>::removeMetaVariables(std::set<storm::expressions::Variable> const& metaVariables) {
+    detail::call(impl_, STORM_DD_CALL(removeMetaVariables), metaVariables);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::operator/(Add<LibraryType, ValueType> const& other) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd / other.internalAdd, Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType>& Add<LibraryType, ValueType>::operator/=(Add<LibraryType, ValueType> const& other) {
-    this->addMetaVariables(other.getContainedMetaVariables());
-    internalAdd /= other.internalAdd;
-    return *this;
-}
-
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::equals(Add<LibraryType, ValueType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.equals(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::notEquals(Add<LibraryType, ValueType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.notEquals(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::less(Add<LibraryType, ValueType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.less(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::lessOrEqual(Add<LibraryType, ValueType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.lessOrEqual(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::greater(Add<LibraryType, ValueType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.greater(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::greaterOrEqual(Add<LibraryType, ValueType> const& other) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.greaterOrEqual(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::pow(Add<LibraryType, ValueType> const& other) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.pow(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::mod(Add<LibraryType, ValueType> const& other) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.mod(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::logxy(Add<LibraryType, ValueType> const& other) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.logxy(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::floor() const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.floor(), this->getContainedMetaVariables());
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::ceil() const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.ceil(), this->getContainedMetaVariables());
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, storm::RationalNumber> Add<LibraryType, ValueType>::sharpenKwekMehlhorn(uint64_t precision) const
-    requires(SupportsSharpening<LibraryType, ValueType>)
-{
-    return Add<LibraryType, storm::RationalNumber>(this->getDdManager(), internalAdd.sharpenKwekMehlhorn(static_cast<std::size_t>(precision)),
-                                                   this->getContainedMetaVariables());
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::minimum(Add<LibraryType, ValueType> const& other) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.minimum(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::maximum(Add<LibraryType, ValueType> const& other) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.maximum(other), Dd<LibraryType>::joinMetaVariables(*this, other));
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::sumAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
-    Bdd<LibraryType> cube = Bdd<LibraryType>::getCube(this->getDdManager(), metaVariables);
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.sumAbstract(cube.getInternalBdd()),
-                                       Dd<LibraryType>::subtractMetaVariables(*this, cube));
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::minAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
-    Bdd<LibraryType> cube = Bdd<LibraryType>::getCube(this->getDdManager(), metaVariables);
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.minAbstract(cube.getInternalBdd()),
-                                       Dd<LibraryType>::subtractMetaVariables(*this, cube));
-}
-
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::minAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const {
-    Bdd<LibraryType> cube = Bdd<LibraryType>::getCube(this->getDdManager(), metaVariables);
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.minAbstractRepresentative(cube.getInternalBdd()), this->getContainedMetaVariables());
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::maxAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
-    Bdd<LibraryType> cube = Bdd<LibraryType>::getCube(this->getDdManager(), metaVariables);
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.maxAbstract(cube.getInternalBdd()),
-                                       Dd<LibraryType>::subtractMetaVariables(*this, cube));
-}
-
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::maxAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const {
-    Bdd<LibraryType> cube = Bdd<LibraryType>::getCube(this->getDdManager(), metaVariables);
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.maxAbstractRepresentative(cube.getInternalBdd()), this->getContainedMetaVariables());
-}
-
-template<DdType LibraryType, typename ValueType>
-bool Add<LibraryType, ValueType>::equalModuloPrecision(Add<LibraryType, ValueType> const& other, ValueType const& precision, bool relative) const {
-    return internalAdd.equalModuloPrecision(other, precision, relative);
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::renameVariables(std::set<storm::expressions::Variable> const& from,
-                                                                         std::set<storm::expressions::Variable> const& to) const {
-    std::vector<InternalBdd<LibraryType>> fromBdds;
-    std::vector<InternalBdd<LibraryType>> toBdds;
-
-    for (auto const& metaVariable : from) {
-        STORM_LOG_THROW(this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename variable '" << metaVariable.getName() << "' that is not present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            fromBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-    for (auto const& metaVariable : to) {
-        STORM_LOG_THROW(!this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename to variable '" << metaVariable.getName() << "' that is already present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            toBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::set<storm::expressions::Variable> newContainedMetaVariables = to;
-    std::set_difference(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), from.begin(), from.end(),
-                        std::inserter(newContainedMetaVariables, newContainedMetaVariables.begin()));
-
-    STORM_LOG_THROW(fromBdds.size() == toBdds.size(), storm::exceptions::InvalidArgumentException, "Unable to rename mismatching meta variables.");
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.swapVariables(fromBdds, toBdds), newContainedMetaVariables);
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::renameVariablesAbstract(std::set<storm::expressions::Variable> const& from,
-                                                                                 std::set<storm::expressions::Variable> const& to) const {
-    std::vector<InternalBdd<LibraryType>> fromBdds;
-    std::vector<InternalBdd<LibraryType>> toBdds;
-
-    for (auto const& metaVariable : from) {
-        STORM_LOG_THROW(this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename variable '" << metaVariable.getName() << "' that is not present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            fromBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-    std::sort(fromBdds.begin(), fromBdds.end(),
-              [](InternalBdd<LibraryType> const& a, InternalBdd<LibraryType> const& b) { return a.getLevel() < b.getLevel(); });
-    for (auto const& metaVariable : to) {
-        STORM_LOG_THROW(!this->containsMetaVariable(metaVariable), storm::exceptions::InvalidOperationException,
-                        "Cannot rename to variable '" << metaVariable.getName() << "' that is already present.");
-        DdMetaVariable<LibraryType> const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        for (auto const& ddVariable : ddMetaVariable.getDdVariables()) {
-            toBdds.push_back(ddVariable.getInternalBdd());
-        }
-    }
-    std::sort(toBdds.begin(), toBdds.end(), [](InternalBdd<LibraryType> const& a, InternalBdd<LibraryType> const& b) { return a.getLevel() < b.getLevel(); });
-
-    std::set<storm::expressions::Variable> newContainedMetaVariables = to;
-    std::set_difference(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), from.begin(), from.end(),
-                        std::inserter(newContainedMetaVariables, newContainedMetaVariables.begin()));
-
-    STORM_LOG_ASSERT(fromBdds.size() >= toBdds.size(), "Unable to perform rename-abstract with mismatching sizes.");
-
-    if (fromBdds.size() == toBdds.size()) {
-        return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.permuteVariables(fromBdds, toBdds), newContainedMetaVariables);
-    } else {
-        InternalBdd<LibraryType> cube = this->getDdManager().getBddOne().getInternalBdd();
-        for (uint64_t index = toBdds.size(); index < fromBdds.size(); ++index) {
-            cube &= fromBdds[index];
-        }
-        fromBdds.resize(toBdds.size());
-
-        return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.sumAbstract(cube).permuteVariables(fromBdds, toBdds), newContainedMetaVariables);
-    }
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::swapVariables(
-    std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const {
-    std::set<storm::expressions::Variable> newContainedMetaVariables;
-    std::set<storm::expressions::Variable> deletedMetaVariables;
-    std::vector<InternalBdd<LibraryType>> from;
-    std::vector<InternalBdd<LibraryType>> to;
-    for (auto const& metaVariablePair : metaVariablePairs) {
-        DdMetaVariable<LibraryType> const& variable1 = this->getDdManager().getMetaVariable(metaVariablePair.first);
-        DdMetaVariable<LibraryType> const& variable2 = this->getDdManager().getMetaVariable(metaVariablePair.second);
-
-        // Keep track of the contained meta variables in the DD.
-        if (this->containsMetaVariable(metaVariablePair.first)) {
-            if (this->containsMetaVariable(metaVariablePair.second)) {
-                // Nothing to do here.
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::fromVector(DdManager const& ddManager, std::vector<ValueType> const& values, Odd const& odd,
+                                          std::set<storm::expressions::Variable> const& metaVariables) {
+    return std::visit(
+        [&]<DdType T>(std::unique_ptr<storm::dd::DdManagerImpl<T>> const& ptr_) -> Add<ValueType> {
+            if constexpr (BackendTraits<T>::template supportsValueType<ValueType>) {
+                return detail::lift(
+                    storm::dd::AddImpl<T, ValueType>::fromVector(*ptr_, detail::unwrap<T>(values), detail::unwrap<T>(odd), detail::unwrap<T>(metaVariables)),
+                    &ddManager);
             } else {
-                newContainedMetaVariables.insert(metaVariablePair.second);
-                deletedMetaVariables.insert(metaVariablePair.first);
+                STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::NotSupportedException, "The selected DD library does not support the requested value type.");
             }
-        } else {
-            if (!this->containsMetaVariable(metaVariablePair.second)) {
-                // Nothing to do here.
+        },
+        detail::Access::impl(ddManager));
+}
+
+template<typename ValueType>
+bool Add<ValueType>::operator==(Add<ValueType> const& other) const {
+    return std::visit(
+        [&]<DdType T>(storm::dd::AddImpl<T, ValueType> const& self_) -> bool {
+            if constexpr (BackendTraits<T>::template supportsValueType<ValueType>) {
+                return detail::lift(self_.operator==(detail::unwrap<T>(other)), manager_);
             } else {
-                newContainedMetaVariables.insert(metaVariablePair.first);
-                deletedMetaVariables.insert(metaVariablePair.second);
+                STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::NotSupportedException, "The selected DD library does not support the requested value type.");
             }
-        }
-        for (auto const& ddVariable : variable1.getDdVariables()) {
-            from.push_back(ddVariable.getInternalBdd());
-        }
-        for (auto const& ddVariable : variable2.getDdVariables()) {
-            to.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::set<storm::expressions::Variable> tmp;
-    std::set_difference(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), deletedMetaVariables.begin(),
-                        deletedMetaVariables.end(), std::inserter(tmp, tmp.begin()));
-    std::set<storm::expressions::Variable> containedMetaVariables;
-    std::set_union(tmp.begin(), tmp.end(), newContainedMetaVariables.begin(), newContainedMetaVariables.end(),
-                   std::inserter(containedMetaVariables, containedMetaVariables.begin()));
-    STORM_LOG_THROW(from.size() == to.size(), storm::exceptions::InvalidArgumentException, "Unable to swap mismatching meta variables.");
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.swapVariables(from, to), containedMetaVariables);
+        },
+        impl_);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::permuteVariables(
+template<typename ValueType>
+bool Add<ValueType>::operator!=(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator!=), other);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::operator+(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator+), other);
+}
+
+template<typename ValueType>
+Add<ValueType>& Add<ValueType>::operator+=(Add<ValueType> const& other) {
+    detail::call(impl_, STORM_DD_CALL(operator+=), other);
+    return *this;
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::operator*(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator*), other);
+}
+
+template<typename ValueType>
+Add<ValueType>& Add<ValueType>::operator*=(Add<ValueType> const& other) {
+    detail::call(impl_, STORM_DD_CALL(operator*=), other);
+    return *this;
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::operator-(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator-), other);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::operator-() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator-));
+}
+
+template<typename ValueType>
+Add<ValueType>& Add<ValueType>::operator-=(Add<ValueType> const& other) {
+    detail::call(impl_, STORM_DD_CALL(operator-=), other);
+    return *this;
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::operator/(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(operator/), other);
+}
+
+template<typename ValueType>
+Add<ValueType>& Add<ValueType>::operator/=(Add<ValueType> const& other) {
+    detail::call(impl_, STORM_DD_CALL(operator/=), other);
+    return *this;
+}
+
+template<typename ValueType>
+Bdd Add<ValueType>::equals(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(equals), other);
+}
+
+template<typename ValueType>
+Bdd Add<ValueType>::notEquals(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(notEquals), other);
+}
+
+template<typename ValueType>
+Bdd Add<ValueType>::less(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(less), other);
+}
+
+template<typename ValueType>
+Bdd Add<ValueType>::lessOrEqual(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(lessOrEqual), other);
+}
+
+template<typename ValueType>
+Bdd Add<ValueType>::greater(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(greater), other);
+}
+
+template<typename ValueType>
+Bdd Add<ValueType>::greaterOrEqual(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(greaterOrEqual), other);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::pow(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(pow), other);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::mod(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(mod), other);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::logxy(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(logxy), other);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::floor() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(floor));
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::ceil() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(ceil));
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::minimum(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(minimum), other);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::maximum(Add<ValueType> const& other) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(maximum), other);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::sumAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(sumAbstract), metaVariables);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::minAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(minAbstract), metaVariables);
+}
+
+template<typename ValueType>
+Bdd Add<ValueType>::minAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(minAbstractRepresentative), metaVariables);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::maxAbstract(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(maxAbstract), metaVariables);
+}
+
+template<typename ValueType>
+Bdd Add<ValueType>::maxAbstractRepresentative(std::set<storm::expressions::Variable> const& metaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(maxAbstractRepresentative), metaVariables);
+}
+
+template<typename ValueType>
+bool Add<ValueType>::equalModuloPrecision(Add<ValueType> const& other, ValueType const& precision, bool relative) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(equalModuloPrecision), other, precision, relative);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::renameVariables(std::set<storm::expressions::Variable> const& from, std::set<storm::expressions::Variable> const& to) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(renameVariables), from, to);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::renameVariablesAbstract(std::set<storm::expressions::Variable> const& from,
+                                                       std::set<storm::expressions::Variable> const& to) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(renameVariablesAbstract), from, to);
+}
+
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::swapVariables(
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const {
-    std::set<storm::expressions::Variable> newContainedMetaVariables;
-    std::set<storm::expressions::Variable> deletedMetaVariables;
-    std::vector<InternalBdd<LibraryType>> from;
-    std::vector<InternalBdd<LibraryType>> to;
-    for (auto const& metaVariablePair : metaVariablePairs) {
-        DdMetaVariable<LibraryType> const& variable1 = this->getDdManager().getMetaVariable(metaVariablePair.first);
-        DdMetaVariable<LibraryType> const& variable2 = this->getDdManager().getMetaVariable(metaVariablePair.second);
-
-        // Keep track of the contained meta variables in the DD.
-        if (this->containsMetaVariable(metaVariablePair.first)) {
-            deletedMetaVariables.insert(metaVariablePair.first);
-            newContainedMetaVariables.insert(metaVariablePair.second);
-        }
-
-        for (auto const& ddVariable : variable1.getDdVariables()) {
-            from.push_back(ddVariable.getInternalBdd());
-        }
-        for (auto const& ddVariable : variable2.getDdVariables()) {
-            to.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::set<storm::expressions::Variable> tmp;
-    std::set_difference(this->getContainedMetaVariables().begin(), this->getContainedMetaVariables().end(), deletedMetaVariables.begin(),
-                        deletedMetaVariables.end(), std::inserter(tmp, tmp.begin()));
-    std::set<storm::expressions::Variable> containedMetaVariables;
-    std::set_union(tmp.begin(), tmp.end(), newContainedMetaVariables.begin(), newContainedMetaVariables.end(),
-                   std::inserter(containedMetaVariables, containedMetaVariables.begin()));
-    STORM_LOG_THROW(from.size() == to.size(), storm::exceptions::InvalidArgumentException, "Unable to swap mismatching meta variables.");
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.permuteVariables(from, to), containedMetaVariables);
+    return detail::forward(manager_, impl_, STORM_DD_CALL(swapVariables), metaVariablePairs);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::multiplyMatrix(Add<LibraryType, ValueType> const& otherMatrix,
-                                                                        std::set<storm::expressions::Variable> const& summationMetaVariables) const {
-    // Create the summation variables.
-    std::vector<InternalBdd<LibraryType>> summationDdVariables;
-    for (auto const& metaVariable : summationMetaVariables) {
-        for (auto const& ddVariable : this->getDdManager().getMetaVariable(metaVariable).getDdVariables()) {
-            summationDdVariables.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::set<storm::expressions::Variable> unionOfMetaVariables = Dd<LibraryType>::joinMetaVariables(*this, otherMatrix);
-    std::set<storm::expressions::Variable> containedMetaVariables;
-    std::set_difference(unionOfMetaVariables.begin(), unionOfMetaVariables.end(), summationMetaVariables.begin(), summationMetaVariables.end(),
-                        std::inserter(containedMetaVariables, containedMetaVariables.begin()));
-
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.multiplyMatrix(otherMatrix, summationDdVariables), containedMetaVariables);
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::permuteVariables(
+    std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& metaVariablePairs) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(permuteVariables), metaVariablePairs);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::multiplyMatrix(Bdd<LibraryType> const& otherMatrix,
-                                                                        std::set<storm::expressions::Variable> const& summationMetaVariables) const {
-    // Create the summation variables.
-    std::vector<InternalBdd<LibraryType>> summationDdVariables;
-    for (auto const& metaVariable : summationMetaVariables) {
-        for (auto const& ddVariable : this->getDdManager().getMetaVariable(metaVariable).getDdVariables()) {
-            summationDdVariables.push_back(ddVariable.getInternalBdd());
-        }
-    }
-
-    std::set<storm::expressions::Variable> unionOfMetaVariables = Dd<LibraryType>::joinMetaVariables(*this, otherMatrix);
-    std::set<storm::expressions::Variable> containedMetaVariables;
-    std::set_difference(unionOfMetaVariables.begin(), unionOfMetaVariables.end(), summationMetaVariables.begin(), summationMetaVariables.end(),
-                        std::inserter(containedMetaVariables, containedMetaVariables.begin()));
-
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.multiplyMatrix(otherMatrix.getInternalBdd(), summationDdVariables),
-                                       containedMetaVariables);
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::multiplyMatrix(Add<ValueType> const& otherMatrix, std::set<storm::expressions::Variable> const& summationMetaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(multiplyMatrix), otherMatrix, summationMetaVariables);
 }
 
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::greater(ValueType const& value) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.greater(value), this->getContainedMetaVariables());
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::multiplyMatrix(Bdd const& otherMatrix, std::set<storm::expressions::Variable> const& summationMetaVariables) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(multiplyMatrix), otherMatrix, summationMetaVariables);
 }
 
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::greaterOrEqual(ValueType const& value) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.greaterOrEqual(value), this->getContainedMetaVariables());
+template<typename ValueType>
+Bdd Add<ValueType>::greater(ValueType const& value) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(greater), value);
 }
 
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::less(ValueType const& value) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.less(value), this->getContainedMetaVariables());
+template<typename ValueType>
+Bdd Add<ValueType>::greaterOrEqual(ValueType const& value) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(greaterOrEqual), value);
 }
 
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::lessOrEqual(ValueType const& value) const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.lessOrEqual(value), this->getContainedMetaVariables());
+template<typename ValueType>
+Bdd Add<ValueType>::less(ValueType const& value) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(less), value);
 }
 
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::notZero() const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.notZero(), this->getContainedMetaVariables());
+template<typename ValueType>
+Bdd Add<ValueType>::lessOrEqual(ValueType const& value) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(lessOrEqual), value);
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::constrain(Add<LibraryType, ValueType> const& constraint) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.constrain(constraint), Dd<LibraryType>::joinMetaVariables(*this, constraint));
+template<typename ValueType>
+Bdd Add<ValueType>::notZero() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(notZero));
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::restrict(Add<LibraryType, ValueType> const& constraint) const {
-    return Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.restrict(constraint), Dd<LibraryType>::joinMetaVariables(*this, constraint));
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::constrain(Add<ValueType> const& constraint) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(constrain), constraint);
 }
 
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::getSupport() const {
-    return Bdd<LibraryType>(this->getDdManager(), internalAdd.getSupport(), this->getContainedMetaVariables());
+template<typename ValueType>
+Add<ValueType> Add<ValueType>::restrict(Add<ValueType> const& constraint) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(restrict), constraint);
 }
 
-template<DdType LibraryType, typename ValueType>
-uint_fast64_t Add<LibraryType, ValueType>::getNonZeroCount() const {
-    std::size_t numberOfDdVariables = 0;
-    for (auto const& metaVariable : this->getContainedMetaVariables()) {
-        numberOfDdVariables += this->getDdManager().getMetaVariable(metaVariable).getNumberOfDdVariables();
-    }
-    return internalAdd.getNonZeroCount(numberOfDdVariables);
+template<typename ValueType>
+Bdd Add<ValueType>::getSupport() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getSupport));
 }
 
-template<DdType LibraryType, typename ValueType>
-uint_fast64_t Add<LibraryType, ValueType>::getLeafCount() const {
-    return internalAdd.getLeafCount();
+template<typename ValueType>
+uint_fast64_t Add<ValueType>::getNonZeroCount() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getNonZeroCount));
 }
 
-template<DdType LibraryType, typename ValueType>
-uint_fast64_t Add<LibraryType, ValueType>::getNodeCount() const {
-    return internalAdd.getNodeCount();
+template<typename ValueType>
+uint_fast64_t Add<ValueType>::getLeafCount() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getLeafCount));
 }
 
-template<DdType LibraryType, typename ValueType>
-ValueType Add<LibraryType, ValueType>::getMin() const {
-    return internalAdd.getMin();
+template<typename ValueType>
+uint_fast64_t Add<ValueType>::getNodeCount() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getNodeCount));
 }
 
-template<DdType LibraryType, typename ValueType>
-ValueType Add<LibraryType, ValueType>::getMax() const {
-    return internalAdd.getMax();
+template<typename ValueType>
+ValueType Add<ValueType>::getMin() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getMin));
 }
 
-template<DdType LibraryType, typename ValueType>
-void Add<LibraryType, ValueType>::setValue(storm::expressions::Variable const& metaVariable, int_fast64_t variableValue, ValueType const& targetValue) {
-    std::map<storm::expressions::Variable, int_fast64_t> metaVariableToValueMap;
-    metaVariableToValueMap.emplace(metaVariable, variableValue);
-    this->setValue(metaVariableToValueMap, targetValue);
+template<typename ValueType>
+ValueType Add<ValueType>::getMax() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getMax));
 }
 
-template<DdType LibraryType, typename ValueType>
-void Add<LibraryType, ValueType>::setValue(storm::expressions::Variable const& metaVariable1, int_fast64_t variableValue1,
-                                           storm::expressions::Variable const& metaVariable2, int_fast64_t variableValue2, ValueType const& targetValue) {
-    std::map<storm::expressions::Variable, int_fast64_t> metaVariableToValueMap;
-    metaVariableToValueMap.emplace(metaVariable1, variableValue1);
-    metaVariableToValueMap.emplace(metaVariable2, variableValue2);
-    this->setValue(metaVariableToValueMap, targetValue);
+template<typename ValueType>
+void Add<ValueType>::setValue(storm::expressions::Variable const& metaVariable, int_fast64_t variableValue, ValueType const& targetValue) {
+    detail::call(impl_, STORM_DD_CALL(setValue), metaVariable, variableValue, targetValue);
 }
 
-template<DdType LibraryType, typename ValueType>
-void Add<LibraryType, ValueType>::setValue(std::map<storm::expressions::Variable, int_fast64_t> const& metaVariableToValueMap, ValueType const& targetValue) {
-    Bdd<LibraryType> valueEncoding = this->getDdManager().getBddOne();
-    for (auto const& nameValuePair : metaVariableToValueMap) {
-        valueEncoding &= this->getDdManager().getEncoding(nameValuePair.first, nameValuePair.second);
-        // Also record that the DD now contains the meta variable.
-        this->addMetaVariable(nameValuePair.first);
-    }
-
-    internalAdd = valueEncoding.ite(this->getDdManager().getConstant(targetValue), *this);
+template<typename ValueType>
+void Add<ValueType>::setValue(storm::expressions::Variable const& metaVariable1, int_fast64_t variableValue1, storm::expressions::Variable const& metaVariable2,
+                              int_fast64_t variableValue2, ValueType const& targetValue) {
+    detail::call(impl_, STORM_DD_CALL(setValue), metaVariable1, variableValue1, metaVariable2, variableValue2, targetValue);
 }
 
-template<DdType LibraryType, typename ValueType>
-ValueType Add<LibraryType, ValueType>::getValue(std::map<storm::expressions::Variable, int_fast64_t> const& metaVariableToValueMap) const {
-    std::set<storm::expressions::Variable> remainingMetaVariables(this->getContainedMetaVariables());
-    Bdd<LibraryType> valueEncoding = this->getDdManager().getBddOne();
-    for (auto const& nameValuePair : metaVariableToValueMap) {
-        valueEncoding &= this->getDdManager().getEncoding(nameValuePair.first, nameValuePair.second);
-        if (this->containsMetaVariable(nameValuePair.first)) {
-            remainingMetaVariables.erase(nameValuePair.first);
-        }
-    }
-
-    STORM_LOG_THROW(remainingMetaVariables.empty(), storm::exceptions::InvalidArgumentException,
-                    "Cannot evaluate function for which not all inputs were given.");
-
-    Add<LibraryType, ValueType> value = *this * valueEncoding.template toAdd<ValueType>();
-    value = value.sumAbstract(this->getContainedMetaVariables());
-    return value.internalAdd.getValue();
+template<typename ValueType>
+void Add<ValueType>::setValue(std::map<storm::expressions::Variable, int_fast64_t> const& metaVariableToValueMap, ValueType const& targetValue) {
+    detail::call(impl_, STORM_DD_CALL(setValue), metaVariableToValueMap, targetValue);
 }
 
-template<DdType LibraryType, typename ValueType>
-bool Add<LibraryType, ValueType>::isOne() const {
-    return internalAdd.isOne();
+template<typename ValueType>
+ValueType Add<ValueType>::getValue(std::map<storm::expressions::Variable, int_fast64_t> const& metaVariableToValueMap) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getValue), metaVariableToValueMap);
 }
 
-template<DdType LibraryType, typename ValueType>
-bool Add<LibraryType, ValueType>::isZero() const {
-    return internalAdd.isZero();
+template<typename ValueType>
+bool Add<ValueType>::isOne() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(isOne));
 }
 
-template<DdType LibraryType, typename ValueType>
-bool Add<LibraryType, ValueType>::isConstant() const {
-    return internalAdd.isConstant();
+template<typename ValueType>
+bool Add<ValueType>::isZero() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(isZero));
 }
 
-template<DdType LibraryType, typename ValueType>
-uint_fast64_t Add<LibraryType, ValueType>::getIndex() const {
-    return internalAdd.getIndex();
+template<typename ValueType>
+bool Add<ValueType>::isConstant() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(isConstant));
 }
 
-template<DdType LibraryType, typename ValueType>
-uint_fast64_t Add<LibraryType, ValueType>::getLevel() const {
-    return internalAdd.getLevel();
+template<typename ValueType>
+uint_fast64_t Add<ValueType>::getIndex() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getIndex));
 }
 
-template<DdType LibraryType, typename ValueType>
-std::vector<ValueType> Add<LibraryType, ValueType>::toVector() const {
-    return this->toVector(this->createOdd());
+template<typename ValueType>
+uint_fast64_t Add<ValueType>::getLevel() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(getLevel));
 }
 
-template<DdType LibraryType, typename ValueType>
-std::vector<ValueType> Add<LibraryType, ValueType>::toVector(Odd const& rowOdd) const {
-    std::vector<ValueType> result(rowOdd.getTotalOffset());
-    std::vector<uint_fast64_t> ddVariableIndices = this->getSortedVariableIndices();
-    internalAdd.composeWithExplicitVector(rowOdd, ddVariableIndices, result, std::plus<ValueType>());
-    return result;
+template<typename ValueType>
+std::vector<ValueType> Add<ValueType>::toVector() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toVector));
 }
 
-template<DdType LibraryType, typename ValueType>
-std::vector<ValueType> Add<LibraryType, ValueType>::toVector(storm::dd::Add<LibraryType, ValueType> const& matrix,
-                                                             std::vector<uint_fast64_t> const& rowGroupIndices,
-                                                             std::set<storm::expressions::Variable> const& rowMetaVariables,
-                                                             std::set<storm::expressions::Variable> const& columnMetaVariables,
-                                                             std::set<storm::expressions::Variable> const& groupMetaVariables,
-                                                             storm::dd::Odd const& rowOdd) const {
-    std::vector<uint_fast64_t> ddRowVariableIndices;
-    std::vector<uint_fast64_t> ddColumnVariableIndices;
-    std::vector<uint_fast64_t> ddGroupVariableIndices;
-    std::set<storm::expressions::Variable> rowAndColumnMetaVariables;
-
-    for (auto const& variable : rowMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddRowVariableIndices.push_back(ddVariable.getIndex());
-        }
-        rowAndColumnMetaVariables.insert(variable);
-    }
-    std::sort(ddRowVariableIndices.begin(), ddRowVariableIndices.end());
-    for (auto const& variable : columnMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddColumnVariableIndices.push_back(ddVariable.getIndex());
-        }
-        rowAndColumnMetaVariables.insert(variable);
-    }
-    std::sort(ddColumnVariableIndices.begin(), ddColumnVariableIndices.end());
-    for (auto const& variable : groupMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddGroupVariableIndices.push_back(ddVariable.getIndex());
-        }
-    }
-    std::sort(ddGroupVariableIndices.begin(), ddGroupVariableIndices.end());
-
-    Bdd<LibraryType> columnVariableCube = Bdd<LibraryType>::getCube(this->getDdManager(), columnMetaVariables);
-
-    // Copy the row group indices so we can modify them.
-    std::vector<uint_fast64_t> mutableRowGroupIndices = rowGroupIndices;
-
-    // Create the explicit vector we need to fill later.
-    std::vector<ValueType> explicitVector(mutableRowGroupIndices.back());
-
-    // Next, we split the matrix into one for each group. Note that this only works if the group variables are at the very top.
-    std::vector<std::pair<InternalAdd<LibraryType, ValueType>, InternalAdd<LibraryType, ValueType>>> internalAddGroups =
-        matrix.internalAdd.splitIntoGroups(*this, ddGroupVariableIndices);
-    std::vector<std::pair<Add<LibraryType, ValueType>, Add<LibraryType, ValueType>>> groups;
-    for (auto const& internalAdd : internalAddGroups) {
-        groups.push_back(std::make_pair(Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.first, rowAndColumnMetaVariables),
-                                        Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.second, rowMetaVariables)));
-    }
-
-    std::vector<InternalAdd<LibraryType, uint_fast64_t>> statesWithGroupEnabled(groups.size());
-    for (uint_fast64_t i = 0; i < groups.size(); ++i) {
-        std::pair<Add<LibraryType, ValueType>, Add<LibraryType, ValueType>> const& ddPair = groups[i];
-        Bdd<LibraryType> matrixDdNotZero = ddPair.first.notZero();
-        Bdd<LibraryType> vectorDdNotZero = ddPair.second.notZero();
-
-        ddPair.second.internalAdd.composeWithExplicitVector(rowOdd, ddRowVariableIndices, mutableRowGroupIndices, explicitVector, std::plus<ValueType>());
-
-        InternalAdd<LibraryType, uint_fast64_t> statesWithGroupEnabled =
-            (matrixDdNotZero.existsAbstract(columnMetaVariables) || vectorDdNotZero).template toAdd<uint_fast64_t>();
-        statesWithGroupEnabled.composeWithExplicitVector(rowOdd, ddRowVariableIndices, mutableRowGroupIndices, std::plus<uint_fast64_t>());
-    }
-
-    return explicitVector;
+template<typename ValueType>
+std::vector<ValueType> Add<ValueType>::toVector(Odd const& rowOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toVector), rowOdd);
 }
 
-template<DdType LibraryType, typename ValueType>
-storm::storage::SparseMatrix<ValueType> Add<LibraryType, ValueType>::toMatrix() const {
-    std::set<storm::expressions::Variable> rowVariables;
-    std::set<storm::expressions::Variable> columnVariables;
-
-    for (auto const& variable : this->getContainedMetaVariables()) {
-        if (variable.getName().size() > 0 && variable.getName().back() == '\'') {
-            columnVariables.insert(variable);
-        } else {
-            rowVariables.insert(variable);
-        }
-    }
-
-    return toMatrix(rowVariables, columnVariables, this->sumAbstract(rowVariables).createOdd(), this->sumAbstract(columnVariables).createOdd());
+template<typename ValueType>
+std::vector<ValueType> Add<ValueType>::toVector(Add<ValueType> const& matrix, std::vector<uint_fast64_t> const& rowGroupIndices,
+                                                std::set<storm::expressions::Variable> const& rowMetaVariables,
+                                                std::set<storm::expressions::Variable> const& columnMetaVariables,
+                                                std::set<storm::expressions::Variable> const& groupMetaVariables, Odd const& rowOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toVector), matrix, rowGroupIndices, rowMetaVariables, columnMetaVariables, groupMetaVariables,
+                           rowOdd);
 }
 
-template<DdType LibraryType, typename ValueType>
-storm::storage::SparseMatrix<ValueType> Add<LibraryType, ValueType>::toMatrix(storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const {
-    std::set<storm::expressions::Variable> rowMetaVariables;
-    std::set<storm::expressions::Variable> columnMetaVariables;
-
-    for (auto const& variable : this->getContainedMetaVariables()) {
-        if (variable.getName().size() > 0 && variable.getName().back() == '\'') {
-            columnMetaVariables.insert(variable);
-        } else {
-            rowMetaVariables.insert(variable);
-        }
-    }
-
-    return toMatrix(rowMetaVariables, columnMetaVariables, rowOdd, columnOdd);
+template<typename ValueType>
+storm::storage::SparseMatrix<ValueType> Add<ValueType>::toMatrix() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toMatrix));
 }
 
-template<DdType LibraryType, typename ValueType>
-storm::storage::SparseMatrix<ValueType> Add<LibraryType, ValueType>::toMatrix(std::set<storm::expressions::Variable> const& rowMetaVariables,
-                                                                              std::set<storm::expressions::Variable> const& columnMetaVariables,
-                                                                              storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const {
-    std::vector<uint_fast64_t> ddRowVariableIndices;
-    std::vector<uint_fast64_t> ddColumnVariableIndices;
-
-    for (auto const& variable : rowMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddRowVariableIndices.push_back(ddVariable.getIndex());
-        }
-    }
-    std::sort(ddRowVariableIndices.begin(), ddRowVariableIndices.end());
-
-    for (auto const& variable : columnMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddColumnVariableIndices.push_back(ddVariable.getIndex());
-        }
-    }
-    std::sort(ddColumnVariableIndices.begin(), ddColumnVariableIndices.end());
-
-    // Prepare the vectors that represent the matrix.
-    std::vector<uint_fast64_t> rowIndications(rowOdd.getTotalOffset() + 1);
-    std::vector<storm::storage::MatrixEntry<uint_fast64_t, ValueType>> columnsAndValues(this->getNonZeroCount());
-
-    // Create a trivial row grouping.
-    std::vector<uint_fast64_t> trivialRowGroupIndices(rowIndications.size());
-    uint_fast64_t i = 0;
-    for (auto& entry : trivialRowGroupIndices) {
-        entry = i;
-        ++i;
-    }
-
-    // Count the number of elements in the rows.
-    rowIndications = this->notZero().template toAdd<uint_fast64_t>().sumAbstract(columnMetaVariables).toVector(rowOdd);
-    rowIndications.emplace_back();
-
-    // Now that we computed the number of entries in each row, compute the corresponding offsets in the entry vector.
-    uint_fast64_t tmp = 0;
-    uint_fast64_t tmp2 = 0;
-    for (uint_fast64_t i = 1; i < rowIndications.size(); ++i) {
-        tmp2 = rowIndications[i];
-        rowIndications[i] = rowIndications[i - 1] + tmp;
-        std::swap(tmp, tmp2);
-    }
-    rowIndications[0] = 0;
-
-    // Now actually fill the entry vector.
-    internalAdd.toMatrixComponents(trivialRowGroupIndices, rowIndications, columnsAndValues, rowOdd, columnOdd, ddRowVariableIndices, ddColumnVariableIndices,
-                                   true);
-
-    // Since the last call to toMatrixRec modified the rowIndications, we need to restore the correct values.
-    for (uint_fast64_t i = rowIndications.size() - 1; i > 0; --i) {
-        rowIndications[i] = rowIndications[i - 1];
-    }
-    rowIndications[0] = 0;
-
-    // Construct matrix and return result.
-    return storm::storage::SparseMatrix<ValueType>(columnOdd.getTotalOffset(), std::move(rowIndications), std::move(columnsAndValues), boost::none);
+template<typename ValueType>
+storm::storage::SparseMatrix<ValueType> Add<ValueType>::toMatrix(Odd const& rowOdd, Odd const& columnOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toMatrix), rowOdd, columnOdd);
 }
 
-template<DdType LibraryType, typename ValueType>
-storm::storage::SparseMatrix<ValueType> Add<LibraryType, ValueType>::toMatrix(std::set<storm::expressions::Variable> const& groupMetaVariables,
-                                                                              storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const {
-    std::set<storm::expressions::Variable> rowMetaVariables;
-    std::set<storm::expressions::Variable> columnMetaVariables;
-
-    for (auto const& variable : this->getContainedMetaVariables()) {
-        // If the meta variable is a group meta variable, we do not insert it into the set of row/column meta variables.
-        if (groupMetaVariables.contains(variable)) {
-            continue;
-        }
-
-        if (variable.getName().size() > 0 && variable.getName().back() == '\'') {
-            columnMetaVariables.insert(variable);
-        } else {
-            rowMetaVariables.insert(variable);
-        }
-    }
-
-    // Create the canonical row group sizes and build the matrix.
-    return toLabeledMatrix(rowMetaVariables, columnMetaVariables, groupMetaVariables, rowOdd, columnOdd).matrix;
+template<typename ValueType>
+storm::storage::SparseMatrix<ValueType> Add<ValueType>::toMatrix(std::set<storm::expressions::Variable> const& rowMetaVariables,
+                                                                 std::set<storm::expressions::Variable> const& columnMetaVariables, Odd const& rowOdd,
+                                                                 Odd const& columnOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toMatrix), rowMetaVariables, columnMetaVariables, rowOdd, columnOdd);
 }
 
-template<DdType LibraryType, typename ValueType>
-typename Add<LibraryType, ValueType>::MatrixAndLabeling Add<LibraryType, ValueType>::toLabeledMatrix(
+template<typename ValueType>
+storm::storage::SparseMatrix<ValueType> Add<ValueType>::toMatrix(std::set<storm::expressions::Variable> const& groupMetaVariables, Odd const& rowOdd,
+                                                                 Odd const& columnOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toMatrix), groupMetaVariables, rowOdd, columnOdd);
+}
+
+template<typename ValueType>
+std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> Add<ValueType>::toMatrixVector(
+    Add<ValueType> const& vector, std::set<storm::expressions::Variable> const& groupMetaVariables, Odd const& rowOdd, Odd const& columnOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toMatrixVector), vector, groupMetaVariables, rowOdd, columnOdd);
+}
+
+template<typename ValueType>
+std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> Add<ValueType>::toMatrixVector(
+    std::vector<uint_fast64_t>&& rowGroupSizes, Add<ValueType> const& vector, std::set<storm::expressions::Variable> const& rowMetaVariables,
+    std::set<storm::expressions::Variable> const& columnMetaVariables, std::set<storm::expressions::Variable> const& groupMetaVariables, Odd const& rowOdd,
+    Odd const& columnOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toMatrixVector), std::move(rowGroupSizes), vector, rowMetaVariables, columnMetaVariables,
+                           groupMetaVariables, rowOdd, columnOdd);
+}
+
+template<typename ValueType>
+std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<std::vector<ValueType>>> Add<ValueType>::toMatrixVectors(
+    std::vector<Add<ValueType>> const& vectors, std::set<storm::expressions::Variable> const& groupMetaVariables, Odd const& rowOdd,
+    Odd const& columnOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toMatrixVectors), vectors, groupMetaVariables, rowOdd, columnOdd);
+}
+
+template<typename ValueType>
+std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<std::vector<ValueType>>> Add<ValueType>::toMatrixVectors(
+    std::vector<uint_fast64_t>&& rowGroupSizes, std::vector<Add<ValueType>> const& vectors, std::set<storm::expressions::Variable> const& rowMetaVariables,
+    std::set<storm::expressions::Variable> const& columnMetaVariables, std::set<storm::expressions::Variable> const& groupMetaVariables, Odd const& rowOdd,
+    Odd const& columnOdd) const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toMatrixVectors), std::move(rowGroupSizes), vectors, rowMetaVariables, columnMetaVariables,
+                           groupMetaVariables, rowOdd, columnOdd);
+}
+
+template<typename ValueType>
+void Add<ValueType>::exportToDot(std::string const& filename, bool showVariablesIfPossible) const {
+    detail::call(impl_, STORM_DD_CALL(exportToDot), filename, showVariablesIfPossible);
+}
+
+template<typename ValueType>
+void Add<ValueType>::exportToText(std::string const& filename) const {
+    detail::call(impl_, STORM_DD_CALL(exportToText), filename);
+}
+
+template<typename ValueType>
+Bdd Add<ValueType>::toBdd() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(toBdd));
+}
+
+template<typename ValueType>
+Odd Add<ValueType>::createOdd() const {
+    return detail::forward(manager_, impl_, STORM_DD_CALL(createOdd));
+}
+
+template<typename ValueType>
+typename Add<ValueType>::MatrixAndLabeling Add<ValueType>::toLabeledMatrix(
     std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
-    std::set<storm::expressions::Variable> const& groupMetaVariables, storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd,
+    std::set<storm::expressions::Variable> const& groupMetaVariables, Odd const& rowOdd, Odd const& columnOdd,
     std::vector<std::set<storm::expressions::Variable>> const& labelMetaVariables) const {
-    std::vector<uint_fast64_t> ddRowVariableIndices;
-    std::vector<uint_fast64_t> ddColumnVariableIndices;
-    std::vector<uint_fast64_t> ddGroupVariableIndices;
-    std::vector<storm::storage::BitVector> ddLabelVariableIndicesVector;
-    std::set<storm::expressions::Variable> rowAndColumnMetaVariables;
-    bool buildLabeling = !labelMetaVariables.empty();
-    MatrixAndLabeling result;
+    return std::visit(
+        [&]<DdType T>(storm::dd::AddImpl<T, ValueType> const& self_) -> MatrixAndLabeling {
+            auto impl =
+                self_.toLabeledMatrix(detail::unwrap<T>(rowMetaVariables), detail::unwrap<T>(columnMetaVariables), detail::unwrap<T>(groupMetaVariables),
+                                      detail::unwrap<T>(rowOdd), detail::unwrap<T>(columnOdd), detail::unwrap<T>(labelMetaVariables));
+            MatrixAndLabeling result(std::move(impl.matrix));
+            result.labelings = std::move(impl.labelings);
+            return result;
+        },
+        impl_);
+}
 
-    for (auto const& variable : rowMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddRowVariableIndices.push_back(ddVariable.getIndex());
-        }
-        rowAndColumnMetaVariables.insert(variable);
-    }
-    std::sort(ddRowVariableIndices.begin(), ddRowVariableIndices.end());
-    for (auto const& variable : columnMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddColumnVariableIndices.push_back(ddVariable.getIndex());
-        }
-        rowAndColumnMetaVariables.insert(variable);
-    }
-    std::sort(ddColumnVariableIndices.begin(), ddColumnVariableIndices.end());
-    for (auto const& variable : groupMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddGroupVariableIndices.push_back(ddVariable.getIndex());
-        }
-    }
-    std::sort(ddGroupVariableIndices.begin(), ddGroupVariableIndices.end());
-    if (buildLabeling) {
-        for (auto const& labelMetaVariableSet : labelMetaVariables) {
-            std::set<uint64_t> ddLabelVariableIndicesSet;
-            for (auto const& variable : labelMetaVariableSet) {
-                DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-                for (auto const& ddVariable : metaVariable.getDdVariables()) {
-                    ddLabelVariableIndicesSet.insert(ddVariable.getIndex());
-                }
+template<typename ValueType>
+template<typename TargetValueType>
+Add<TargetValueType> Add<ValueType>::toValueType() const {
+    return std::visit(
+        [&]<DdType T>(storm::dd::AddImpl<T, ValueType> const& self_) -> Add<TargetValueType> {
+            if constexpr (std::is_same_v<TargetValueType, ValueType>) {
+                return *this;
+            } else if constexpr (BackendTraits<T>::template supportsValueType<TargetValueType>) {
+                return Add<TargetValueType>(self_.template toValueType<TargetValueType>(), manager_);
+            } else {
+                STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::NotSupportedException, "The selected DD library does not support the requested value type.");
             }
+        },
+        impl_);
+}
 
-            ddLabelVariableIndicesVector.emplace_back(ddGroupVariableIndices.size());
-            uint64_t position = 0;
-            for (auto const& index : ddGroupVariableIndices) {
-                if (ddLabelVariableIndicesSet.contains(index)) {
-                    ddLabelVariableIndicesVector.back().set(position);
-                }
-                ++position;
+template<typename ValueType>
+Add<storm::RationalNumber> Add<ValueType>::sharpenKwekMehlhorn(uint64_t precision) const {
+    return std::visit(
+        [&]<DdType T>(storm::dd::AddImpl<T, ValueType> const& self_) -> Add<storm::RationalNumber> {
+            if constexpr (SupportsSharpening<T, ValueType>) {
+                return Add<storm::RationalNumber>(self_.sharpenKwekMehlhorn(precision), manager_);
+            } else {
+                STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::NotSupportedException, "Operation not supported.");
             }
-        }
-    }
-
-    Bdd<LibraryType> columnVariableCube = Bdd<LibraryType>::getCube(this->getDdManager(), columnMetaVariables);
-
-    // Start by computing the offsets (in terms of rows) for each row group.
-    Add<LibraryType, uint_fast64_t> stateToNumberOfChoices =
-        this->notZero().existsAbstract(columnMetaVariables).template toAdd<uint_fast64_t>().sumAbstract(groupMetaVariables);
-    std::vector<uint_fast64_t> rowGroupIndices = stateToNumberOfChoices.toVector(rowOdd);
-    rowGroupIndices.resize(rowGroupIndices.size() + 1);
-    uint_fast64_t tmp = 0;
-    uint_fast64_t tmp2 = 0;
-    for (uint_fast64_t i = 1; i < rowGroupIndices.size(); ++i) {
-        tmp2 = rowGroupIndices[i];
-        rowGroupIndices[i] = rowGroupIndices[i - 1] + tmp;
-        std::swap(tmp, tmp2);
-    }
-    rowGroupIndices[0] = 0;
-
-    // Next, we split the matrix into one for each group. Note that this only works if the group variables are
-    // at the very top.
-    std::vector<InternalAdd<LibraryType, ValueType>> internalAddGroups = internalAdd.splitIntoGroups(ddGroupVariableIndices);
-    std::vector<Add<LibraryType, ValueType>> groups;
-    for (auto const& internalAdd : internalAddGroups) {
-        groups.push_back(Add<LibraryType, ValueType>(this->getDdManager(), internalAdd, rowAndColumnMetaVariables));
-    }
-
-    // Create the group labelings if requested.
-    std::vector<std::vector<uint64_t>> groupLabelings;
-    if (buildLabeling) {
-        for (auto const& ddLabelVariableIndices : ddLabelVariableIndicesVector) {
-            groupLabelings.emplace_back(internalAdd.decodeGroupLabels(ddGroupVariableIndices, ddLabelVariableIndices));
-            STORM_LOG_ASSERT(groupLabelings.back().size() == groups.size(), "Mismatching label sizes.");
-        }
-    }
-
-    // Create the actual storage for the non-zero entries.
-    std::vector<storm::storage::MatrixEntry<uint_fast64_t, ValueType>> columnsAndValues(this->getNonZeroCount());
-
-    // Now compute the indices at which the individual rows start.
-    std::vector<uint_fast64_t> rowIndications(rowGroupIndices.back() + 1);
-
-    if (buildLabeling) {
-        for (uint64_t i = 0; i < labelMetaVariables.size(); ++i) {
-            result.labelings.emplace_back(rowGroupIndices.back());
-        }
-    }
-
-    std::vector<InternalAdd<LibraryType, uint_fast64_t>> statesWithGroupEnabled(groups.size());
-    InternalAdd<LibraryType, uint_fast64_t> stateToRowGroupCount = this->getDdManager().template getAddZero<uint_fast64_t>();
-    for (uint_fast64_t i = 0; i < groups.size(); ++i) {
-        auto const& group = groups[i];
-        auto groupNotZero = group.notZero();
-
-        std::vector<uint64_t> tmpRowIndications = groupNotZero.template toAdd<uint_fast64_t>().sumAbstract(columnMetaVariables).toVector(rowOdd);
-        for (uint64_t offset = 0; offset < tmpRowIndications.size(); ++offset) {
-            rowIndications[rowGroupIndices[offset]] += tmpRowIndications[offset];
-        }
-
-        statesWithGroupEnabled[i] = groupNotZero.existsAbstract(columnMetaVariables).template toAdd<uint_fast64_t>();
-        if (buildLabeling) {
-            for (uint64_t j = 0; j < labelMetaVariables.size(); ++j) {
-                uint64_t currentLabel = groupLabelings[j][i];
-                statesWithGroupEnabled[i].forEach(rowOdd, ddRowVariableIndices,
-                                                  [currentLabel, &rowGroupIndices, &result, j](uint64_t const& offset, uint_fast64_t const& value) {
-                                                      result.labelings[j][rowGroupIndices[offset]] = currentLabel;
-                                                  });
-            }
-        }
-        statesWithGroupEnabled[i].composeWithExplicitVector(rowOdd, ddRowVariableIndices, rowGroupIndices, std::plus<uint_fast64_t>());
-    }
-
-    // Since we modified the rowGroupIndices, we need to restore the correct values.
-    stateToNumberOfChoices.internalAdd.composeWithExplicitVector(rowOdd, ddRowVariableIndices, rowGroupIndices, std::minus<uint_fast64_t>());
-
-    // Now that we computed the number of entries in each row, compute the corresponding offsets in the entry vector.
-    tmp = 0;
-    tmp2 = 0;
-    for (uint_fast64_t i = 1; i < rowIndications.size(); ++i) {
-        tmp2 = rowIndications[i];
-        rowIndications[i] = rowIndications[i - 1] + tmp;
-        std::swap(tmp, tmp2);
-    }
-    rowIndications[0] = 0;
-
-    // Now actually fill the entry vector.
-    for (uint_fast64_t i = 0; i < groups.size(); ++i) {
-        auto const& group = groups[i];
-
-        group.internalAdd.toMatrixComponents(rowGroupIndices, rowIndications, columnsAndValues, rowOdd, columnOdd, ddRowVariableIndices,
-                                             ddColumnVariableIndices, true);
-
-        statesWithGroupEnabled[i].composeWithExplicitVector(rowOdd, ddRowVariableIndices, rowGroupIndices, std::plus<uint_fast64_t>());
-    }
-
-    // Since we modified the rowGroupIndices, we need to restore the correct values.
-    stateToNumberOfChoices.internalAdd.composeWithExplicitVector(rowOdd, ddRowVariableIndices, rowGroupIndices, std::minus<uint_fast64_t>());
-
-    // Since the last call to toMatrixRec modified the rowIndications, we need to restore the correct values.
-    for (uint_fast64_t i = rowIndications.size() - 1; i > 0; --i) {
-        rowIndications[i] = rowIndications[i - 1];
-    }
-    rowIndications[0] = 0;
-
-    // Move-construct matrix and return.
-    result.matrix =
-        storm::storage::SparseMatrix<ValueType>(columnOdd.getTotalOffset(), std::move(rowIndications), std::move(columnsAndValues), std::move(rowGroupIndices));
-    return result;
+        },
+        impl_);
 }
 
-template<DdType LibraryType, typename ValueType>
-std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> Add<LibraryType, ValueType>::toMatrixVector(
-    storm::dd::Add<LibraryType, ValueType> const& vector, std::set<storm::expressions::Variable> const& groupMetaVariables, storm::dd::Odd const& rowOdd,
-    storm::dd::Odd const& columnOdd) const {
-    std::set<storm::expressions::Variable> rowMetaVariables;
-    std::set<storm::expressions::Variable> columnMetaVariables;
-
-    for (auto const& variable : this->getContainedMetaVariables()) {
-        // If the meta variable is a group meta variable, we do not insert it into the set of row/column meta variables.
-        if (groupMetaVariables.contains(variable)) {
-            continue;
-        }
-
-        if (variable.getName().size() > 0 && variable.getName().back() == '\'') {
-            columnMetaVariables.insert(variable);
-        } else {
-            rowMetaVariables.insert(variable);
-        }
-    }
-
-    // Create the canonical row group sizes and build the matrix.
-    return toMatrixVector(vector, rowMetaVariables, columnMetaVariables, groupMetaVariables, rowOdd, columnOdd);
+template<typename ValueType>
+AddIterator<ValueType> Add<ValueType>::begin(bool enumerateDontCareMetaVariables) const {
+    return std::visit(
+        [&]<DdType T>(storm::dd::AddImpl<T, ValueType> const& self_) -> AddIterator<ValueType> {
+            return AddIterator<ValueType>(self_.begin(enumerateDontCareMetaVariables));
+        },
+        impl_);
 }
 
-template<DdType LibraryType, typename ValueType>
-std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> Add<LibraryType, ValueType>::toMatrixVector(
-    storm::dd::Add<LibraryType, ValueType> const& vector, std::set<storm::expressions::Variable> const& rowMetaVariables,
-    std::set<storm::expressions::Variable> const& columnMetaVariables, std::set<storm::expressions::Variable> const& groupMetaVariables,
-    storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const {
-    // Count how many choices each row group has.
-    std::vector<uint_fast64_t> rowGroupIndices = (this->notZero().existsAbstract(columnMetaVariables) || vector.notZero())
-                                                     .template toAdd<uint_fast64_t>()
-                                                     .sumAbstract(groupMetaVariables)
-                                                     .toVector(rowOdd);
-    return toMatrixVector(std::move(rowGroupIndices), vector, rowMetaVariables, columnMetaVariables, groupMetaVariables, rowOdd, columnOdd);
+template<typename ValueType>
+AddIterator<ValueType> Add<ValueType>::end() const {
+    return std::visit([&]<DdType T>(storm::dd::AddImpl<T, ValueType> const& self_) -> AddIterator<ValueType> { return AddIterator<ValueType>(self_.end()); },
+                      impl_);
 }
 
-template<DdType LibraryType, typename ValueType>
-std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<ValueType>> Add<LibraryType, ValueType>::toMatrixVector(
-    std::vector<uint_fast64_t>&& rowGroupIndices, storm::dd::Add<LibraryType, ValueType> const& vector,
-    std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
-    std::set<storm::expressions::Variable> const& groupMetaVariables, storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const {
-    auto resultAsVector = toMatrixVectors(std::move(rowGroupIndices), {vector}, rowMetaVariables, columnMetaVariables, groupMetaVariables, rowOdd, columnOdd);
-    return std::make_pair(resultAsVector.first, resultAsVector.second.front());
-}
-
-template<DdType LibraryType, typename ValueType>
-std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<std::vector<ValueType>>> Add<LibraryType, ValueType>::toMatrixVectors(
-    std::vector<storm::dd::Add<LibraryType, ValueType>> const& vectors, std::set<storm::expressions::Variable> const& groupMetaVariables,
-    storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const {
-    std::set<storm::expressions::Variable> rowMetaVariables;
-    std::set<storm::expressions::Variable> columnMetaVariables;
-
-    for (auto const& variable : this->getContainedMetaVariables()) {
-        // If the meta variable is a group meta variable, we do not insert it into the set of row/column meta variables.
-        if (groupMetaVariables.contains(variable)) {
-            continue;
-        }
-
-        if (variable.getName().size() > 0 && variable.getName().back() == '\'') {
-            columnMetaVariables.insert(variable);
-        } else {
-            rowMetaVariables.insert(variable);
-        }
-    }
-    // Count how many choices each row group has.
-    Bdd<LibraryType> vectorsNotZero = this->getDdManager().getBddZero();
-    for (auto const& v : vectors) {
-        vectorsNotZero |= v.notZero();
-    }
-    std::vector<uint_fast64_t> rowGroupIndices = (this->notZero().existsAbstract(columnMetaVariables) || vectorsNotZero)
-                                                     .template toAdd<uint_fast64_t>()
-                                                     .sumAbstract(groupMetaVariables)
-                                                     .toVector(rowOdd);
-    return toMatrixVectors(std::move(rowGroupIndices), vectors, rowMetaVariables, columnMetaVariables, groupMetaVariables, rowOdd, columnOdd);
-}
-
-template<DdType LibraryType, typename ValueType>
-std::pair<storm::storage::SparseMatrix<ValueType>, std::vector<std::vector<ValueType>>> Add<LibraryType, ValueType>::toMatrixVectors(
-    std::vector<uint_fast64_t>&& rowGroupIndices, std::vector<storm::dd::Add<LibraryType, ValueType>> const& vectors,
-    std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
-    std::set<storm::expressions::Variable> const& groupMetaVariables, storm::dd::Odd const& rowOdd, storm::dd::Odd const& columnOdd) const {
-    std::vector<uint_fast64_t> ddRowVariableIndices;
-    std::vector<uint_fast64_t> ddColumnVariableIndices;
-    std::vector<uint_fast64_t> ddGroupVariableIndices;
-    std::set<storm::expressions::Variable> rowAndColumnMetaVariables;
-
-    for (auto const& variable : rowMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddRowVariableIndices.push_back(ddVariable.getIndex());
-        }
-        rowAndColumnMetaVariables.insert(variable);
-    }
-    std::sort(ddRowVariableIndices.begin(), ddRowVariableIndices.end());
-    for (auto const& variable : columnMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddColumnVariableIndices.push_back(ddVariable.getIndex());
-        }
-        rowAndColumnMetaVariables.insert(variable);
-    }
-    std::sort(ddColumnVariableIndices.begin(), ddColumnVariableIndices.end());
-    for (auto const& variable : groupMetaVariables) {
-        DdMetaVariable<LibraryType> const& metaVariable = this->getDdManager().getMetaVariable(variable);
-        for (auto const& ddVariable : metaVariable.getDdVariables()) {
-            ddGroupVariableIndices.push_back(ddVariable.getIndex());
-        }
-    }
-    std::sort(ddGroupVariableIndices.begin(), ddGroupVariableIndices.end());
-
-    Bdd<LibraryType> columnVariableCube = Bdd<LibraryType>::getCube(this->getDdManager(), columnMetaVariables);
-
-    // Transform the row group sizes to the actual row group indices.
-    rowGroupIndices.resize(rowGroupIndices.size() + 1);
-    uint_fast64_t tmp = 0;
-    uint_fast64_t tmp2 = 0;
-    for (uint_fast64_t i = 1; i < rowGroupIndices.size(); ++i) {
-        tmp2 = rowGroupIndices[i];
-        rowGroupIndices[i] = rowGroupIndices[i - 1] + tmp;
-        std::swap(tmp, tmp2);
-    }
-    rowGroupIndices[0] = 0;
-
-    // Create the explicit vectors we need to fill later.
-    std::vector<std::vector<ValueType>> explicitVectors(vectors.size());
-    for (auto& v : explicitVectors) {
-        v.resize(rowGroupIndices.back());
-    }
-
-    // Next, we split the matrix into one for each group. Note that this only works if the group variables are at the very top.
-    std::vector<std::vector<Add<LibraryType, ValueType>>> groups;
-    if (vectors.size() == 1) {
-        // This version potentially has slightly reduced overhead
-        std::vector<std::pair<InternalAdd<LibraryType, ValueType>, InternalAdd<LibraryType, ValueType>>> internalAddGroups =
-            internalAdd.splitIntoGroups(vectors.front(), ddGroupVariableIndices);
-        for (auto const& internalAdd : internalAddGroups) {
-            groups.push_back({Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.second, rowMetaVariables),
-                              Add<LibraryType, ValueType>(this->getDdManager(), internalAdd.first, rowAndColumnMetaVariables)});
-        }
-    } else {
-        std::vector<InternalAdd<LibraryType, ValueType>> internalVectors;
-        for (Add<LibraryType, ValueType> const& v : vectors) {
-            internalVectors.push_back(v.getInternalAdd());
-        }
-        std::vector<std::vector<InternalAdd<LibraryType, ValueType>>> internalAddGroups = internalAdd.splitIntoGroups(internalVectors, ddGroupVariableIndices);
-        for (auto const& internalAddGroup : internalAddGroups) {
-            STORM_LOG_ASSERT(internalAddGroup.size() == vectors.size() + 1, "Unexpected group size.");
-            std::vector<Add<LibraryType, ValueType>> group;
-            for (uint64_t vectorIndex = 0; vectorIndex < vectors.size(); ++vectorIndex) {
-                group.push_back(Add<LibraryType, ValueType>(this->getDdManager(), internalAddGroup[vectorIndex], rowMetaVariables));
-            }
-            // The last group member corresponds to the matrix.
-            group.push_back(Add<LibraryType, ValueType>(this->getDdManager(), internalAddGroup.back(), rowAndColumnMetaVariables));
-            groups.push_back(std::move(group));
-        }
-    }
-
-    // Create the actual storage for the non-zero entries.
-    std::vector<storm::storage::MatrixEntry<uint_fast64_t, ValueType>> columnsAndValues(this->getNonZeroCount());
-
-    // Now compute the indices at which the individual rows start.
-    std::vector<uint_fast64_t> rowIndications(rowGroupIndices.back() + 1);
-
-    std::vector<InternalAdd<LibraryType, uint_fast64_t>> statesWithGroupEnabled(groups.size());
-    InternalAdd<LibraryType, uint_fast64_t> stateToRowGroupCount = this->getDdManager().template getAddZero<uint_fast64_t>();
-    for (uint_fast64_t i = 0; i < groups.size(); ++i) {
-        std::vector<Add<LibraryType, ValueType>> const& group = groups[i];
-        Bdd<LibraryType> matrixDdNotZero = group.back().notZero();
-
-        std::vector<uint64_t> tmpRowIndications = matrixDdNotZero.template toAdd<uint_fast64_t>().sumAbstract(columnMetaVariables).toVector(rowOdd);
-        for (uint64_t offset = 0; offset < tmpRowIndications.size(); ++offset) {
-            rowIndications[rowGroupIndices[offset]] += tmpRowIndications[offset];
-        }
-
-        Bdd<LibraryType> vectorDdNotZero = this->getDdManager().getBddZero();
-        for (uint64_t vectorIndex = 0; vectorIndex < vectors.size(); ++vectorIndex) {
-            vectorDdNotZero |= group[vectorIndex].notZero();
-            group[vectorIndex].internalAdd.composeWithExplicitVector(rowOdd, ddRowVariableIndices, rowGroupIndices, explicitVectors[vectorIndex],
-                                                                     std::plus<ValueType>());
-        }
-
-        statesWithGroupEnabled[i] = (matrixDdNotZero.existsAbstract(columnMetaVariables) || vectorDdNotZero).template toAdd<uint_fast64_t>();
-        stateToRowGroupCount += statesWithGroupEnabled[i];
-        statesWithGroupEnabled[i].composeWithExplicitVector(rowOdd, ddRowVariableIndices, rowGroupIndices, std::plus<uint_fast64_t>());
-    }
-
-    // Since we modified the rowGroupIndices, we need to restore the correct values.
-    stateToRowGroupCount.composeWithExplicitVector(rowOdd, ddRowVariableIndices, rowGroupIndices, std::minus<uint_fast64_t>());
-
-    // Now that we computed the number of entries in each row, compute the corresponding offsets in the entry vector.
-    tmp = 0;
-    tmp2 = 0;
-    for (uint_fast64_t i = 1; i < rowIndications.size(); ++i) {
-        tmp2 = rowIndications[i];
-        rowIndications[i] = rowIndications[i - 1] + tmp;
-        std::swap(tmp, tmp2);
-    }
-    rowIndications[0] = 0;
-
-    // Now actually fill the entry vector.
-    for (uint_fast64_t i = 0; i < groups.size(); ++i) {
-        auto const& dd = groups[i].back();
-
-        dd.internalAdd.toMatrixComponents(rowGroupIndices, rowIndications, columnsAndValues, rowOdd, columnOdd, ddRowVariableIndices, ddColumnVariableIndices,
-                                          true);
-        statesWithGroupEnabled[i].composeWithExplicitVector(rowOdd, ddRowVariableIndices, rowGroupIndices, std::plus<uint_fast64_t>());
-    }
-
-    // Since we modified the rowGroupIndices, we need to restore the correct values.
-    stateToRowGroupCount.composeWithExplicitVector(rowOdd, ddRowVariableIndices, rowGroupIndices, std::minus<uint_fast64_t>());
-
-    // Since the last call to toMatrixRec modified the rowIndications, we need to restore the correct values.
-    for (uint_fast64_t i = rowIndications.size() - 1; i > 0; --i) {
-        rowIndications[i] = rowIndications[i - 1];
-    }
-    rowIndications[0] = 0;
-
-    return std::make_pair(
-        storm::storage::SparseMatrix<ValueType>(columnOdd.getTotalOffset(), std::move(rowIndications), std::move(columnsAndValues), std::move(rowGroupIndices)),
-        std::move(explicitVectors));
-}
-
-template<DdType LibraryType, typename ValueType>
-void Add<LibraryType, ValueType>::exportToDot(std::string const& filename, bool showVariablesIfPossible) const {
-    internalAdd.exportToDot(filename, this->getDdManager().getDdVariableNames(), showVariablesIfPossible);
-}
-
-template<DdType LibraryType, typename ValueType>
-void Add<LibraryType, ValueType>::exportToText(std::string const& filename) const {
-    internalAdd.exportToText(filename);
-}
-
-template<DdType LibraryType, typename ValueType>
-AddIterator<LibraryType, ValueType> Add<LibraryType, ValueType>::begin(bool enumerateDontCareMetaVariables) const {
-    uint_fast64_t numberOfDdVariables = 0;
-    for (auto const& metaVariable : this->getContainedMetaVariables()) {
-        auto const& ddMetaVariable = this->getDdManager().getMetaVariable(metaVariable);
-        numberOfDdVariables += ddMetaVariable.getNumberOfDdVariables();
-    }
-
-    return internalAdd.begin(this->getDdManager(), Bdd<LibraryType>::getCube(this->getDdManager(), this->getContainedMetaVariables()).getInternalBdd(),
-                             numberOfDdVariables, this->getContainedMetaVariables(), enumerateDontCareMetaVariables);
-}
-
-template<DdType LibraryType, typename ValueType>
-AddIterator<LibraryType, ValueType> Add<LibraryType, ValueType>::end() const {
-    return internalAdd.end(this->getDdManager());
-}
-
-template<DdType LibraryType, typename ValueType>
-std::ostream& operator<<(std::ostream& out, Add<LibraryType, ValueType> const& add) {
-    out << "ADD [" << add.getInternalAdd().getStringId() << "] with " << add.getNonZeroCount() << " nnz, " << add.getNodeCount() << " nodes, "
-        << add.getLeafCount() << " leaves\n";
-    std::vector<std::string> variableNames;
-    for (auto const& variable : add.getContainedMetaVariables()) {
-        variableNames.push_back(variable.getName());
-    }
-    out << "contained variables: " << boost::algorithm::join(variableNames, ", ") << '\n';
+template<typename ValueType>
+std::ostream& operator<<(std::ostream& out, Add<ValueType> const& add) {
+    std::visit([&]<DdType T>(storm::dd::AddImpl<T, ValueType> const& self_) { out << self_; }, add.impl_);
     return out;
 }
 
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType> Add<LibraryType, ValueType>::fromVector(DdManager<LibraryType> const& ddManager, std::vector<ValueType> const& values,
-                                                                    Odd const& odd, std::set<storm::expressions::Variable> const& metaVariables) {
-    return Add<LibraryType, ValueType>(ddManager,
-                                       InternalAdd<LibraryType, ValueType>::fromVector(ddManager.getInternalDdManagerPointer(), values, odd,
-                                                                                       ddManager.getSortedVariableIndices(metaVariables)),
-                                       metaVariables);
-}
+template class Add<double>;
+template class Add<uint_fast64_t>;
+template class Add<storm::RationalNumber>;
+template class Add<storm::RationalFunction>;
 
-template<DdType LibraryType, typename ValueType>
-Bdd<LibraryType> Add<LibraryType, ValueType>::toBdd() const {
-    return this->notZero();
-}
+template Add<double> Add<storm::RationalNumber>::toValueType<double>() const;
+template Add<double> Add<storm::RationalFunction>::toValueType<double>() const;
+template Add<double> Add<double>::toValueType<double>() const;
+template Add<uint_fast64_t> Add<uint_fast64_t>::toValueType<uint_fast64_t>() const;
+template Add<storm::RationalNumber> Add<double>::toValueType<storm::RationalNumber>() const;
+template Add<storm::RationalNumber> Add<storm::RationalNumber>::toValueType<storm::RationalNumber>() const;
+template Add<storm::RationalFunction> Add<storm::RationalFunction>::toValueType<storm::RationalFunction>() const;
 
-template<DdType LibraryType, typename ValueType>
-Odd Add<LibraryType, ValueType>::createOdd() const {
-    return internalAdd.createOdd(this->getSortedVariableIndices());
-}
+template std::ostream& operator<<(std::ostream& out, Add<double> const& add);
+template std::ostream& operator<<(std::ostream& out, Add<uint_fast64_t> const& add);
+template std::ostream& operator<<(std::ostream& out, Add<storm::RationalNumber> const& add);
+template std::ostream& operator<<(std::ostream& out, Add<storm::RationalFunction> const& add);
 
-template<DdType LibraryType, typename ValueType>
-InternalAdd<LibraryType, ValueType> const& Add<LibraryType, ValueType>::getInternalAdd() const {
-    return internalAdd;
-}
-
-template<DdType LibraryType, typename ValueType>
-InternalDdManager<LibraryType> const& Add<LibraryType, ValueType>::getInternalDdManager() const {
-    return internalAdd.getInternalDdManager();
-}
-
-template<DdType LibraryType, typename ValueType>
-Add<LibraryType, ValueType>::operator InternalAdd<LibraryType, ValueType>() const {
-    return internalAdd;
-}
-
-template<DdType LibraryType, typename ValueType>
-template<typename TargetValueType>
-std::enable_if_t<std::is_same_v<TargetValueType, ValueType>, Add<LibraryType, TargetValueType>> Add<LibraryType, ValueType>::toValueType() const {
-    return *this;
-}
-
-template<DdType LibraryType, typename ValueType>
-template<typename TargetValueType>
-std::enable_if_t<!std::is_same_v<TargetValueType, ValueType>, Add<LibraryType, TargetValueType>> Add<LibraryType, ValueType>::toValueType() const {
-    return Add<LibraryType, TargetValueType>(this->getDdManager(), internalAdd.template toValueType<TargetValueType>(), this->getContainedMetaVariables());
-}
-
-template class Add<storm::dd::DdType::CUDD, double>;
-template std::ostream& operator<<(std::ostream& out, Add<storm::dd::DdType::CUDD, double> const& add);
-template class Add<storm::dd::DdType::CUDD, uint_fast64_t>;
-
-template class Add<storm::dd::DdType::Sylvan, double>;
-template std::ostream& operator<<(std::ostream& out, Add<storm::dd::DdType::Sylvan, double> const& add);
-template class Add<storm::dd::DdType::Sylvan, uint_fast64_t>;
-
-template class Add<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template std::ostream& operator<<(std::ostream& out, Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& add);
-template class Add<storm::dd::DdType::Sylvan, storm::RationalFunction>;
-template std::ostream& operator<<(std::ostream& out, Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& add);
-
-template Add<storm::dd::DdType::Sylvan, storm::RationalNumber> Add<storm::dd::DdType::Sylvan, storm::RationalNumber>::toValueType<storm::RationalNumber>()
-    const;
-template Add<storm::dd::DdType::Sylvan, storm::RationalNumber> Add<storm::dd::DdType::Sylvan, double>::toValueType<storm::RationalNumber>() const;
-template Add<storm::dd::DdType::Sylvan, double> Add<storm::dd::DdType::Sylvan, storm::RationalNumber>::toValueType<double>() const;
-template Add<storm::dd::DdType::Sylvan, double> Add<storm::dd::DdType::Sylvan, storm::RationalFunction>::toValueType<double>() const;
 }  // namespace dd
 }  // namespace storm

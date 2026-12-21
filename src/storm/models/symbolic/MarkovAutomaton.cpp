@@ -10,35 +10,33 @@ namespace storm {
 namespace models {
 namespace symbolic {
 
-template<storm::dd::DdType Type, typename ValueType>
-MarkovAutomaton<Type, ValueType>::MarkovAutomaton(
-    std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> markovianMarker, storm::dd::Bdd<Type> reachableStates,
-    storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
-    std::set<storm::expressions::Variable> const& rowVariables, std::shared_ptr<storm::adapters::AddExpressionAdapter<Type, ValueType>> rowExpressionAdapter,
-    std::set<storm::expressions::Variable> const& columnVariables,
+template<typename ValueType>
+MarkovAutomaton<ValueType>::MarkovAutomaton(
+    std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd markovianMarker, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates,
+    storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+    std::shared_ptr<storm::adapters::AddExpressionAdapter<ValueType>> rowExpressionAdapter, std::set<storm::expressions::Variable> const& columnVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
     std::set<storm::expressions::Variable> const& nondeterminismVariables, std::map<std::string, storm::expressions::Expression> labelToExpressionMap,
     std::unordered_map<std::string, RewardModelType> const& rewardModels)
-    : NondeterministicModel<Type, ValueType>(storm::models::ModelType::MarkovAutomaton, manager, reachableStates, initialStates, deadlockStates,
-                                             transitionMatrix, rowVariables, rowExpressionAdapter, columnVariables, rowColumnMetaVariablePairs,
-                                             nondeterminismVariables, labelToExpressionMap, rewardModels),
+    : NondeterministicModel<ValueType>(storm::models::ModelType::MarkovAutomaton, manager, reachableStates, initialStates, deadlockStates, transitionMatrix,
+                                       rowVariables, rowExpressionAdapter, columnVariables, rowColumnMetaVariablePairs, nondeterminismVariables,
+                                       labelToExpressionMap, rewardModels),
       markovianMarker(markovianMarker) {
     // Compute all Markovian info.
     computeMarkovianChoicesAndStates();
     convertToExitRatesAndProbabilities();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-MarkovAutomaton<Type, ValueType>::MarkovAutomaton(
-    std::shared_ptr<storm::dd::DdManager<Type>> manager, storm::dd::Bdd<Type> markovianMarker, storm::dd::Bdd<Type> reachableStates,
-    storm::dd::Bdd<Type> initialStates, storm::dd::Bdd<Type> deadlockStates, storm::dd::Add<Type, ValueType> transitionMatrix,
-    std::set<storm::expressions::Variable> const& rowVariables, std::set<storm::expressions::Variable> const& columnVariables,
+template<typename ValueType>
+MarkovAutomaton<ValueType>::MarkovAutomaton(
+    std::shared_ptr<storm::dd::DdManager> manager, storm::dd::Bdd markovianMarker, storm::dd::Bdd reachableStates, storm::dd::Bdd initialStates,
+    storm::dd::Bdd deadlockStates, storm::dd::Add<ValueType> transitionMatrix, std::set<storm::expressions::Variable> const& rowVariables,
+    std::set<storm::expressions::Variable> const& columnVariables,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs,
-    std::set<storm::expressions::Variable> const& nondeterminismVariables, std::map<std::string, storm::dd::Bdd<Type>> labelToBddMap,
-    std::unordered_map<std::string, RewardModelType> const& rewardModels, std::optional<storm::dd::Add<Type, ValueType>> exitRateVector)
-    : NondeterministicModel<Type, ValueType>(storm::models::ModelType::MarkovAutomaton, manager, reachableStates, initialStates, deadlockStates,
-                                             transitionMatrix, rowVariables, columnVariables, rowColumnMetaVariablePairs, nondeterminismVariables,
-                                             labelToBddMap, rewardModels),
+    std::set<storm::expressions::Variable> const& nondeterminismVariables, std::map<std::string, storm::dd::Bdd> labelToBddMap,
+    std::unordered_map<std::string, RewardModelType> const& rewardModels, std::optional<storm::dd::Add<ValueType>> exitRateVector)
+    : NondeterministicModel<ValueType>(storm::models::ModelType::MarkovAutomaton, manager, reachableStates, initialStates, deadlockStates, transitionMatrix,
+                                       rowVariables, columnVariables, rowColumnMetaVariablePairs, nondeterminismVariables, labelToBddMap, rewardModels),
       markovianMarker(markovianMarker) {
     computeMarkovianChoicesAndStates();
     if (exitRateVector) {
@@ -50,8 +48,8 @@ MarkovAutomaton<Type, ValueType>::MarkovAutomaton(
     }
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void MarkovAutomaton<Type, ValueType>::computeMarkovianChoicesAndStates() {
+template<typename ValueType>
+void MarkovAutomaton<ValueType>::computeMarkovianChoicesAndStates() {
     // Compute the Markovian choices.
     this->markovianChoices = this->getQualitativeTransitionMatrix() && this->markovianMarker;
 
@@ -65,8 +63,8 @@ void MarkovAutomaton<Type, ValueType>::computeMarkovianChoicesAndStates() {
     this->markovianStates = markovianChoices.existsAbstract(columnAndNondeterminsmVariables);
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-void MarkovAutomaton<Type, ValueType>::convertToExitRatesAndProbabilities() {
+template<typename ValueType>
+void MarkovAutomaton<ValueType>::convertToExitRatesAndProbabilities() {
     std::set<storm::expressions::Variable> columnAndNondeterminsmVariables;
     std::set_union(this->getColumnVariables().begin(), this->getColumnVariables().end(), this->getNondeterminismVariables().begin(),
                    this->getNondeterminismVariables().end(), std::inserter(columnAndNondeterminsmVariables, columnAndNondeterminsmVariables.begin()));
@@ -79,57 +77,57 @@ void MarkovAutomaton<Type, ValueType>::convertToExitRatesAndProbabilities() {
     this->transitionMatrix = this->transitionMatrix / this->markovianChoices.ite(this->exitRateVector, this->getManager().template getAddOne<ValueType>());
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& MarkovAutomaton<Type, ValueType>::getMarkovianMarker() const {
+template<typename ValueType>
+storm::dd::Bdd const& MarkovAutomaton<ValueType>::getMarkovianMarker() const {
     return this->markovianMarker;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& MarkovAutomaton<Type, ValueType>::getMarkovianStates() const {
+template<typename ValueType>
+storm::dd::Bdd const& MarkovAutomaton<ValueType>::getMarkovianStates() const {
     return this->markovianStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& MarkovAutomaton<Type, ValueType>::getMarkovianChoices() const {
+template<typename ValueType>
+storm::dd::Bdd const& MarkovAutomaton<ValueType>::getMarkovianChoices() const {
     return this->markovianChoices;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> const& MarkovAutomaton<Type, ValueType>::getProbabilisticStates() const {
+template<typename ValueType>
+storm::dd::Bdd const& MarkovAutomaton<ValueType>::getProbabilisticStates() const {
     return this->markovianStates;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool MarkovAutomaton<Type, ValueType>::hasHybridStates() const {
+template<typename ValueType>
+bool MarkovAutomaton<ValueType>::hasHybridStates() const {
     return !(this->probabilisticStates && this->markovianStates).isZero();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-bool MarkovAutomaton<Type, ValueType>::isClosed() {
+template<typename ValueType>
+bool MarkovAutomaton<ValueType>::isClosed() {
     return !this->hasHybridStates();
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-MarkovAutomaton<Type, ValueType> MarkovAutomaton<Type, ValueType>::close() {
+template<typename ValueType>
+MarkovAutomaton<ValueType> MarkovAutomaton<ValueType>::close() {
     // Create the new transition matrix by deleting all Markovian transitions from probabilistic states.
-    storm::dd::Add<Type, ValueType> newTransitionMatrix = this->probabilisticStates.ite(
+    storm::dd::Add<ValueType> newTransitionMatrix = this->probabilisticStates.ite(
         this->getTransitionMatrix() * (!this->getMarkovianMarker()).template toAdd<ValueType>(), this->getTransitionMatrix() * this->getExitRateVector());
 
-    return MarkovAutomaton<Type, ValueType>(this->getManagerAsSharedPointer(), this->getMarkovianMarker(), this->getReachableStates(), this->getInitialStates(),
-                                            this->getDeadlockStates(), newTransitionMatrix, this->getRowVariables(), this->getRowExpressionAdapter(),
-                                            this->getColumnVariables(), this->getRowColumnMetaVariablePairs(), this->getNondeterminismVariables(),
-                                            this->getLabelToExpressionMap(), this->getRewardModels());
+    return MarkovAutomaton<ValueType>(this->getManagerAsSharedPointer(), this->getMarkovianMarker(), this->getReachableStates(), this->getInitialStates(),
+                                      this->getDeadlockStates(), newTransitionMatrix, this->getRowVariables(), this->getRowExpressionAdapter(),
+                                      this->getColumnVariables(), this->getRowColumnMetaVariablePairs(), this->getNondeterminismVariables(),
+                                      this->getLabelToExpressionMap(), this->getRewardModels());
 }
 
-template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Add<Type, ValueType> const& MarkovAutomaton<Type, ValueType>::getExitRateVector() const {
+template<typename ValueType>
+storm::dd::Add<ValueType> const& MarkovAutomaton<ValueType>::getExitRateVector() const {
     return this->exitRateVector;
 }
 
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 template<typename NewValueType>
-std::shared_ptr<MarkovAutomaton<Type, NewValueType>> MarkovAutomaton<Type, ValueType>::toValueType() const {
-    typedef typename NondeterministicModel<Type, NewValueType>::RewardModelType NewRewardModelType;
+std::shared_ptr<MarkovAutomaton<NewValueType>> MarkovAutomaton<ValueType>::toValueType() const {
+    typedef typename NondeterministicModel<NewValueType>::RewardModelType NewRewardModelType;
     std::unordered_map<std::string, NewRewardModelType> newRewardModels;
 
     for (auto const& e : this->getRewardModels()) {
@@ -144,7 +142,7 @@ std::shared_ptr<MarkovAutomaton<Type, NewValueType>> MarkovAutomaton<Type, Value
         newLabelToBddMap.emplace(labelExpressionPair.first, this->getStates(labelExpressionPair.first));
     }
 
-    return std::make_shared<MarkovAutomaton<Type, NewValueType>>(
+    return std::make_shared<MarkovAutomaton<NewValueType>>(
         this->getManagerAsSharedPointer(), this->getMarkovianMarker(), this->getReachableStates(), this->getInitialStates(), this->getDeadlockStates(),
         this->getTransitionMatrix().template toValueType<NewValueType>(), this->getRowVariables(), this->getColumnVariables(),
         this->getRowColumnMetaVariablePairs(), this->getNondeterminismVariables(), newLabelToBddMap, newRewardModels,
@@ -152,13 +150,11 @@ std::shared_ptr<MarkovAutomaton<Type, NewValueType>> MarkovAutomaton<Type, Value
 }
 
 // Explicitly instantiate the template class.
-template class MarkovAutomaton<storm::dd::DdType::CUDD, double>;
+template class MarkovAutomaton<double>;
+template class MarkovAutomaton<storm::RationalNumber>;
+template class MarkovAutomaton<storm::RationalFunction>;
 
-template class MarkovAutomaton<storm::dd::DdType::Sylvan, double>;
-template class MarkovAutomaton<storm::dd::DdType::Sylvan, storm::RationalNumber>;
-template std::shared_ptr<MarkovAutomaton<storm::dd::DdType::Sylvan, double>> MarkovAutomaton<storm::dd::DdType::Sylvan, storm::RationalNumber>::toValueType()
-    const;
-template class MarkovAutomaton<storm::dd::DdType::Sylvan, storm::RationalFunction>;
+template std::shared_ptr<MarkovAutomaton<double>> MarkovAutomaton<storm::RationalNumber>::toValueType() const;
 
 }  // namespace symbolic
 }  // namespace models

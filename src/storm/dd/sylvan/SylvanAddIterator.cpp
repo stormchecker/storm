@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "storm/adapters/RationalFunctionAdapter.h"
-#include "storm/dd/DdManager.h"
+#include "storm/dd/impl/DdManagerImpl.h"
 #include "storm/dd/sylvan/InternalSylvanAdd.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/utility/macros.h"
@@ -13,14 +13,14 @@ namespace dd {
 
 #ifdef STORM_HAVE_SYLVAN
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType>::AddIterator() {
+AddIteratorImpl<DdType::Sylvan, ValueType>::AddIteratorImpl() {
     // Intentionally left empty.
 }
 
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType>::AddIterator(DdManager<DdType::Sylvan> const& ddManager, sylvan::Mtbdd mtbdd, sylvan::Bdd variables,
-                                                    uint_fast64_t numberOfDdVariables, bool isAtEnd,
-                                                    std::set<storm::expressions::Variable> const* metaVariables, bool enumerateDontCareMetaVariables)
+AddIteratorImpl<DdType::Sylvan, ValueType>::AddIteratorImpl(DdManagerImpl<DdType::Sylvan> const& ddManager, sylvan::Mtbdd mtbdd, sylvan::Bdd variables,
+                                                            uint_fast64_t numberOfDdVariables, bool isAtEnd,
+                                                            std::set<storm::expressions::Variable> const* metaVariables, bool enumerateDontCareMetaVariables)
     : ddManager(&ddManager),
       mtbdd(mtbdd),
       variables(variables),
@@ -49,7 +49,7 @@ AddIterator<DdType::Sylvan, ValueType>::AddIterator(DdManager<DdType::Sylvan> co
 }
 
 template<typename ValueType>
-void AddIterator<DdType::Sylvan, ValueType>::createGlobalToLocalIndexMapping() {
+void AddIteratorImpl<DdType::Sylvan, ValueType>::createGlobalToLocalIndexMapping() {
     // Create the global to local index mapping.
     std::vector<uint_fast64_t> globalIndices;
     for (auto const& metaVariable : *this->metaVariables) {
@@ -68,21 +68,19 @@ void AddIterator<DdType::Sylvan, ValueType>::createGlobalToLocalIndexMapping() {
 }
 
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType> AddIterator<DdType::Sylvan, ValueType>::createBeginIterator(DdManager<DdType::Sylvan> const& ddManager,
-                                                                                                   sylvan::Mtbdd mtbdd, sylvan::Bdd variables,
-                                                                                                   uint_fast64_t numberOfDdVariables,
-                                                                                                   std::set<storm::expressions::Variable> const* metaVariables,
-                                                                                                   bool enumerateDontCareMetaVariables) {
-    return AddIterator<DdType::Sylvan, ValueType>(ddManager, mtbdd, variables, numberOfDdVariables, false, metaVariables, enumerateDontCareMetaVariables);
+AddIteratorImpl<DdType::Sylvan, ValueType> AddIteratorImpl<DdType::Sylvan, ValueType>::createBeginIterator(
+    DdManagerImpl<DdType::Sylvan> const& ddManager, sylvan::Mtbdd mtbdd, sylvan::Bdd variables, uint_fast64_t numberOfDdVariables,
+    std::set<storm::expressions::Variable> const* metaVariables, bool enumerateDontCareMetaVariables) {
+    return AddIteratorImpl<DdType::Sylvan, ValueType>(ddManager, mtbdd, variables, numberOfDdVariables, false, metaVariables, enumerateDontCareMetaVariables);
 }
 
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType> AddIterator<DdType::Sylvan, ValueType>::createEndIterator(DdManager<DdType::Sylvan> const& ddManager) {
-    return AddIterator<DdType::Sylvan, ValueType>(ddManager, sylvan::Mtbdd(), sylvan::Bdd(), 0, true, nullptr, false);
+AddIteratorImpl<DdType::Sylvan, ValueType> AddIteratorImpl<DdType::Sylvan, ValueType>::createEndIterator(DdManagerImpl<DdType::Sylvan> const& ddManager) {
+    return AddIteratorImpl<DdType::Sylvan, ValueType>(ddManager, sylvan::Mtbdd(), sylvan::Bdd(), 0, true, nullptr, false);
 }
 
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType>& AddIterator<DdType::Sylvan, ValueType>::operator++() {
+AddIteratorImpl<DdType::Sylvan, ValueType>& AddIteratorImpl<DdType::Sylvan, ValueType>::operator++() {
     STORM_LOG_ASSERT(!this->isAtEnd, "Illegally incrementing iterator that is already at its end.");
 
     // If there were no (relevant) don't cares or we have enumerated all combination, we need to eliminate the
@@ -104,7 +102,7 @@ AddIterator<DdType::Sylvan, ValueType>& AddIterator<DdType::Sylvan, ValueType>::
 }
 
 template<typename ValueType>
-bool AddIterator<DdType::Sylvan, ValueType>::operator==(AddIterator<DdType::Sylvan, ValueType> const& other) const {
+bool AddIteratorImpl<DdType::Sylvan, ValueType>::operator==(AddIteratorImpl<DdType::Sylvan, ValueType> const& other) const {
     if (this->isAtEnd && other.isAtEnd) {
         return true;
     } else {
@@ -116,17 +114,17 @@ bool AddIterator<DdType::Sylvan, ValueType>::operator==(AddIterator<DdType::Sylv
 }
 
 template<typename ValueType>
-bool AddIterator<DdType::Sylvan, ValueType>::operator!=(AddIterator<DdType::Sylvan, ValueType> const& other) const {
+bool AddIteratorImpl<DdType::Sylvan, ValueType>::operator!=(AddIteratorImpl<DdType::Sylvan, ValueType> const& other) const {
     return !(*this == other);
 }
 
 template<typename ValueType>
-std::pair<storm::expressions::SimpleValuation, ValueType> AddIterator<DdType::Sylvan, ValueType>::operator*() const {
+std::pair<storm::expressions::SimpleValuation, ValueType> AddIteratorImpl<DdType::Sylvan, ValueType>::operator*() const {
     return std::make_pair(currentValuation, static_cast<ValueType>(InternalAdd<DdType::Sylvan, ValueType>::getValue(leaf)));
 }
 
 template<typename ValueType>
-void AddIterator<DdType::Sylvan, ValueType>::treatNewCube() {
+void AddIteratorImpl<DdType::Sylvan, ValueType>::treatNewCube() {
     this->relevantDontCareDdVariables.clear();
 
     // Now loop through the bits of all meta variables and check whether they need to be set, not set or are
@@ -179,7 +177,7 @@ void AddIterator<DdType::Sylvan, ValueType>::treatNewCube() {
 }
 
 template<typename ValueType>
-void AddIterator<DdType::Sylvan, ValueType>::treatNextInCube() {
+void AddIteratorImpl<DdType::Sylvan, ValueType>::treatNextInCube() {
     // Start by increasing the counter and check which bits we need to set/unset in the new valuation.
     ++this->cubeCounter;
 
@@ -207,44 +205,42 @@ void AddIterator<DdType::Sylvan, ValueType>::treatNextInCube() {
 }
 #else
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType>::AddIterator() {
+AddIteratorImpl<DdType::Sylvan, ValueType>::AddIteratorImpl() {
+    // Intentionally left empty: a default-constructed (or moved) iterator is inert, all operations on it report the missing library.
+}
+
+template<typename ValueType>
+AddIteratorImpl<DdType::Sylvan, ValueType>& AddIteratorImpl<DdType::Sylvan, ValueType>::operator++() {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
                     "version of Storm with Sylvan support.");
 }
 
 template<typename ValueType>
-AddIterator<DdType::Sylvan, ValueType>& AddIterator<DdType::Sylvan, ValueType>::operator++() {
+bool AddIteratorImpl<DdType::Sylvan, ValueType>::operator==(AddIteratorImpl<DdType::Sylvan, ValueType> const& other) const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
                     "version of Storm with Sylvan support.");
 }
 
 template<typename ValueType>
-bool AddIterator<DdType::Sylvan, ValueType>::operator==(AddIterator<DdType::Sylvan, ValueType> const& other) const {
+bool AddIteratorImpl<DdType::Sylvan, ValueType>::operator!=(AddIteratorImpl<DdType::Sylvan, ValueType> const& other) const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
                     "version of Storm with Sylvan support.");
 }
 
 template<typename ValueType>
-bool AddIterator<DdType::Sylvan, ValueType>::operator!=(AddIterator<DdType::Sylvan, ValueType> const& other) const {
-    STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
-                    "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
-                    "version of Storm with Sylvan support.");
-}
-
-template<typename ValueType>
-std::pair<storm::expressions::SimpleValuation, ValueType> AddIterator<DdType::Sylvan, ValueType>::operator*() const {
+std::pair<storm::expressions::SimpleValuation, ValueType> AddIteratorImpl<DdType::Sylvan, ValueType>::operator*() const {
     STORM_LOG_THROW(false, storm::exceptions::MissingLibraryException,
                     "This version of Storm was compiled without support for Sylvan. Yet, a method was called that requires this support. Please choose a "
                     "version of Storm with Sylvan support.");
 }
 #endif
 
-template class AddIterator<DdType::Sylvan, double>;
-template class AddIterator<DdType::Sylvan, uint_fast64_t>;
-template class AddIterator<DdType::Sylvan, storm::RationalNumber>;
-template class AddIterator<DdType::Sylvan, storm::RationalFunction>;
+template class AddIteratorImpl<DdType::Sylvan, double>;
+template class AddIteratorImpl<DdType::Sylvan, uint_fast64_t>;
+template class AddIteratorImpl<DdType::Sylvan, storm::RationalNumber>;
+template class AddIteratorImpl<DdType::Sylvan, storm::RationalFunction>;
 }  // namespace dd
 }  // namespace storm

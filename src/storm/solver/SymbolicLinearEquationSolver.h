@@ -4,7 +4,6 @@
 #include <vector>
 
 #include "storm/dd/DdManager.h"
-#include "storm/dd/DdType.h"
 #include "storm/expressions/Variable.h"
 #include "storm/solver/LinearEquationSolverProblemFormat.h"
 #include "storm/solver/LinearEquationSolverRequirements.h"
@@ -15,10 +14,9 @@ namespace storm {
 class Environment;
 
 namespace dd {
-template<storm::dd::DdType Type, typename ValueType>
+template<typename ValueType>
 class Add;
 
-template<storm::dd::DdType Type>
 class Bdd;
 }  // namespace dd
 
@@ -28,8 +26,8 @@ namespace solver {
  * An interface that represents an abstract symbolic linear equation solver. In addition to solving a system of
  * linear equations, the functionality to repeatedly multiply a matrix with a given vector is provided.
  */
-template<storm::dd::DdType DdType, typename ValueType = double>
-class SymbolicLinearEquationSolver : public SymbolicEquationSolver<DdType, ValueType> {
+template<typename ValueType = double>
+class SymbolicLinearEquationSolver : public SymbolicEquationSolver<ValueType> {
    public:
     SymbolicLinearEquationSolver();
     virtual ~SymbolicLinearEquationSolver() = default;
@@ -45,7 +43,7 @@ class SymbolicLinearEquationSolver : public SymbolicEquationSolver<DdType, Value
      * @param rowColumnMetaVariablePairs The pairs of row meta variables and the corresponding column meta
      * variables.
      */
-    SymbolicLinearEquationSolver(storm::dd::Add<DdType, ValueType> const& A, storm::dd::Bdd<DdType> const& allRows,
+    SymbolicLinearEquationSolver(storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows,
                                  std::set<storm::expressions::Variable> const& rowMetaVariables,
                                  std::set<storm::expressions::Variable> const& columnMetaVariables,
                                  std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs);
@@ -61,7 +59,7 @@ class SymbolicLinearEquationSolver : public SymbolicEquationSolver<DdType, Value
      * @param rowColumnMetaVariablePairs The pairs of row meta variables and the corresponding column meta
      * variables.
      */
-    SymbolicLinearEquationSolver(storm::dd::Bdd<DdType> const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
+    SymbolicLinearEquationSolver(storm::dd::Bdd const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
                                  std::set<storm::expressions::Variable> const& columnMetaVariables,
                                  std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs);
 
@@ -74,8 +72,7 @@ class SymbolicLinearEquationSolver : public SymbolicEquationSolver<DdType, Value
      * @param b The right-hand side of the equation system. Its length must be equal to the number of rows of A.
      * @return The solution of the equation system.
      */
-    virtual storm::dd::Add<DdType, ValueType> solveEquations(Environment const& env, storm::dd::Add<DdType, ValueType> const& x,
-                                                             storm::dd::Add<DdType, ValueType> const& b) const = 0;
+    virtual storm::dd::Add<ValueType> solveEquations(Environment const& env, storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const& b) const = 0;
 
     /*!
      * Performs repeated matrix-vector multiplication, using x[0] = x and x[i + 1] = A*x[i] + b. After
@@ -88,8 +85,7 @@ class SymbolicLinearEquationSolver : public SymbolicEquationSolver<DdType, Value
      * to the number of rows of A.
      * @return The solution of the equation system.
      */
-    virtual storm::dd::Add<DdType, ValueType> multiply(storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const* b = nullptr,
-                                                       uint_fast64_t n = 1) const;
+    virtual storm::dd::Add<ValueType> multiply(storm::dd::Add<ValueType> const& x, storm::dd::Add<ValueType> const* b = nullptr, uint_fast64_t n = 1) const;
 
     /*!
      * Retrieves the format in which this solver expects to solve equations. If the solver expects the equation
@@ -103,14 +99,14 @@ class SymbolicLinearEquationSolver : public SymbolicEquationSolver<DdType, Value
      */
     virtual LinearEquationSolverRequirements getRequirements(Environment const& env) const;
 
-    void setMatrix(storm::dd::Add<DdType, ValueType> const& newA);
-    virtual void setData(storm::dd::Bdd<DdType> const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
+    void setMatrix(storm::dd::Add<ValueType> const& newA);
+    virtual void setData(storm::dd::Bdd const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
                          std::set<storm::expressions::Variable> const& columnMetaVariables,
                          std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs);
 
    protected:
     // The matrix defining the coefficients of the linear equation system.
-    storm::dd::Add<DdType, ValueType> A;
+    storm::dd::Add<ValueType> A;
 
     // The row variables.
     std::set<storm::expressions::Variable> rowMetaVariables;
@@ -122,33 +118,33 @@ class SymbolicLinearEquationSolver : public SymbolicEquationSolver<DdType, Value
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> rowColumnMetaVariablePairs;
 };
 
-template<storm::dd::DdType DdType, typename ValueType>
+template<typename ValueType>
 class SymbolicLinearEquationSolverFactory {
    public:
     virtual ~SymbolicLinearEquationSolverFactory() = default;
 
-    std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> create(
-        Environment const& env, storm::dd::Bdd<DdType> const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
+    std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> create(
+        Environment const& env, storm::dd::Bdd const& allRows, std::set<storm::expressions::Variable> const& rowMetaVariables,
         std::set<storm::expressions::Variable> const& columnMetaVariables,
         std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs) const;
 
-    std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> create(
-        Environment const& env, storm::dd::Add<DdType, ValueType> const& A, storm::dd::Bdd<DdType> const& allRows,
+    std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> create(
+        Environment const& env, storm::dd::Add<ValueType> const& A, storm::dd::Bdd const& allRows,
         std::set<storm::expressions::Variable> const& rowMetaVariables, std::set<storm::expressions::Variable> const& columnMetaVariables,
         std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs) const;
 
     LinearEquationSolverProblemFormat getEquationProblemFormat(Environment const& env) const;
     LinearEquationSolverRequirements getRequirements(Environment const& env) const;
 
-    virtual std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> create(Environment const& env) const = 0;
+    virtual std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> create(Environment const& env) const = 0;
 };
 
-template<storm::dd::DdType DdType, typename ValueType>
-class GeneralSymbolicLinearEquationSolverFactory : public SymbolicLinearEquationSolverFactory<DdType, ValueType> {
+template<typename ValueType>
+class GeneralSymbolicLinearEquationSolverFactory : public SymbolicLinearEquationSolverFactory<ValueType> {
    public:
-    using SymbolicLinearEquationSolverFactory<DdType, ValueType>::create;
+    using SymbolicLinearEquationSolverFactory<ValueType>::create;
 
-    virtual std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<DdType, ValueType>> create(Environment const& env) const override;
+    virtual std::unique_ptr<storm::solver::SymbolicLinearEquationSolver<ValueType>> create(Environment const& env) const override;
 };
 
 }  // namespace solver

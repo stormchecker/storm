@@ -28,8 +28,8 @@ class ModelCheckerHelper {
     /*!
      * Identifies a subset of the model states
      */
-    using StateSet = typename std::conditional<ModelRepresentation == storm::models::ModelRepresentation::Sparse, storm::storage::BitVector,
-                                               storm::dd::Bdd<storm::models::GetDdType<ModelRepresentation>::ddType>>::type;
+    using StateSet =
+        typename std::conditional<ModelRepresentation == storm::models::ModelRepresentation::Sparse, storm::storage::BitVector, storm::dd::Bdd>::type;
 
     /*!
      * Sets relevant states.

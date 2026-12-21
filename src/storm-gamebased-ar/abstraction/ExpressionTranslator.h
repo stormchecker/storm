@@ -2,7 +2,6 @@
 
 #include <set>
 
-#include "storm/dd/DdType.h"
 #include "storm/expressions/EquivalenceChecker.h"
 #include "storm/expressions/ExpressionVisitor.h"
 
@@ -10,7 +9,6 @@
 
 namespace storm {
 namespace dd {
-template<storm::dd::DdType DdType>
 class Bdd;
 }
 
@@ -22,15 +20,13 @@ class Expression;
 namespace storm::gbar {
 namespace abstraction {
 
-template<storm::dd::DdType DdType>
 class AbstractionInformation;
 
-template<storm::dd::DdType DdType>
 class ExpressionTranslator : public storm::expressions::ExpressionVisitor {
    public:
-    ExpressionTranslator(AbstractionInformation<DdType>& abstractionInformation, std::unique_ptr<storm::solver::SmtSolver>&& smtSolver);
+    ExpressionTranslator(AbstractionInformation& abstractionInformation, std::unique_ptr<storm::solver::SmtSolver>&& smtSolver);
 
-    storm::dd::Bdd<DdType> translate(storm::expressions::Expression const& expression);
+    storm::dd::Bdd translate(storm::expressions::Expression const& expression);
 
     virtual boost::any visit(storm::expressions::IfThenElseExpression const& expression, boost::any const& data);
     virtual boost::any visit(storm::expressions::BinaryBooleanFunctionExpression const& expression, boost::any const& data);
@@ -44,7 +40,7 @@ class ExpressionTranslator : public storm::expressions::ExpressionVisitor {
     virtual boost::any visit(storm::expressions::RationalLiteralExpression const& expression, boost::any const& data);
 
    private:
-    std::reference_wrapper<AbstractionInformation<DdType>> abstractionInformation;
+    std::reference_wrapper<AbstractionInformation> abstractionInformation;
     storm::expressions::EquivalenceChecker equivalenceChecker;
 
     std::set<storm::expressions::Variable> locationVariables;
