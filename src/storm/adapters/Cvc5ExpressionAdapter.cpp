@@ -420,6 +420,18 @@ boost::any Cvc5ExpressionAdapter::visit(storm::expressions::BinaryNumericalFunct
         case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Power:
             result = this->termManager.mkTerm(cvc5::Kind::POW, {leftResult, rightResult});
             break;
+        case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Modulo: {
+            STORM_LOG_THROW(leftResult.getSort().isInteger() && rightResult.getSort().isInteger(), storm::exceptions::NotImplementedException,
+                            "Cannot translate expression " << expression << ": modulo is only supported for integer operands.");
+            // Storm evaluates the modulo like C++'s %, whose result has the sign of the left operand.
+            // cvc5's INTS_MODULUS is Euclidean, i.e., its result is never negative. We therefore negate it for a negative left operand.
+            cvc5::Term negatedLeftResult = this->termManager.mkTerm(cvc5::Kind::NEG, {leftResult});
+            cvc5::Term modOfLeft = this->termManager.mkTerm(cvc5::Kind::INTS_MODULUS, {leftResult, rightResult});
+            cvc5::Term modOfNegatedLeft = this->termManager.mkTerm(cvc5::Kind::INTS_MODULUS, {negatedLeftResult, rightResult});
+            cvc5::Term leftIsNonNegative = this->termManager.mkTerm(cvc5::Kind::GEQ, {leftResult, this->termManager.mkInteger(0)});
+            result = this->termManager.mkTerm(cvc5::Kind::ITE, {leftIsNonNegative, modOfLeft, this->termManager.mkTerm(cvc5::Kind::NEG, {modOfNegatedLeft})});
+            break;
+        }
         default:
             STORM_LOG_THROW(false, storm::exceptions::ExpressionEvaluationException,
                             "Cannot evaluate expression: unknown numerical binary operator '" << static_cast<int>(expression.getOperatorType())

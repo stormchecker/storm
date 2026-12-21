@@ -232,8 +232,8 @@ TEST_F(ExplicitJaniModelBuilderTest, enumerateInitial) {
 }
 
 TEST_F(ExplicitJaniModelBuilderTest, InitialStatesWithModulo) {
-#ifndef STORM_DEFAULT_SMT_SOLVER_Z3
-    GTEST_SKIP() << "The initial states are enumerated with the default SMT solver, which is not Z3.";
+#if !defined(STORM_DEFAULT_SMT_SOLVER_Z3) && !defined(STORM_DEFAULT_SMT_SOLVER_CVC5)
+    GTEST_SKIP() << "The initial states are enumerated with the default SMT solver, which is neither Z3 nor cvc5.";
 #endif
     auto janiModel = getJaniModelFromPrism("/dtmc/init_modulo.pm");
     std::shared_ptr<storm::models::sparse::Model<double>> model = storm::builder::ExplicitModelBuilder<double>(janiModel).build();

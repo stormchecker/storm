@@ -3,10 +3,13 @@
 
 #ifdef STORM_HAVE_CVC5
 #include "storm/adapters/Cvc5ExpressionAdapter.h"
+#include "storm/exceptions/NotImplementedException.h"
+#include "storm/expressions/BinaryNumericalFunctionExpression.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/expressions/IntegerLiteralExpression.h"
 #include "storm/expressions/OperatorType.h"
 #include "storm/expressions/RationalLiteralExpression.h"
+#include "storm/expressions/SimpleValuation.h"
 #include "storm/expressions/VariableExpression.h"
 
 namespace {
@@ -202,6 +205,46 @@ TEST(Cvc5ExpressionAdapter, StormToCvc5IfThenElse) {
     cvc5::Term cvc5R = adapter.translateExpression(r);
     assertEquivalent(storm::expressions::ite(x, y, r), termManager.mkTerm(cvc5::Kind::ITE, {cvc5X, termManager.mkTerm(cvc5::Kind::TO_REAL, {cvc5Y}), cvc5R}),
                      termManager, solver, adapter);
+}
+
+TEST(Cvc5ExpressionAdapter, StormToCvc5Modulo) {
+    cvc5::TermManager termManager;
+    cvc5::Solver solver(termManager);
+
+    std::shared_ptr<storm::expressions::ExpressionManager> manager(new storm::expressions::ExpressionManager());
+    storm::adapters::Cvc5ExpressionAdapter adapter(*manager, solver);
+
+    storm::expressions::Variable x = manager->declareIntegerVariable("x");
+    storm::expressions::Variable y = manager->declareIntegerVariable("y");
+
+    // The modulo operator itself and the expression that the PRISM and JANI parsers create for mod and %.
+    storm::expressions::Expression remainder(std::make_shared<storm::expressions::BinaryNumericalFunctionExpression>(
+        *manager, manager->getIntegerType(), x.getExpression().getBaseExpressionPointer(), y.getExpression().getBaseExpressionPointer(),
+        storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Modulo));
+    storm::expressions::Expression modulo = x.getExpression() % y.getExpression();
+
+    storm::expressions::SimpleValuation valuation(manager);
+    for (int64_t a = -7; a <= 7; ++a) {
+        for (int64_t b : {-3, -2, -1, 1, 2, 3}) {
+            valuation.setIntegerValue(x, a);
+            valuation.setIntegerValue(y, b);
+            // Storm evaluates the operator like C++'s %, whose result has the sign of the left operand (unlike cvc5's INTS_MODULUS).
+            EXPECT_EQ(a % b, remainder.evaluateAsInt(&valuation));
+            for (auto const& expression : {remainder, modulo}) {
+                int64_t expected = expression.evaluateAsInt(&valuation);
+                storm::expressions::Expression assignment = x == manager->integer(a) && y == manager->integer(b);
+                solver.assertFormula(adapter.translateExpression(assignment && expression == manager->integer(expected)));
+                EXPECT_TRUE(solver.checkSat().isSat()) << expression << " with x = " << a << ", y = " << b;
+                solver.resetAssertions();
+                solver.assertFormula(adapter.translateExpression(assignment && expression != manager->integer(expected)));
+                EXPECT_TRUE(solver.checkSat().isUnsat()) << expression << " with x = " << a << ", y = " << b;
+                solver.resetAssertions();
+            }
+        }
+    }
+
+    storm::expressions::Variable r = manager->declareRationalVariable("r");
+    EXPECT_THROW(adapter.translateExpression(r.getExpression() % manager->rational(2) == manager->rational(1)), storm::exceptions::NotImplementedException);
 }
 
 TEST(Cvc5ExpressionAdapter, Cvc5ToStorm) {
