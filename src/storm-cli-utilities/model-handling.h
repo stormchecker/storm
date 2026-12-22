@@ -14,6 +14,7 @@
 #include "storm/environment/Environment.h"
 #include "storm/environment/dd/DdEnvironment.h"
 #include "storm/environment/dd/SylvanDdManagerEnvironment.h"
+#include "storm/exceptions/NotSupportedException.h"
 #include "storm/exceptions/OptionParserException.h"
 #include "storm/io/file.h"
 #include "storm/languages/SymbolicModelDescription.h"
@@ -208,6 +209,16 @@ inline void getModelProcessingInformationAutomatic(SymbolicInput const& input, M
  */
 inline ModelProcessingInformation getModelProcessingInformation(SymbolicInput const& input,
                                                                 std::shared_ptr<SymbolicInput> const& transformedJaniInput = nullptr) {
+    if (input.model.is_initialized() && !input.model->hasSupportedModelType()) {
+        if (input.model->isJaniModel()) {
+            STORM_LOG_THROW(false, storm::exceptions::NotSupportedException,
+                            "Models of type " << input.model->asJaniModel().getModelType() << " are not supported.");
+        } else {
+            STORM_LOG_THROW(false, storm::exceptions::NotSupportedException,
+                            "Models of type " << input.model->asPrismProgram().getModelType() << " are not supported.");
+        }
+    }
+
     ModelProcessingInformation mpi;
     mpi.env = storm::settings::EnvironmentBuilder::buildEnvironment();
     auto ioSettings = storm::settings::getModule<storm::settings::modules::IOSettings>();
@@ -262,17 +273,20 @@ inline ModelProcessingInformation getModelProcessingInformation(SymbolicInput co
     // Check whether these settings are compatible with the provided input.
     if (input.model) {
         auto checkCompatibleSettings = [&mpi, &input] {
+            storm::languages::SymbolicModelDescription model = input.model.get();
+            std::vector<storm::jani::Property> properties =
+                input.preprocessedProperties.is_initialized() ? input.preprocessedProperties.get() : input.properties;
+            // PRISM programs with interval updates are built as interval models
+            bool const isIntervalModel = model.isPrismProgram() && model.asPrismProgram().hasIntervalUpdates();
             switch (mpi.verificationValueType) {
                 case ModelProcessingInformation::ValueType::Parametric:
-                    return storm::utility::canHandle<storm::RationalFunction>(
-                        mpi.engine, input.preprocessedProperties.is_initialized() ? input.preprocessedProperties.get() : input.properties, input.model.get());
+                    return !isIntervalModel && storm::utility::canHandle<storm::RationalFunction>(mpi.engine, properties, model);
                 case ModelProcessingInformation::ValueType::Exact:
-                    return storm::utility::canHandle<storm::RationalNumber>(
-                        mpi.engine, input.preprocessedProperties.is_initialized() ? input.preprocessedProperties.get() : input.properties, input.model.get());
-                    break;
+                    return isIntervalModel ? storm::utility::canHandle<storm::RationalInterval>(mpi.engine, properties, model)
+                                           : storm::utility::canHandle<storm::RationalNumber>(mpi.engine, properties, model);
                 case ModelProcessingInformation::ValueType::FinitePrecision:
-                    return storm::utility::canHandle<double>(
-                        mpi.engine, input.preprocessedProperties.is_initialized() ? input.preprocessedProperties.get() : input.properties, input.model.get());
+                    return isIntervalModel ? storm::utility::canHandle<storm::Interval>(mpi.engine, properties, model)
+                                           : storm::utility::canHandle<double>(mpi.engine, properties, model);
             }
             return false;
         };

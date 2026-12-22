@@ -40,7 +40,7 @@ bool SparseDtmcEliminationModelChecker<SparseDtmcModelType>::canHandle(CheckTask
     fragment.setNestedOperatorsAllowed(false)
         .setLongRunAverageProbabilitiesAllowed(true)
         .setConditionalProbabilityFormulasAllowed(true)
-        .setOnlyEventuallyFormuluasInConditionalFormulasAllowed(true);
+        .setOnlyEventuallyFormulasInConditionalFormulasAllowed(true);
     return formula.isInFragment(fragment);
 }
 

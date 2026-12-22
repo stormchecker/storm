@@ -591,7 +591,10 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
 
 template<storm::dd::DdType Type, typename ValueType>
 bool DdPrismModelBuilder<Type, ValueType>::canHandle(storm::prism::Program const& program) {
-    return !program.hasUnboundedVariables() && (program.getModelType() != storm::prism::Program::ModelType::PTA);
+    auto const modelType = program.getModelType();
+    bool const supportedModelType = modelType == storm::prism::Program::ModelType::DTMC || modelType == storm::prism::Program::ModelType::CTMC ||
+                                    modelType == storm::prism::Program::ModelType::MDP;
+    return supportedModelType && !program.hasUnboundedVariables() && !program.hasIntervalUpdates();
 }
 
 template<storm::dd::DdType Type, typename ValueType>
@@ -1583,7 +1586,7 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
     STORM_LOG_THROW(!program.hasUnboundedVariables(), storm::exceptions::InvalidArgumentException,
                     "Program contains unbounded variables which is not supported by the DD engine.");
     STORM_LOG_THROW(!program.hasIntervalUpdates(), storm::exceptions::InvalidArgumentException,
-                    "Program contains interval updates which are not supported by the DD engnie.");
+                    "Program contains interval updates which are not supported by the DD engine.");
 
     STORM_LOG_TRACE("Building representation of program:\n" << program << '\n');
 

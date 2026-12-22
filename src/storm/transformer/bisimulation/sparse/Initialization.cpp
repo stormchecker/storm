@@ -109,7 +109,7 @@ Initialization<ValueType>::Initialization(storm::models::sparse::Model<ValueType
                 .setStepBoundedUntilFormulasAllowed(false)
                 .setRewardOperatorsAllowed(false)
                 .setTimeOperatorsAllowed(true)
-                .setReachbilityTimeFormulasAllowed(true);
+                .setReachabilityTimeFormulasAllowed(true);
         }
         std::string unsupportedFormulas;
         for (auto const& f : this->formulas) {

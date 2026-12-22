@@ -74,6 +74,9 @@ boost::any FragmentChecker::visit(BoundedUntilFormula const& f, boost::any const
     }
 
     for (uint64_t i = 0; i < f.getDimension(); ++i) {
+        if (f.hasLowerBound(i)) {
+            result = result && inherited.getSpecification().areLowerBoundedUntilFormulasAllowed();
+        }
         auto tbr = f.getTimeBoundReference(i);
         if (tbr.isStepBound()) {
             result = result && inherited.getSpecification().areStepBoundedUntilFormulasAllowed();
@@ -116,7 +119,7 @@ boost::any FragmentChecker::visit(ConditionalFormula const& f, boost::any const&
     } else if (f.isConditionalRewardFormula()) {
         result = result && inherited.getSpecification().areConditionalRewardFormulasFormulasAllowed();
     }
-    if (inherited.getSpecification().areOnlyEventuallyFormuluasInConditionalFormulasAllowed()) {
+    if (inherited.getSpecification().areOnlyEventuallyFormulasInConditionalFormulasAllowed()) {
         if (f.isConditionalProbabilityFormula()) {
             result = result && f.getSubformula().isReachabilityProbabilityFormula() && f.getConditionFormula().isReachabilityProbabilityFormula();
         } else if (f.isConditionalRewardFormula()) {
@@ -165,7 +168,7 @@ boost::any FragmentChecker::visit(EventuallyFormula const& f, boost::any const& 
         result = result && f.getSubformula().isStateFormula();
         result = result && (!f.hasRewardAccumulation() || inherited.getSpecification().isRewardAccumulationAllowed());
     } else if (f.isReachabilityTimeFormula()) {
-        result = result && inherited.getSpecification().areReachbilityTimeFormulasAllowed();
+        result = result && inherited.getSpecification().areReachabilityTimeFormulasAllowed();
         result = result && f.getSubformula().isStateFormula();
         result = result && (!f.hasRewardAccumulation() || inherited.getSpecification().isRewardAccumulationAllowed());
     }

@@ -37,36 +37,48 @@ bool SparseDtmcPrctlModelChecker<SparseDtmcModelType>::canHandleStatic(CheckTask
                                                                        bool* requiresSingleInitialState) {
     storm::logic::Formula const& formula = checkTask.getFormula();
     if constexpr (storm::IsIntervalType<ValueType>) {
-        if (formula.isInFragment(storm::logic::propositional())) {
-            return true;
-        }
-        if (formula.isInFragment(storm::logic::reachability().setReachabilityRewardFormulasAllowed(true).setRewardOperatorsAllowed(true))) {
-            return true;
-        }
-        if (formula.isInFragment(
-                storm::logic::prctlstar().setBoundedUntilFormulasAllowed(true).setTimeOperatorsAllowed(true).setReachbilityTimeFormulasAllowed(true))) {
+        if (formula.isInFragment(storm::logic::prctl()
+                                     .setNextFormulasAllowed(false)
+                                     .setGloballyFormulasAllowed(false)
+                                     .setInstantaneousFormulasAllowed(false)
+                                     .setLongRunAverageProbabilitiesAllowed(false)
+                                     .setTimeOperatorsAllowed(true)
+                                     .setReachabilityTimeFormulasAllowed(true))) {
             return true;
         }
     } else {
-        if (formula.isInFragment(storm::logic::prctlstar()
-                                     .setLongRunAverageRewardFormulasAllowed(true)
-                                     .setLongRunAverageProbabilitiesAllowed(true)
-                                     .setConditionalProbabilityFormulasAllowed(true)
-                                     .setConditionalRewardFormulasAllowed(true)
-                                     .setTotalRewardFormulasAllowed(true)
-                                     .setOnlyEventuallyFormuluasInConditionalFormulasAllowed(true)
-                                     .setRewardBoundedUntilFormulasAllowed(true)
-                                     .setRewardBoundedCumulativeRewardFormulasAllowed(true)
-                                     .setMultiDimensionalBoundedUntilFormulasAllowed(true)
-                                     .setMultiDimensionalCumulativeRewardFormulasAllowed(true)
-                                     .setTimeOperatorsAllowed(true)
-                                     .setReachbilityTimeFormulasAllowed(true)
-                                     .setRewardAccumulationAllowed(true)
-                                     .setHOAPathFormulasAllowed(true)
-                                     .setDiscountedTotalRewardFormulasAllowed(true)
-                                     .setDiscountedCumulativeRewardFormulasAllowed(true))) {
+        auto fragment = storm::logic::prctlstar()
+                            .setLongRunAverageRewardFormulasAllowed(true)
+                            .setLongRunAverageProbabilitiesAllowed(true)
+                            .setConditionalProbabilityFormulasAllowed(true)
+                            .setConditionalRewardFormulasAllowed(true)
+                            .setTotalRewardFormulasAllowed(true)
+                            .setOnlyEventuallyFormulasInConditionalFormulasAllowed(true)
+                            .setRewardBoundedUntilFormulasAllowed(true)
+                            .setRewardBoundedCumulativeRewardFormulasAllowed(true)
+                            .setMultiDimensionalBoundedUntilFormulasAllowed(true)
+                            .setMultiDimensionalCumulativeRewardFormulasAllowed(true)
+                            .setTimeOperatorsAllowed(true)
+                            .setReachabilityTimeFormulasAllowed(true)
+                            .setRewardAccumulationAllowed(true)
+                            .setHOAPathFormulasAllowed(true)
+                            .setDiscountedTotalRewardFormulasAllowed(true)
+                            .setDiscountedCumulativeRewardFormulasAllowed(true);
+        bool quantilesAllowed = true;
+        if constexpr (std::is_same_v<ValueType, storm::RationalFunction>) {
+            fragment.setRewardBoundedUntilFormulasAllowed(false)
+                .setRewardBoundedCumulativeRewardFormulasAllowed(false)
+                .setMultiDimensionalBoundedUntilFormulasAllowed(false)
+                .setMultiDimensionalCumulativeRewardFormulasAllowed(false)
+                .setDiscountedTotalRewardFormulasAllowed(false)
+                .setDiscountedCumulativeRewardFormulasAllowed(false);
+            quantilesAllowed = false;
+        } else if constexpr (std::is_same_v<ValueType, storm::RationalNumber>) {
+            fragment.setDiscountedTotalRewardFormulasAllowed(false);
+        }
+        if (formula.isInFragment(fragment)) {
             return true;
-        } else if (checkTask.isOnlyInitialStatesRelevantSet() && formula.isInFragment(storm::logic::quantiles())) {
+        } else if (quantilesAllowed && checkTask.isOnlyInitialStatesRelevantSet() && formula.isInFragment(storm::logic::quantiles())) {
             if (requiresSingleInitialState) {
                 *requiresSingleInitialState = true;
             }
