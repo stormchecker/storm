@@ -301,14 +301,14 @@ class Expression {
      * Retrieves the base expression underlying this expression object. Note that prior to calling this, the
      * expression object must be properly initialized.
      *
-     * @return A reference to the underlying base expression.
+     * @return A borrowed reference to the node. Use getBaseExpressionPointer() to retain ownership beyond this handle's lifetime.
      */
     BaseExpression const& getBaseExpression() const;
 
     /*!
      * Retrieves a pointer to the base expression underlying this expression object.
      *
-     * @return A pointer to the underlying base expression.
+     * @return A reference to the stored shared pointer. Copy it to keep the node alive independently of this handle.
      */
     std::shared_ptr<BaseExpression const> const& getBaseExpressionPointer() const;
 

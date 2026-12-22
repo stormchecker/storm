@@ -33,8 +33,7 @@ std::vector<storm::expressions::Expression> VariableSetPredicateSplitter::split(
 }
 
 boost::any VariableSetPredicateSplitter::visit(IfThenElseExpression const& expression, boost::any const&) {
-    std::set<storm::expressions::Variable> conditionVariables;
-    expression.getCondition()->gatherVariables(conditionVariables);
+    auto conditionVariables = expression.getCondition()->toExpression().getVariables();
     bool conditionOnlyIrrelevantVariables =
         std::includes(irrelevantVariables.begin(), irrelevantVariables.end(), conditionVariables.begin(), conditionVariables.end());
 
@@ -43,16 +42,14 @@ boost::any VariableSetPredicateSplitter::visit(IfThenElseExpression const& expre
                           std::inserter(tmp, tmp.begin()));
     bool conditionHasIrrelevantVariables = !tmp.empty();
 
-    std::set<storm::expressions::Variable> thenVariables;
-    expression.getThenExpression()->gatherVariables(thenVariables);
+    auto thenVariables = expression.getThenExpression()->toExpression().getVariables();
     bool thenOnlyIrrelevantVariables = std::includes(irrelevantVariables.begin(), irrelevantVariables.end(), thenVariables.begin(), thenVariables.end());
 
     tmp.clear();
     std::set_intersection(thenVariables.begin(), thenVariables.end(), irrelevantVariables.begin(), irrelevantVariables.end(), std::inserter(tmp, tmp.begin()));
     bool thenHasIrrelevantVariables = !tmp.empty();
 
-    std::set<storm::expressions::Variable> elseVariables;
-    expression.getElseExpression()->gatherVariables(elseVariables);
+    auto elseVariables = expression.getElseExpression()->toExpression().getVariables();
     bool elseOnlyIrrelevantVariables = std::includes(irrelevantVariables.begin(), irrelevantVariables.end(), elseVariables.begin(), elseVariables.end());
 
     tmp.clear();
@@ -70,8 +67,7 @@ boost::any VariableSetPredicateSplitter::visit(IfThenElseExpression const& expre
 }
 
 boost::any VariableSetPredicateSplitter::visit(BinaryBooleanFunctionExpression const& expression, boost::any const& data) {
-    std::set<storm::expressions::Variable> leftContainedVariables;
-    expression.getFirstOperand()->gatherVariables(leftContainedVariables);
+    auto leftContainedVariables = expression.getFirstOperand()->toExpression().getVariables();
     bool leftOnlyIrrelevantVariables =
         std::includes(irrelevantVariables.begin(), irrelevantVariables.end(), leftContainedVariables.begin(), leftContainedVariables.end());
 
@@ -80,8 +76,7 @@ boost::any VariableSetPredicateSplitter::visit(BinaryBooleanFunctionExpression c
                           std::inserter(tmp, tmp.begin()));
     bool leftHasIrrelevantVariables = !tmp.empty();
 
-    std::set<storm::expressions::Variable> rightContainedVariables;
-    expression.getSecondOperand()->gatherVariables(rightContainedVariables);
+    auto rightContainedVariables = expression.getSecondOperand()->toExpression().getVariables();
     bool rightOnlyIrrelevantVariables =
         std::includes(irrelevantVariables.begin(), irrelevantVariables.end(), rightContainedVariables.begin(), rightContainedVariables.end());
 
@@ -117,8 +112,7 @@ boost::any VariableSetPredicateSplitter::visit(BinaryNumericalFunctionExpression
 }
 
 boost::any VariableSetPredicateSplitter::visit(BinaryRelationExpression const& expression, boost::any const&) {
-    std::set<storm::expressions::Variable> leftContainedVariables;
-    expression.getFirstOperand()->gatherVariables(leftContainedVariables);
+    auto leftContainedVariables = expression.getFirstOperand()->toExpression().getVariables();
     bool leftOnlyIrrelevantVariables =
         std::includes(irrelevantVariables.begin(), irrelevantVariables.end(), leftContainedVariables.begin(), leftContainedVariables.end());
 
@@ -127,8 +121,7 @@ boost::any VariableSetPredicateSplitter::visit(BinaryRelationExpression const& e
                           std::inserter(tmp, tmp.begin()));
     bool leftHasIrrelevantVariables = !tmp.empty();
 
-    std::set<storm::expressions::Variable> rightContainedVariables;
-    expression.getSecondOperand()->gatherVariables(rightContainedVariables);
+    auto rightContainedVariables = expression.getSecondOperand()->toExpression().getVariables();
     bool rightOnlyIrrelevantVariables =
         std::includes(irrelevantVariables.begin(), irrelevantVariables.end(), rightContainedVariables.begin(), rightContainedVariables.end());
 
@@ -154,8 +147,7 @@ boost::any VariableSetPredicateSplitter::visit(VariableExpression const& express
 }
 
 boost::any VariableSetPredicateSplitter::visit(UnaryBooleanFunctionExpression const& expression, boost::any const& data) {
-    std::set<storm::expressions::Variable> containedVariables;
-    expression.gatherVariables(containedVariables);
+    auto containedVariables = expression.toExpression().getVariables();
     bool onlyIrrelevantVariables = std::includes(irrelevantVariables.begin(), irrelevantVariables.end(), containedVariables.begin(), containedVariables.end());
 
     if (onlyIrrelevantVariables) {

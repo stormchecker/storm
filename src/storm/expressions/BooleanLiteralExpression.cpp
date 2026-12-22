@@ -25,9 +25,9 @@ bool BooleanLiteralExpression::isFalse() const {
     return this->getValue() == false;
 }
 
-void BooleanLiteralExpression::gatherVariables(std::set<storm::expressions::Variable>&) const {}
+void BooleanLiteralExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>&, VariableGatheringCache&) const {}
 
-std::shared_ptr<BaseExpression const> BooleanLiteralExpression::simplify() const {
+std::shared_ptr<BaseExpression const> BooleanLiteralExpression::simplifyImpl(SimplificationCache&) const {
     return this->shared_from_this();
 }
 
