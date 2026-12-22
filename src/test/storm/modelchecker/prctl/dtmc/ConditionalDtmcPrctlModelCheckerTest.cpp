@@ -280,4 +280,31 @@ TYPED_TEST(ConditionalDtmcPrctlModelCheckerTest, ConditionStateCannotReachTarget
     storm::modelchecker::ExplicitQuantitativeCheckResult<ValueType>& quantitativeResult = result->asExplicitQuantitativeCheckResult<ValueType>();
     EXPECT_NEAR(this->parseNumber("1/2"), quantitativeResult[*dtmc->getInitialStates().begin()], this->precision());
 }
+
+TYPED_TEST(ConditionalDtmcPrctlModelCheckerTest, RewardAccumulation) {
+    typedef typename TestFixture::ValueType ValueType;
+
+    storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/test_conditional.pm");
+
+    storm::generator::NextStateGeneratorOptions options;
+    options.setBuildAllLabels().setBuildAllRewardModels();
+    std::shared_ptr<storm::models::sparse::Model<ValueType>> model = storm::builder::ExplicitModelBuilder<ValueType>(program, options).build();
+    std::shared_ptr<storm::models::sparse::Dtmc<ValueType>> dtmc = model->template as<storm::models::sparse::Dtmc<ValueType>>();
+    storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<ValueType>> checker(*dtmc);
+
+    // PRISM syntax does not support reward accumulations.
+    auto checkConditionalReward = [&](storm::logic::RewardAccumulation const& accumulation) {
+        auto target = std::make_shared<storm::logic::EventuallyFormula>(std::make_shared<storm::logic::AtomicLabelFormula>("target"),
+                                                                        storm::logic::FormulaContext::Reward, accumulation);
+        auto condition = std::make_shared<storm::logic::EventuallyFormula>(std::make_shared<storm::logic::AtomicLabelFormula>("condition"));
+        storm::logic::RewardOperatorFormula formula(
+            std::make_shared<storm::logic::ConditionalFormula>(target, condition, storm::logic::FormulaContext::Reward));
+        return checker.check(this->env(), formula)->template asExplicitQuantitativeCheckResult<ValueType>()[*dtmc->getInitialStates().begin()];
+    };
+
+    // The model only has state rewards, i.e., rewards that are collected upon exiting a state.
+    storm::logic::RewardAccumulation const steps(true, false, false), exit(false, false, true);
+    EXPECT_NEAR(storm::utility::one<ValueType>(), checkConditionalReward(exit), this->precision());
+    EXPECT_NEAR(storm::utility::zero<ValueType>(), checkConditionalReward(steps), this->precision());
+}
 }  // namespace
