@@ -430,7 +430,7 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
                 rewardAccumulation = parseRewardAccumulation(propertyStructure.at("accumulate"), scope.description);
             }
 
-            bool time = false;
+            std::shared_ptr<storm::logic::Formula const> subformula;
             if (propertyStructure.count("step-instant") > 0) {
                 STORM_LOG_THROW(propertyStructure.count("time-instant") == 0, storm::exceptions::NotSupportedException,
                                 "Storm does not support to have a step-instant and a time-instant in " + scope.description + ".");
@@ -438,35 +438,23 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
                                 "Storm does not support to have a step-instant and a reward-instant in " + scope.description + ".");
 
                 storm::expressions::Expression stepInstantExpr = parseExpression(propertyStructure.at("step-instant"), scope.refine("Step instant"));
-                if (!rewExpr.isVariable()) {
-                    model.addNonTrivialRewardExpression(rewardName, rewExpr);
-                }
                 if (rewardAccumulation.isEmpty()) {
-                    return std::make_shared<storm::logic::RewardOperatorFormula>(
-                        std::make_shared<storm::logic::InstantaneousRewardFormula>(stepInstantExpr, storm::logic::TimeBoundType::Steps), rewardName, opInfo);
+                    subformula = std::make_shared<storm::logic::InstantaneousRewardFormula>(stepInstantExpr, storm::logic::TimeBoundType::Steps);
                 } else {
-                    return std::make_shared<storm::logic::RewardOperatorFormula>(
-                        std::make_shared<storm::logic::CumulativeRewardFormula>(storm::logic::TimeBound(false, stepInstantExpr),
-                                                                                storm::logic::TimeBoundReference(storm::logic::TimeBoundType::Steps),
-                                                                                rewardAccumulation),
-                        rewardName, opInfo);
+                    subformula = std::make_shared<storm::logic::CumulativeRewardFormula>(storm::logic::TimeBound(false, stepInstantExpr),
+                                                                                         storm::logic::TimeBoundReference(storm::logic::TimeBoundType::Steps),
+                                                                                         rewardAccumulation);
                 }
             } else if (propertyStructure.count("time-instant") > 0) {
                 STORM_LOG_THROW(propertyStructure.count("reward-instants") == 0, storm::exceptions::NotSupportedException,
                                 "Storm does not support to have a time-instant and a reward-instant in " + scope.description + ".");
                 storm::expressions::Expression timeInstantExpr = parseExpression(propertyStructure.at("time-instant"), scope.refine("time instant"));
-                if (!rewExpr.isVariable()) {
-                    model.addNonTrivialRewardExpression(rewardName, rewExpr);
-                }
                 if (rewardAccumulation.isEmpty()) {
-                    return std::make_shared<storm::logic::RewardOperatorFormula>(
-                        std::make_shared<storm::logic::InstantaneousRewardFormula>(timeInstantExpr, storm::logic::TimeBoundType::Time), rewardName, opInfo);
+                    subformula = std::make_shared<storm::logic::InstantaneousRewardFormula>(timeInstantExpr, storm::logic::TimeBoundType::Time);
                 } else {
-                    return std::make_shared<storm::logic::RewardOperatorFormula>(
-                        std::make_shared<storm::logic::CumulativeRewardFormula>(storm::logic::TimeBound(false, timeInstantExpr),
-                                                                                storm::logic::TimeBoundReference(storm::logic::TimeBoundType::Time),
-                                                                                rewardAccumulation),
-                        rewardName, opInfo);
+                    subformula = std::make_shared<storm::logic::CumulativeRewardFormula>(storm::logic::TimeBound(false, timeInstantExpr),
+                                                                                         storm::logic::TimeBoundReference(storm::logic::TimeBoundType::Time),
+                                                                                         rewardAccumulation);
                 }
             } else if (propertyStructure.count("reward-instants") > 0) {
                 std::vector<storm::logic::TimeBound> bounds;
@@ -492,36 +480,35 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
                     storm::expressions::Expression rewInstantExpr = parseExpression(rewInst.at("instant"), scope.refine("reward instant"));
                     bounds.emplace_back(false, rewInstantExpr);
                 }
-                if (!rewExpr.isVariable()) {
-                    model.addNonTrivialRewardExpression(rewardName, rewExpr);
-                }
-                return std::make_shared<storm::logic::RewardOperatorFormula>(
-                    std::make_shared<storm::logic::CumulativeRewardFormula>(bounds, boundReferences, rewardAccumulation), rewardName, opInfo);
+                subformula = std::make_shared<storm::logic::CumulativeRewardFormula>(bounds, boundReferences, rewardAccumulation);
             } else {
-                time = !rewExpr.containsVariables() && storm::utility::isOne(rewExpr.evaluateAsRational());
-                std::shared_ptr<storm::logic::Formula const> subformula;
+                storm::logic::FormulaContext formulaContext = storm::logic::FormulaContext::Reward;
+                if (!rewExpr.containsVariables() && storm::utility::isOne(rewExpr.evaluateAsRational())) {  // time
+                    STORM_LOG_THROW(propertyStructure.count("condition") == 0, storm::exceptions::NotSupportedException,
+                                    "Storm does not support expected time properties with a condition in " << scope.description << ".");
+                    formulaContext = storm::logic::FormulaContext::Time;
+                }
                 if (propertyStructure.count("reach") > 0) {
-                    auto formulaContext = time ? storm::logic::FormulaContext::Time : storm::logic::FormulaContext::Reward;
                     subformula = std::make_shared<storm::logic::EventuallyFormula>(
                         parseFormula(model, propertyStructure.at("reach"), formulaContext, scope.refine("Reach-expression of operator " + opString)),
                         formulaContext, rewardAccumulation);
                 } else {
                     subformula = std::make_shared<storm::logic::TotalRewardFormula>(rewardAccumulation);
                 }
-                if (time) {
-                    STORM_LOG_ASSERT(subformula->isTotalRewardFormula() || subformula->isTimePathFormula(), "Expected total reward or time path formula.");
+                if (formulaContext == storm::logic::FormulaContext::Time) {
                     return std::make_shared<storm::logic::TimeOperatorFormula>(subformula, opInfo);
-                } else {
-                    if (!rewExpr.isVariable()) {
-                        model.addNonTrivialRewardExpression(rewardName, rewExpr);
-                    }
-                    if (propertyStructure.count("condition") > 0) {
-                        subformula = parseConditionalSubformula(model, propertyStructure, subformula, storm::logic::FormulaContext::Reward, opString, scope);
-                    }
-                    return std::make_shared<storm::logic::RewardOperatorFormula>(subformula, rewardName, opInfo);
                 }
             }
+            if (propertyStructure.count("condition") > 0) {
+                subformula = parseConditionalSubformula(model, propertyStructure, subformula, storm::logic::FormulaContext::Reward, opString, scope);
+            }
+            if (!rewExpr.isVariable()) {
+                model.addNonTrivialRewardExpression(rewardName, rewExpr);
+            }
+            return std::make_shared<storm::logic::RewardOperatorFormula>(subformula, rewardName, opInfo);
         } else if (opString == "Smin" || opString == "Smax") {
+            STORM_LOG_THROW(propertyStructure.count("condition") == 0, storm::exceptions::InvalidJaniException,
+                            "Long-run average properties are not allowed to have a condition in " << scope.description << ".");
             storm::logic::OperatorInformation opInfo;
             opInfo.optimalityType = opString == "Smin" ? storm::solver::OptimizationDirection::Minimize : storm::solver::OptimizationDirection::Maximize;
             opInfo.bound = bound;
