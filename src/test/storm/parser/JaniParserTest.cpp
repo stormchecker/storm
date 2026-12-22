@@ -5,14 +5,34 @@
 #include "test/storm_gtest.h"
 
 #include "storm-parsers/api/model_descriptions.h"
+#include "storm-parsers/parser/FormulaParser.h"
 #include "storm-parsers/parser/JaniParser.h"
 #include "storm/exceptions/InvalidArgumentException.h"
+#include "storm/expressions/ExpressionManager.h"
 #include "storm/io/file.h"
 #include "storm/languages/jani/Model.h"
 #include "storm/languages/jani/ModelType.h"
 #include "storm/languages/jani/Property.h"
 #include "storm/logic/Formulas.h"
 #include "storm/logic/FragmentSpecification.h"
+#include "storm/utility/constants.h"
+
+TEST(JaniParser, DottedVariableInExternalProperty) {
+    auto const input = R"({
+        "jani-version": 1, "name": "example", "type": "dtmc",
+        "variables": [{"name": "sender.s", "type": "int", "initial-value": 0}],
+        "automata": [{
+            "name": "sender", "locations": [{"name": "l"}], "initial-locations": ["l"],
+            "edges": [{"location": "l", "destinations": [{"location": "l"}]}]
+        }],
+        "system": {"elements": [{"automaton": "sender"}]}
+    })";
+    auto model = storm::api::parseJaniModelFromString(input).first;
+    auto manager = model.getExpressionManager().getSharedPointer();
+    storm::parser::FormulaParser parser(manager);
+    auto formula = parser.parseSingleFormulaFromString("P=? [F sender.s=2]");
+    EXPECT_EQ(std::set<storm::expressions::Variable>{manager->getVariable("sender.s")}, formula->getUsedVariables());
+}
 
 TEST(JaniParser, DieExampleTest) {
     std::ifstream file;
@@ -148,4 +168,29 @@ TEST(JaniParser, MultiobjectiveTest) {
         // Formulas #2 and #5 have multi-dimensional results
         EXPECT_EQ(i == 2 || i == 5, f->asMultiObjectiveFormula().hasMultiDimensionalResult()) << "Property #" << i << ": " << *f;
     }
+}
+
+TEST(JaniParser, IntegerLiteralsBeyond64BitsTest) {
+    // 2^63 - 1 is an integer; the larger literals exceed Storm's signed 64-bit integer range and stay exact as rationals.
+    std::string const testInput = R"({
+        "jani-version": 1, "name": "big", "type": "dtmc", "features": [], "actions": [], "variables": [], "properties": [],
+        "constants": [
+            {"name": "small", "type": "int", "value": 9223372036854775807},
+            {"name": "large", "type": "real", "value": 10000000000000000239},
+            {"name": "larger", "type": "real", "value": 18446744073709551617},
+            {"name": "p", "type": "real", "value": {"op": "/", "left": 1, "right": 10000000000000000239}}
+        ],
+        "automata": [{"name": "a", "locations": [{"name": "l"}], "initial-locations": ["l"], "edges": []}],
+        "system": {"elements": [{"automaton": "a"}]}
+    })";
+    std::pair<storm::jani::Model, std::vector<storm::jani::Property>> result;
+    ASSERT_NO_THROW(result = storm::api::parseJaniModelFromString(testInput));
+    auto const& model = result.first;
+    auto value = [&model](std::string const& name) { return model.getConstant(name).getExpression(); };
+    EXPECT_TRUE(value("small").hasIntegerType());
+    EXPECT_EQ(9223372036854775807ll, value("small").evaluateAsInt());
+    auto rational = [](std::string const& number) { return storm::utility::convertNumber<storm::RationalNumber>(number); };
+    EXPECT_EQ(rational("10000000000000000239"), value("large").evaluateAsRational());
+    EXPECT_EQ(rational("18446744073709551617"), value("larger").evaluateAsRational());
+    EXPECT_EQ(rational("1/10000000000000000239"), value("p").evaluateAsRational());
 }

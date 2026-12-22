@@ -1229,6 +1229,28 @@ TYPED_TEST(MdpPrctlModelCheckerTest, StepBoundedReachability) {
     }
 }
 
+TYPED_TEST(MdpPrctlModelCheckerTest, CumulativeStateRewards) {
+    // Each state has a single enabled choice. The state rewards must not be collected on choices that are disabled.
+    std::string formulasString = "Rmin=? [ C<=3 ]";
+    formulasString += "; Rmax=? [ C<=3 ]";
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/cumulative_state_rewards.nm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    this->execute(model, [&]() {
+        EXPECT_EQ(2ul, model->getNumberOfStates());
+        EXPECT_EQ(2ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
+        auto checker = this->createModelChecker(model);
+        std::unique_ptr<storm::modelchecker::CheckResult> result;
+
+        result = checker->check(this->env(), tasks[0]);
+        this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("3"));
+
+        result = checker->check(this->env(), tasks[1]);
+        this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("3"));
+    });
+}
+
 TYPED_TEST(MdpPrctlModelCheckerTest, SimpleCommProtocol) {
     // see simple_comm_protocol.props
     std::string formulasString = "Pmax=? [ F (s = 3) ]; ";

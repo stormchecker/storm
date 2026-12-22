@@ -250,10 +250,12 @@ bool SoundValueIterationHelper<ValueType, TrivialRowGrouping>::SVIData::checkCus
     if (a.has_value() && b.has_value()) {
         if (condition.requiresGuarantee(storm::solver::SolverGuarantee::GreaterOrEqual)) {
             auto max = std::max(*a, *b);
-            return condition.terminateNow([&](uint64_t const& i) { return xy.first[i] + xy.second[i] * max; }, storm::solver::SolverGuarantee::GreaterOrEqual);
+            return condition.terminateNow([&](uint64_t const& i) -> ValueType { return xy.first[i] + xy.second[i] * max; },
+                                          storm::solver::SolverGuarantee::GreaterOrEqual);
         } else if (condition.requiresGuarantee(storm::solver::SolverGuarantee::LessOrEqual)) {
             auto min = std::min(*a, *b);
-            return condition.terminateNow([&](uint64_t const& i) { return xy.first[i] + xy.second[i] * min; }, storm::solver::SolverGuarantee::LessOrEqual);
+            return condition.terminateNow([&](uint64_t const& i) -> ValueType { return xy.first[i] + xy.second[i] * min; },
+                                          storm::solver::SolverGuarantee::LessOrEqual);
         }
     }
     return false;
@@ -407,7 +409,7 @@ SolverStatus SoundValueIterationHelper<ValueType, TrivialRowGrouping>::SVI(
     auto& auxVector = viOperator->allocateAuxiliaryVector(operand.size());
     xy.first.swap(operand);
     xy.second.swap(auxVector);
-    auto doublePrec = precision + precision;
+    ValueType doublePrec = precision + precision;
     if constexpr (std::is_same_v<ValueType, double>) {
         doublePrec -= precision * 1e-6;  // be slightly more precise to avoid a good chunk of floating point issues
     }

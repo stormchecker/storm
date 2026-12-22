@@ -424,8 +424,9 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeCum
     // Only compute the result if the model has at least one reward this->getModel().
     STORM_LOG_THROW(!rewardModel.empty(), storm::exceptions::InvalidPropertyException, "Missing reward model for formula. Skipping formula.");
 
-    // Compute the reward vector to add in each step based on the available reward models.
-    storm::dd::Add<DdType, ValueType> totalRewardVector = rewardModel.getTotalRewardVector(transitionMatrix, model.getColumnVariables());
+    // Compute the reward vector to add in each step based on the available reward models. The rewards are restricted to the existing choices.
+    storm::dd::Add<DdType, ValueType> choiceFilterAdd = transitionMatrix.notZero().existsAbstract(model.getColumnVariables()).template toAdd<ValueType>();
+    storm::dd::Add<DdType, ValueType> totalRewardVector = rewardModel.getTotalRewardVector(choiceFilterAdd, transitionMatrix, model.getColumnVariables());
 
     // Create the solution vector.
     std::vector<ValueType> x(model.getNumberOfStates(), storm::utility::zero<ValueType>());

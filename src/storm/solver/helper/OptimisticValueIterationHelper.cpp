@@ -90,9 +90,9 @@ void guessCandidate(std::pair<std::vector<ValueType>, std::vector<ValueType>>& v
     if constexpr (Relative) {
         // the guess is given by value + |value * guessValue|. If all values are positive, this can be simplified a bit
         if (lowerBound && *lowerBound < storm::utility::zero<ValueType>()) {
-            guess = [&guessValue](ValueType const& val) { return val + storm::utility::abs<ValueType>(val * guessValue); };
+            guess = [&guessValue](ValueType const& val) -> ValueType { return val + storm::utility::abs<ValueType>(val * guessValue); };
         } else {
-            guess = [&factor](ValueType const& val) { return val * factor; };
+            guess = [&factor](ValueType const& val) -> ValueType { return val * factor; };
         }
     } else {
         guess = [&guessValue](ValueType const& val) { return storm::utility::isZero(val) ? storm::utility::zero<ValueType>() : val + guessValue; };
@@ -276,7 +276,7 @@ SolverStatus OptimisticValueIterationHelper<ValueType, TrivialRowGrouping>::OVI(
     auto& auxVector = viOperator->allocateAuxiliaryVector(operand.size());
     vu.first.swap(operand);
     vu.second.swap(auxVector);
-    auto doublePrec = precision + precision;
+    ValueType doublePrec = precision + precision;
     if constexpr (std::is_same_v<ValueType, double>) {
         doublePrec -= precision * 1e-6;  // be slightly more precise to avoid a good chunk of floating point issues
     }

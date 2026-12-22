@@ -58,7 +58,7 @@ std::vector<ValueType> computeLowerOrUpperBoundsTotalReward(storm::storage::Spar
                               matrix, tmpOffsets.has_value() ? tmpOffsets.value() : offsets, exitProbabilities)
                               .computeUpperBounds();
             if (Lower) {
-                storm::utility::vector::applyPointwise(bounds, bounds, [](ValueType const& v) { return -v; });
+                storm::utility::vector::applyPointwise(bounds, bounds, [](ValueType const& v) -> ValueType { return -v; });
             }
             return bounds;
         }

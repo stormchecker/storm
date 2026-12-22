@@ -231,4 +231,53 @@ TYPED_TEST(ConditionalDtmcPrctlModelCheckerTest, ConditionalUnreachableFromIniti
     EXPECT_NEAR(storm::utility::one<ValueType>(), quantitativeResult2[*dtmc->getStates("start").begin()], this->precision());
     EXPECT_EQ(storm::utility::positiveInfinity<ValueType>(), quantitativeResult2[*initialStatesWithoutCondition.begin()]);
 }
+
+TYPED_TEST(ConditionalDtmcPrctlModelCheckerTest, ConditionStateIsLastState) {
+    // Test case taken from https://github.com/stormchecker/storm/issues/1227
+    typedef typename TestFixture::ValueType ValueType;
+
+    storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/test_conditional_baier_transformation.pm");
+
+    storm::generator::NextStateGeneratorOptions options;
+    options.setBuildAllLabels();
+    std::shared_ptr<storm::models::sparse::Model<ValueType>> model = storm::builder::ExplicitModelBuilder<ValueType>(program, options).build();
+    ASSERT_TRUE(model->getType() == storm::models::ModelType::Dtmc);
+    std::shared_ptr<storm::models::sparse::Dtmc<ValueType>> dtmc = model->template as<storm::models::sparse::Dtmc<ValueType>>();
+    ASSERT_EQ(3ul, dtmc->getNumberOfStates());
+    // The condition state is the last state, so its copy for the paths that have reached the condition is the last row of the Baier transformation. No
+    // transition enters that copy, so its column is only there if the transformed matrix is square.
+    ASSERT_EQ(2ul, *dtmc->getStates("condition").begin());
+
+    storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<ValueType>> checker(*dtmc);
+    auto expManager = std::make_shared<storm::expressions::ExpressionManager>();
+    storm::parser::FormulaParser formulaParser(expManager);
+    std::shared_ptr<storm::logic::Formula const> formula = formulaParser.parseSingleFormulaFromString("P=? [F \"goal\" || F \"condition\"]");
+
+    std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(this->env(), *formula);
+    storm::modelchecker::ExplicitQuantitativeCheckResult<ValueType>& quantitativeResult = result->asExplicitQuantitativeCheckResult<ValueType>();
+    EXPECT_NEAR(storm::utility::one<ValueType>(), quantitativeResult[*dtmc->getInitialStates().begin()], this->precision());
+}
+
+TYPED_TEST(ConditionalDtmcPrctlModelCheckerTest, ConditionStateCannotReachTarget) {
+    typedef typename TestFixture::ValueType ValueType;
+
+    storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/test_conditional_baier_transformation.pm");
+
+    storm::generator::NextStateGeneratorOptions options;
+    options.setBuildAllLabels();
+    std::shared_ptr<storm::models::sparse::Model<ValueType>> model = storm::builder::ExplicitModelBuilder<ValueType>(program, options).build();
+    ASSERT_TRUE(model->getType() == storm::models::ModelType::Dtmc);
+    std::shared_ptr<storm::models::sparse::Dtmc<ValueType>> dtmc = model->template as<storm::models::sparse::Dtmc<ValueType>>();
+    ASSERT_EQ(3ul, dtmc->getNumberOfStates());
+
+    storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<ValueType>> checker(*dtmc);
+    auto expManager = std::make_shared<storm::expressions::ExpressionManager>();
+    storm::parser::FormulaParser formulaParser(expManager);
+    // With target and condition swapped, the condition state s=5 cannot reach the target s=4, so the Baier transformation moves it to its deadlock state.
+    std::shared_ptr<storm::logic::Formula const> formula = formulaParser.parseSingleFormulaFromString("P=? [F \"condition\" || F \"goal\"]");
+
+    std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(this->env(), *formula);
+    storm::modelchecker::ExplicitQuantitativeCheckResult<ValueType>& quantitativeResult = result->asExplicitQuantitativeCheckResult<ValueType>();
+    EXPECT_NEAR(this->parseNumber("1/2"), quantitativeResult[*dtmc->getInitialStates().begin()], this->precision());
+}
 }  // namespace

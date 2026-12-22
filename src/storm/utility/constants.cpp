@@ -59,7 +59,7 @@ template<typename ValueType>
 bool isApproxEqual(ValueType const& a, ValueType const& b, ValueType const& precision, bool relative) {
     ValueType const absDiff = abs<ValueType>(a - b);
     if (relative) {
-        return absDiff <= precision * max(abs(a), abs(b));
+        return absDiff <= precision * max(abs<ValueType>(a), abs<ValueType>(b));
     } else {
         return absDiff <= precision;
     }
