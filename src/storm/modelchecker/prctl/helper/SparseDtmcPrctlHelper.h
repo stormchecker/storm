@@ -138,7 +138,7 @@ class SparseDtmcPrctlHelper {
     static BaierTransformedModel computeBaierTransformation(Environment const& env, storm::storage::SparseMatrix<ValueType> const& transitionMatrix,
                                                             storm::storage::SparseMatrix<ValueType> const& backwardTransitions,
                                                             storm::storage::BitVector const& targetStates, storm::storage::BitVector const& conditionStates,
-                                                            boost::optional<std::vector<ValueType>> const& stateRewards);
+                                                            RewardModelType const* rewardModel = nullptr);
 };
 }  // namespace helper
 }  // namespace modelchecker

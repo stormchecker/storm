@@ -1,4 +1,6 @@
 #include "storm-config.h"
+
+#include <optional>
 #include "test/storm_gtest.h"
 
 #include "storm-parsers/parser/FormulaParser.h"
@@ -13,6 +15,7 @@
 #include "storm/modelchecker/prctl/SparseDtmcPrctlModelChecker.h"
 #include "storm/modelchecker/results/ExplicitQuantitativeCheckResult.h"
 #include "storm/models/sparse/StandardRewardModel.h"
+#include "storm/storage/SparseMatrix.h"
 
 namespace {
 
@@ -133,6 +136,79 @@ typedef ::testing::Types<
     TestingTypes;
 
 TYPED_TEST_SUITE(ConditionalDtmcPrctlModelCheckerTest, TestingTypes, );
+
+TYPED_TEST(ConditionalDtmcPrctlModelCheckerTest, BranchDependentTransitionRewards) {
+    using ValueType = typename TestFixture::ValueType;
+    using Dtmc = storm::models::sparse::Dtmc<ValueType>;
+    using RewardModel = storm::models::sparse::StandardRewardModel<ValueType>;
+
+    // Both branches reach the goal, but only the transition to the left earns a reward.
+    storm::storage::SparseMatrixBuilder<ValueType> transitions(4, 4), rewards(4, 4);
+    transitions.addNextValue(0, 1, this->parseNumber("1/2"));
+    transitions.addNextValue(0, 2, this->parseNumber("1/2"));
+    transitions.addNextValue(1, 3, ValueType(1));
+    transitions.addNextValue(2, 3, ValueType(1));
+    transitions.addNextValue(3, 3, ValueType(1));
+    rewards.addNextValue(0, 1, ValueType(10));
+
+    storm::models::sparse::StateLabeling labels(4);
+    uint64_t state = 0;
+    for (auto name : {"init", "left", "right", "goal"}) {
+        labels.addLabel(name);
+        labels.addLabelToState(name, state++);
+    }
+    RewardModel rewardModel(std::nullopt, std::nullopt, rewards.build());
+    Dtmc dtmc(transitions.build(), labels, {{"", rewardModel}});
+    storm::modelchecker::SparseDtmcPrctlModelChecker<Dtmc> checker(dtmc);
+    storm::parser::FormulaParser parser(std::make_shared<storm::expressions::ExpressionManager>());
+    auto check = [&](std::string const& property) {
+        auto formula = parser.parseSingleFormulaFromString(property);
+        return checker.check(this->env(), *formula)->template asExplicitQuantitativeCheckResult<ValueType>()[0];
+    };
+    EXPECT_NEAR(this->parseNumber("5"), check("R=? [F \"goal\"]"), this->precision());
+    EXPECT_NEAR(this->parseNumber("10"), check("R=? [F \"goal\" || F \"left\"]"), this->precision());
+    EXPECT_NEAR(this->parseNumber("0"), check("R=? [F \"goal\" || F \"right\"]"), this->precision());
+}
+
+TYPED_TEST(ConditionalDtmcPrctlModelCheckerTest, ReweightedTransitionRewards) {
+    using ValueType = typename TestFixture::ValueType;
+    using Dtmc = storm::models::sparse::Dtmc<ValueType>;
+    using RewardModel = storm::models::sparse::StandardRewardModel<ValueType>;
+
+    // State 1 always reaches the condition (3), whereas state 2 does so with probability 1/2.
+    // Conditioning changes the initial split from (1/2, 1/2) to (2/3, 1/3).
+    storm::storage::SparseMatrixBuilder<ValueType> transitions(5, 5), rewards(5, 5);
+    auto half = this->parseNumber("1/2");
+    transitions.addNextValue(0, 1, half);
+    transitions.addNextValue(0, 2, half);
+    transitions.addNextValue(1, 3, ValueType(1));
+    transitions.addNextValue(2, 3, half);
+    transitions.addNextValue(2, 4, half);
+    transitions.addNextValue(3, 4, ValueType(1));
+    transitions.addNextValue(4, 4, ValueType(1));
+    rewards.addNextValue(0, 1, ValueType(9));
+    rewards.addNextValue(0, 2, ValueType(3));
+    rewards.addNextValue(2, 3, ValueType(6));
+    rewards.addNextValue(2, 4, ValueType(100));
+    rewards.addNextValue(3, 4, ValueType(7));
+
+    storm::models::sparse::StateLabeling labels(5);
+    labels.addLabel("init");
+    labels.addLabelToState("init", 0);
+    labels.addLabel("condition");
+    labels.addLabelToState("condition", 3);
+    labels.addLabel("goal");
+    labels.addLabelToState("goal", 4);
+    RewardModel rewardModel(std::vector<ValueType>{1, 0, 0, 0, 0}, std::vector<ValueType>{2, 0, 0, 0, 0}, rewards.build());
+    Dtmc dtmc(transitions.build(), labels, {{"", rewardModel}});
+    storm::modelchecker::SparseDtmcPrctlModelChecker<Dtmc> checker(dtmc);
+    storm::parser::FormulaParser parser(std::make_shared<storm::expressions::ExpressionManager>());
+    auto formula = parser.parseSingleFormulaFromString("R=? [F \"goal\" || F \"condition\"]");
+    auto result = checker.check(this->env(), *formula);
+    // Initial state and action rewards, conditioned branch rewards, and the reward after reaching the condition:
+    // 1 + 2 + (2/3 * 9 + 1/3 * 3) + 1/3 * 6 + 7 = 19.
+    EXPECT_NEAR(this->parseNumber("19"), result->template asExplicitQuantitativeCheckResult<ValueType>()[0], this->precision());
+}
 
 TYPED_TEST(ConditionalDtmcPrctlModelCheckerTest, Conditional) {
     typedef typename TestFixture::ValueType ValueType;
