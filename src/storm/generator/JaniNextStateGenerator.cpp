@@ -11,6 +11,7 @@
 #include "storm/expressions/ExpressionEvaluator.h"
 #include "storm/expressions/SimpleValuation.h"
 #include "storm/generator/Distribution.h"
+#include "storm/generator/InitialStateExpression.h"
 #include "storm/languages/jani/Automaton.h"
 #include "storm/languages/jani/AutomatonComposition.h"
 #include "storm/languages/jani/Edge.h"
@@ -289,7 +290,7 @@ std::vector<StateType> JaniNextStateGenerator<ValueType, StateType>::getInitialS
         for (auto const& expression : rangeExpressions) {
             solver->add(expression);
         }
-        solver->add(model.getInitialStatesExpression(this->parallelAutomata));
+        addInitialStateExpression(*solver, model.getInitialStatesExpression(this->parallelAutomata));
 
         // Proceed as long as the solver can still enumerate initial states.
         while (solver->check() == storm::solver::SmtSolver::CheckResult::Sat) {

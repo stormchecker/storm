@@ -266,12 +266,9 @@ boost::any Z3ExpressionAdapter::visit(storm::expressions::BinaryNumericalFunctio
         case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Modulo: {
             STORM_LOG_THROW(leftResult.is_int() && rightResult.is_int(), storm::exceptions::NotImplementedException,
                             "Cannot translate expression " << expression << ": modulo is only supported for integer operands.");
-            // Storm evaluates the modulo like C++'s %, whose result has the sign of the left operand.
-            // Z3's mod is Euclidean, i.e., its result is never negative. We therefore negate it for a negative left operand.
-            z3::expr negatedLeftResult = -leftResult;
-            z3::expr modOfLeft(context, Z3_mk_mod(context, leftResult, rightResult));
-            z3::expr modOfNegatedLeft(context, Z3_mk_mod(context, negatedLeftResult, rightResult));
-            result = ite(leftResult >= 0, modOfLeft, -modOfNegatedLeft);
+            STORM_LOG_THROW(expression.getSecondOperand()->containsVariables() || expression.getSecondOperand()->evaluateAsInt() > 0,
+                            storm::exceptions::ExpressionEvaluationException, "Modulo requires a positive divisor in " << expression << ".");
+            result = z3::expr(context, Z3_mk_mod(context, leftResult, rightResult));
             break;
         }
         default:

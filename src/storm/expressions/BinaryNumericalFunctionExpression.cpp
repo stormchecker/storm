@@ -8,6 +8,7 @@
 #include "storm/exceptions/InvalidTypeException.h"
 #include "storm/expressions/ExpressionVisitor.h"
 #include "storm/expressions/IntegerLiteralExpression.h"
+#include "storm/expressions/Modulo.h"
 #include "storm/expressions/OperatorType.h"
 #include "storm/expressions/RationalLiteralExpression.h"
 #include "storm/utility/NumberTraits.h"
@@ -103,7 +104,7 @@ int_fast64_t BinaryNumericalFunctionExpression::evaluateAsInt(Valuation const* v
             result = static_cast<int_fast64_t>(std::pow(firstOperandEvaluation, secondOperandEvaluation));
             break;
         case OperatorType::Modulo:
-            result = firstOperandEvaluation % secondOperandEvaluation;
+            result = positiveModulo(firstOperandEvaluation, secondOperandEvaluation);
             break;
         case OperatorType::Logarithm:
             result = logHelper(firstOperandEvaluation, secondOperandEvaluation);
@@ -141,7 +142,7 @@ double BinaryNumericalFunctionExpression::evaluateAsDouble(Valuation const* valu
             result = std::pow(firstOperandEvaluation, secondOperandEvaluation);
             break;
         case OperatorType::Modulo:
-            result = std::fmod(firstOperandEvaluation, secondOperandEvaluation);
+            result = positiveModulo(firstOperandEvaluation, secondOperandEvaluation);
             break;
         case OperatorType::Logarithm:
             result = logHelper(firstOperandEvaluation, secondOperandEvaluation);
@@ -183,7 +184,7 @@ std::shared_ptr<BaseExpression const> BinaryNumericalFunctionExpression::simplif
                     }
                     break;
                 case OperatorType::Modulo:
-                    newValue = firstOperandEvaluation % secondOperandEvaluation;
+                    newValue = positiveModulo(firstOperandEvaluation, secondOperandEvaluation);
                     break;
                 case OperatorType::Logarithm:
                     // Do not simplify as it is not clear how a non-integer result should be treated.
@@ -232,7 +233,11 @@ std::shared_ptr<BaseExpression const> BinaryNumericalFunctionExpression::simplif
                 }
                 case OperatorType::Modulo: {
                     if (storm::utility::isInteger(firstOperandEvaluation) && storm::utility::isInteger(secondOperandEvaluation)) {
+                        STORM_LOG_THROW(secondOperandEvaluation > 0, storm::exceptions::InvalidArgumentException, "Modulo requires a positive divisor.");
                         newValue = storm::utility::mod(storm::utility::numerator(firstOperandEvaluation), storm::utility::numerator(secondOperandEvaluation));
+                        if (*newValue < 0) {
+                            *newValue += secondOperandEvaluation;
+                        }
                     }
                     break;
                 }
