@@ -132,10 +132,11 @@ std::pair<std::shared_ptr<models::sparse::Mdp<BeliefMdpValueType>>, std::unorder
     constexpr bool clippingUsed = std::is_same_v<ExplorationInformation<BeliefMdpValueType, BeliefType, ExtraTransitionData...>,
                                                  ClippingExplorationInformation<BeliefMdpValueType, BeliefType>>;
 
-    // Reachability probabilities and reward-bounded cut-offs get dedicated target and bottom states.
+    // Always reserve dedicated target and bottom states. For expected reachability rewards, terminal beliefs and cut-offs with infinite values
+    // lead to the bottom state, which never reaches the target and thus has infinite expected reward without infinite rewards on choices.
     // The target state used for reward-bounded cut-offs is distinct from ordinary target beliefs, which are not terminal
     // (e.g. because of lower reward bounds).
-    uint64_t const numBottomTargetStates = isReachProb || isRewBndReachProb || clippingUsed ? 2ull : 1ull;
+    uint64_t constexpr numBottomTargetStates = 2ull;
     uint64_t const numInitialTerminalStates = initialBeliefIsTerminal ? 1ull : 0ull;
     uint64_t const numExtraStates = numBottomTargetStates + frontierBeliefs.size() + numInitialTerminalStates;
     uint64_t const numStates = explorationInformation.matrix.groups() + numExtraStates;
@@ -217,11 +218,16 @@ std::pair<std::shared_ptr<models::sparse::Mdp<BeliefMdpValueType>>, std::unorder
                     if (auto terminalIt = explorationInformation.terminalBeliefValues.find(entry.targetBelief);
                         // Transition to terminal belief
                         terminalIt != explorationInformation.terminalBeliefValues.end()) {
-                        successorValue = entry.probability * terminalIt->second;  // terminal value determined during exploration
                         if (isReachProb) {
+                            successorValue = entry.probability * terminalIt->second;  // terminal value determined during exploration
                             probabilityToTarget += successorValue;
                             probabilityToBottom += entry.probability - successorValue;
+                        } else if (storm::utility::isInfinity(terminalIt->second)) {
+                            STORM_LOG_THROW(isTotRew, storm::exceptions::UnexpectedException,
+                                            "Infinite terminal values require an expected total reachability reward property.");
+                            probabilityToBottom += entry.probability;
                         } else {
+                            successorValue = entry.probability * terminalIt->second;
                             STORM_LOG_THROW(isTotRew, storm::exceptions::UnexpectedException,
                                             "Terminal reward accumulation requires an expected total reachability reward property.");
                             probabilityToTarget += entry.probability;
@@ -314,6 +320,8 @@ std::pair<std::shared_ptr<models::sparse::Mdp<BeliefMdpValueType>>, std::unorder
                 if (!storm::utility::isZero(probabilityToBottom)) {
                     transitionBuilder.addNextValue(choice, bottomState, probabilityToBottom);
                 }
+            } else if (isTotRew && storm::utility::isInfinity(entry.second)) {
+                transitionBuilder.addNextValue(choice, bottomState, storm::utility::one<BeliefMdpValueType>());
             } else {
                 transitionBuilder.addNextValue(choice, targetState, storm::utility::one<BeliefMdpValueType>());
                 if (isTotRew) {
@@ -342,8 +350,12 @@ std::pair<std::shared_ptr<models::sparse::Mdp<BeliefMdpValueType>>, std::unorder
             }
         } else {
             STORM_LOG_ASSERT(isTotRew, "Unexpected terminal initial belief for this property type.");
-            transitionBuilder.addNextValue(choice, targetState, storm::utility::one<BeliefMdpValueType>());
-            actionRewards[choice] += terminalValue;
+            if (storm::utility::isInfinity(terminalValue)) {
+                transitionBuilder.addNextValue(choice, bottomState, storm::utility::one<BeliefMdpValueType>());
+            } else {
+                transitionBuilder.addNextValue(choice, targetState, storm::utility::one<BeliefMdpValueType>());
+                actionRewards[choice] += terminalValue;
+            }
         }
         ++choice;
     }
@@ -366,18 +378,13 @@ std::pair<std::shared_ptr<models::sparse::Mdp<BeliefMdpValueType>>, std::unorder
             transitionRewardBuilder.addNextValue(numChoices - numBottomTargetStates, targetState, storm::utility::one<BeliefMdpValueType>());
         }
     }
-    if (isReachProb || isRewBndReachProb || clippingUsed) {
-        transitionBuilder.newRowGroup(numChoices - 1);
-        transitionBuilder.addNextValue(numChoices - 1, bottomState, storm::utility::one<BeliefMdpValueType>());
-        for (auto& transitionRewardBuilder : transitionRewardBuilderVector) {
-            transitionRewardBuilder.newRowGroup(numChoices - 1);
-        }
-        if (optionalChoiceLabeling.has_value()) {
-            if (!optionalChoiceLabeling.value().containsLabel("__loop__")) {
-                optionalChoiceLabeling.value().addLabel("__loop__");
-            }
-            optionalChoiceLabeling.value().addLabelToChoice("__loop__", numChoices - 1);
-        }
+    transitionBuilder.newRowGroup(numChoices - 1);
+    transitionBuilder.addNextValue(numChoices - 1, bottomState, storm::utility::one<BeliefMdpValueType>());
+    for (auto& transitionRewardBuilder : transitionRewardBuilderVector) {
+        transitionRewardBuilder.newRowGroup(numChoices - 1);
+    }
+    if (optionalChoiceLabeling.has_value()) {
+        optionalChoiceLabeling.value().addLabelToChoice("__loop__", numChoices - 1);
     }
 
     storm::models::sparse::StateLabeling stateLabeling(numStates);
@@ -416,10 +423,8 @@ std::pair<std::shared_ptr<models::sparse::Mdp<BeliefMdpValueType>>, std::unorder
         stateLabeling.addLabelToState("truncated", state);
     }
 
-    if (isReachProb || isRewBndReachProb || clippingUsed) {
-        stateLabeling.addLabel("bottom");
-        stateLabeling.addLabelToState("bottom", bottomState);
-    }
+    stateLabeling.addLabel("bottom");
+    stateLabeling.addLabelToState("bottom", bottomState);
     storm::storage::sparse::ModelComponents<BeliefMdpValueType> components(transitionBuilder.build(), std::move(stateLabeling));
 
     if (isTotRew) {
