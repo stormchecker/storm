@@ -280,9 +280,6 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseConditi
                                                                                                std::shared_ptr<storm::logic::Formula const> const& subformula,
                                                                                                storm::logic::FormulaContext formulaContext,
                                                                                                std::string const& opstring, Scope const& scope) {
-    if (propertyStructure.count("condition") == 0) {
-        return subformula;
-    }
     STORM_LOG_WARN_COND(model.getModelFeatures().hasConditionalProperties(), "Model feature "
                                                                                  << storm::jani::toString(storm::jani::ModelFeature::ConditionalProperties)
                                                                                  << " not enabled but model contains a condition in " << scope.description
@@ -405,7 +402,10 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
             storm::logic::OperatorInformation opInfo;
             opInfo.optimalityType = opString == "Pmin" ? storm::solver::OptimizationDirection::Minimize : storm::solver::OptimizationDirection::Maximize;
             opInfo.bound = bound;
-            auto subformula = parseConditionalSubformula(model, propertyStructure, args[0], storm::logic::FormulaContext::Probability, opString, scope);
+            auto subformula = args[0];
+            if (propertyStructure.count("condition") > 0) {
+                subformula = parseConditionalSubformula(model, propertyStructure, subformula, storm::logic::FormulaContext::Probability, opString, scope);
+            }
             return std::make_shared<storm::logic::ProbabilityOperatorFormula>(subformula, opInfo);
 
         } else if (opString == "∀" || opString == "∃") {
@@ -515,7 +515,9 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
                     if (!rewExpr.isVariable()) {
                         model.addNonTrivialRewardExpression(rewardName, rewExpr);
                     }
-                    subformula = parseConditionalSubformula(model, propertyStructure, subformula, storm::logic::FormulaContext::Reward, opString, scope);
+                    if (propertyStructure.count("condition") > 0) {
+                        subformula = parseConditionalSubformula(model, propertyStructure, subformula, storm::logic::FormulaContext::Reward, opString, scope);
+                    }
                     return std::make_shared<storm::logic::RewardOperatorFormula>(subformula, rewardName, opInfo);
                 }
             }
