@@ -10,6 +10,7 @@
 #include "storm/exceptions/WrongFormatException.h"
 #include "storm/expressions/ExpressionEvaluator.h"
 #include "storm/generator/Distribution.h"
+#include "storm/generator/InitialStateExpression.h"
 #include "storm/models/sparse/StateLabeling.h"
 #include "storm/solver/SmtSolver.h"
 #include "storm/storage/sparse/PrismChoiceOrigins.h"
@@ -225,7 +226,7 @@ std::vector<StateType> PrismNextStateGenerator<ValueType, StateType>::getInitial
         for (auto const& expression : rangeExpressions) {
             solver->add(expression);
         }
-        solver->add(program.getInitialStatesExpression());
+        addInitialStateExpression(*solver, program.getInitialStatesExpression());
 
         // Proceed ss long as the solver can still enumerate initial states.
         while (solver->check() == storm::solver::SmtSolver::CheckResult::Sat) {

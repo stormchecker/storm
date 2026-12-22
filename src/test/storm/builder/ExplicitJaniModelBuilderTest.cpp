@@ -6,6 +6,7 @@
 #include "storm-parsers/parser/PrismParser.h"
 #include "storm/api/storm.h"
 #include "storm/builder/ExplicitModelBuilder.h"
+#include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/exceptions/WrongFormatException.h"
 #include "storm/generator/JaniNextStateGenerator.h"
 #include "storm/languages/SymbolicModelDescription.h"
@@ -229,6 +230,37 @@ TEST_F(ExplicitJaniModelBuilderTest, enumerateInitial) {
     EXPECT_EQ(94ul, model->getNumberOfStates());
     EXPECT_EQ(145ul, model->getNumberOfTransitions());
     EXPECT_EQ(72ul, model->getInitialStates().getNumberOfSetBits());
+}
+
+TEST_F(ExplicitJaniModelBuilderTest, InitialStatesWithModulo) {
+    auto janiModel = getJaniModelFromPrism("/dtmc/init_modulo.pm");
+    std::shared_ptr<storm::models::sparse::Model<double>> model = storm::builder::ExplicitModelBuilder<double>(janiModel).build();
+    EXPECT_EQ(7ul, model->getNumberOfStates());
+    EXPECT_EQ(7ul, model->getNumberOfTransitions());
+    EXPECT_EQ(4ul, model->getInitialStates().getNumberOfSetBits());
+}
+
+TEST_F(ExplicitJaniModelBuilderTest, ModuloDivisorDomain) {
+    auto build = [](std::string const& assignments) {
+        auto model = storm::api::parseJaniModelFromString(R"({
+        "jani-version": 1, "name": "modulo", "type": "dtmc",
+        "variables": [
+            {"name": "x", "type": {"kind": "bounded", "base": "int", "lower-bound": -4, "upper-bound": 0}},
+            {"name": "y", "type": {"kind": "bounded", "base": "int", "lower-bound": 0, "upper-bound": 3}, "initial-value": 2}
+        ],
+        "restrict-initial": {"exp": {"op": "=", "left": {"op": "%", "left": "x", "right": "y"}, "right": 0}},
+        "automata": [{"name": "m", "locations": [{"name": "l"}], "initial-locations": ["l"],
+                      "edges": [{"location": "l", "destinations": [{"location": "l", "assignments": )" +
+                                                          assignments + R"(}]}]}],
+        "system": {"elements": [{"automaton": "m"}]}
+    })")
+                         .first;
+        return storm::builder::ExplicitModelBuilder<double>(model).build();
+    };
+    // An unassigned variable with a fixed initial value is replaced by a constant.
+    EXPECT_EQ(3ul, build("[]")->getNumberOfStates());
+    // With an assignment, y remains a state variable. Zero is in its domain even though it is unreachable.
+    STORM_SILENT_EXPECT_THROW(build(R"([{"ref": "y", "value": 2}])"), storm::exceptions::InvalidArgumentException);
 }
 
 TEST_F(ExplicitJaniModelBuilderTest, SynchronizationVectorOutputActionIndex) {

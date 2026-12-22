@@ -3,6 +3,7 @@
 
 #include "storm-parsers/parser/ExpressionCreator.h"
 #include "storm/adapters/RationalNumberAdapter.h"
+#include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/expressions/Expression.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/expressions/ExprtkExpressionEvaluator.h"
@@ -79,19 +80,34 @@ TEST(ExpressionEvaluation, NegativeModulo) {
     bool pass = true;
     storm::expressions::Expression expr = creator.createPowerModuloLogarithmExpression(n, storm::expressions::OperatorType::Modulo, mod, pass);
 
-    auto positiveModulo = [](int a, int b) { return a >= 0 ? a % b : (a % b) + b; };
-
-    int expectedInt = positiveModulo(-1, 4);
-    double expectedDouble(expectedInt);
-
     storm::expressions::ExprtkExpressionEvaluator evaluator(*manager);
-    int result1 = evaluator.asInt(expr);
-    int result2 = expr.evaluateAsInt();
-    double result3 = evaluator.asRational(expr);
-    double result4 = expr.evaluateAsDouble();
+    EXPECT_EQ(3, evaluator.asInt(expr));
+    EXPECT_EQ(3, expr.evaluateAsInt());
+    EXPECT_EQ(storm::RationalNumber(3), expr.evaluateAsRational());
+    EXPECT_DOUBLE_EQ(3, evaluator.asRational(expr));
+    EXPECT_DOUBLE_EQ(3, expr.evaluateAsDouble());
 
-    EXPECT_EQ(result1, expectedInt);
-    EXPECT_EQ(result2, expectedInt);
-    EXPECT_NEAR(result3, expectedDouble, 1e-6);
-    EXPECT_NEAR(result4, expectedDouble, 1e-6);
+    auto multiple = manager->integer(-4) % mod;
+    EXPECT_EQ(0, multiple.evaluateAsInt());
+    EXPECT_EQ(storm::RationalNumber(0), multiple.evaluateAsRational());
+    EXPECT_DOUBLE_EQ(0, multiple.evaluateAsDouble());
+    EXPECT_EQ(0, multiple.simplify().evaluateAsInt());
+    EXPECT_EQ(0, evaluator.asInt(multiple));
+}
+
+TEST(ExpressionEvaluation, NonpositiveModuloDivisor) {
+    auto manager = std::make_shared<storm::expressions::ExpressionManager>();
+    auto y = manager->declareIntegerVariable("y");
+    auto x = manager->integer(-7);
+    auto expression = x % y.getExpression();
+    storm::expressions::SimpleValuation valuation(manager);
+    storm::expressions::ExprtkExpressionEvaluator evaluator(*manager);
+    for (int64_t b : {-3, 0}) {
+        STORM_SILENT_EXPECT_THROW(x % manager->integer(b), storm::exceptions::InvalidArgumentException);
+        valuation.setIntegerValue(y, b);
+        evaluator.setIntegerValue(y, b);
+        STORM_SILENT_EXPECT_THROW(expression.evaluateAsInt(&valuation), storm::exceptions::InvalidArgumentException);
+        STORM_SILENT_EXPECT_THROW(expression.evaluateAsDouble(&valuation), storm::exceptions::InvalidArgumentException);
+        STORM_SILENT_EXPECT_THROW(evaluator.asInt(expression), storm::exceptions::InvalidArgumentException);
+    }
 }

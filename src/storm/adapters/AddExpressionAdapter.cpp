@@ -111,9 +111,23 @@ boost::any AddExpressionAdapter<Type, ValueType>::visit(storm::expressions::Bina
         case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Power:
             result = leftResult.pow(rightResult);
             break;
-        case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Modulo:
-            result = leftResult.mod(rightResult);
+        case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Modulo: {
+            auto zero = storm::utility::zero<ValueType>();
+            auto invalid = rightResult.lessOrEqual(zero);
+            if (!invalid.isZero()) {
+                // Unused bit encodings of bounded variables can have a zero identity.
+                auto inRange = ddManager->getBddOne();
+                for (auto const& variable : rightResult.getContainedMetaVariables()) {
+                    inRange &= ddManager->getRange(variable);
+                }
+                STORM_LOG_THROW((invalid && inRange).isZero(), storm::exceptions::InvalidArgumentException,
+                                "Modulo requires a positive divisor in " << expression << ".");
+                rightResult = invalid.ite(ddManager->template getAddOne<ValueType>(), rightResult);
+            }
+            auto remainder = leftResult.mod(rightResult);
+            result = remainder.less(zero).ite(remainder + rightResult, remainder);
             break;
+        }
         case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Logarithm:
             result = leftResult.logxy(rightResult);
             break;

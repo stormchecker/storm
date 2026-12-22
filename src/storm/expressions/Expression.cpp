@@ -305,13 +305,14 @@ Expression operator/(Expression const& first, Expression const& second) {
 
 Expression operator%(Expression const& first, Expression const& second) {
     assertSameManager(first.getBaseExpression(), second.getBaseExpression());
-    // First we compute the remainder
-    Expression remainder(std::shared_ptr<BaseExpression>(new BinaryNumericalFunctionExpression(
-        first.getBaseExpression().getManager(), first.getType().modulo(second.getType()), first.getBaseExpressionPointer(), second.getBaseExpressionPointer(),
-        BinaryNumericalFunctionExpression::OperatorType::Modulo)));
-
-    // Deal with negative `first` in accordance with Prism
-    return storm::expressions::ite(first >= 0, remainder, remainder + second);
+    auto type = first.getType().modulo(second.getType());
+    if (second.isLiteral()) {
+        STORM_LOG_THROW(second.evaluateAsDouble() > 0, storm::exceptions::InvalidArgumentException,
+                        "Modulo requires a positive divisor, got " << second << ".");
+    }
+    return Expression(std::make_shared<BinaryNumericalFunctionExpression>(first.getManager(), type, first.getBaseExpressionPointer(),
+                                                                          second.getBaseExpressionPointer(),
+                                                                          BinaryNumericalFunctionExpression::OperatorType::Modulo));
 }
 
 Expression operator&&(Expression const& first, Expression const& second) {

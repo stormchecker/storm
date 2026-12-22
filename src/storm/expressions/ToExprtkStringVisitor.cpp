@@ -103,9 +103,9 @@ boost::any ToExprtkStringVisitor::visit(BinaryNumericalFunctionExpression const&
             stream << ")";
             break;
         case BinaryNumericalFunctionExpression::OperatorType::Modulo:
-            stream << "(";
+            stream << "storm_mod(";
             expression.getFirstOperand()->accept(*this, data);
-            stream << "%";
+            stream << ",";
             expression.getSecondOperand()->accept(*this, data);
             stream << ")";
             break;

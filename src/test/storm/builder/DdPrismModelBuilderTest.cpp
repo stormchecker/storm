@@ -4,6 +4,7 @@
 
 #include "storm-parsers/parser/PrismParser.h"
 #include "storm/builder/DdPrismModelBuilder.h"
+#include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/exceptions/WrongFormatException.h"
 #include "storm/languages/SymbolicModelDescription.h"
 #include "storm/models/symbolic/Ctmc.h"
@@ -47,6 +48,17 @@ class DdPrismModelBuilderTest : public ::testing::Test {
 
 typedef ::testing::Types<Cudd, Sylvan> TestingTypes;
 TYPED_TEST_SUITE(DdPrismModelBuilderTest, TestingTypes, );
+
+TYPED_TEST(DdPrismModelBuilderTest, ModuloDivisorDomain) {
+    auto build = [](std::string const& domain) {
+        auto program = storm::parser::PrismParser::parseFromString(
+            "dtmc module m x : [-4..0]; y : " + domain + "; [] true -> true; endmodule init y=2 & mod(x,y)=0 endinit", "modulo.pm");
+        return storm::builder::DdPrismModelBuilder<TestFixture::DdType>().build(storm::Environment(), program);
+    };
+    STORM_SILENT_EXPECT_THROW(build("[-1..3]"), storm::exceptions::InvalidArgumentException);
+    STORM_SILENT_EXPECT_THROW(build("[0..3]"), storm::exceptions::InvalidArgumentException);
+    EXPECT_EQ(3ul, build("[1..3]")->getNumberOfStates());
+}
 
 TYPED_TEST(DdPrismModelBuilderTest, Dtmc) {
     const storm::dd::DdType DdType = TestFixture::DdType;
