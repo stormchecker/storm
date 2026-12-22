@@ -196,6 +196,31 @@ TEST_F(ExplicitPrismModelBuilderTest, SMG) {
     EXPECT_EQ(6ul, model->getNumberOfTransitions());
 }
 
+TEST_F(ExplicitPrismModelBuilderTest, DeadlockStateReward) {
+    // x = 1 is a deadlock, fixed with a self-loop. It keeps its state reward, as in PRISM and the symbolic builders, while the self-loop earns no
+    // action reward. The state reward of the deadlock used to be zero.
+    for (std::string const type : {"dtmc", "mdp", "ctmc"}) {
+        storm::prism::Program program =
+            storm::parser::PrismParser::parseFromString(type +
+                                                            "\nmodule m\n  x : [0..1] init 0;\n  [a] x=0 -> 1 : (x'=1);\nendmodule\n"
+                                                            "rewards \"time\"\n  true : 1;\nendrewards\nrewards \"act\"\n  [a] true : 1;\nendrewards\n",
+                                                        "deadlock_state_reward", type == "ctmc");
+        storm::generator::NextStateGeneratorOptions options;
+        options.setBuildAllRewardModels().setBuildAllLabels();
+        std::shared_ptr<storm::models::sparse::Model<double>> model = storm::builder::ExplicitModelBuilder<double>(program, options).build();
+        ASSERT_EQ(2ul, model->getNumberOfStates()) << type;
+        ASSERT_EQ(2ul, model->getNumberOfChoices()) << type;
+        storm::storage::BitVector const& deadlocks = model->getStates("deadlock");
+        ASSERT_EQ(1ul, deadlocks.getNumberOfSetBits()) << type;
+        uint64_t const deadlock = deadlocks.getNextSetIndex(0);
+        EXPECT_EQ(std::vector<double>({1.0, 1.0}), model->getRewardModel("time").getStateRewardVector()) << type;
+        // Each state has one choice, so its index is the index of the state.
+        std::vector<double> expectedActionRewards = {1.0, 1.0};
+        expectedActionRewards[deadlock] = 0.0;
+        EXPECT_EQ(expectedActionRewards, model->getRewardModel("act").getStateActionRewardVector()) << type;
+    }
+}
+
 TEST_F(ExplicitPrismModelBuilderTest, FailComposition) {
     storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/system_composition.nm");
 
