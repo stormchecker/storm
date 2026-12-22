@@ -111,7 +111,7 @@ struct SolutionBounds {
      * Turns bounds on a probability p into bounds on 1-p, i.e. the new lower bound is one minus the old upper bound and vice versa.
      */
     void invertProbabilityBounds() {
-        auto const oneMinus = [](ValueType const& value) { return storm::utility::one<ValueType>() - value; };
+        auto const oneMinus = [](ValueType const& value) -> ValueType { return storm::utility::one<ValueType>() - value; };
         if (hasLower()) {
             std::ranges::transform(*lower, lower->begin(), oneMinus);
         }

@@ -3,6 +3,7 @@
 #include <memory>
 #include <optional>
 
+#include "storm-parsers/parser/IdentifierParser.h"
 #include "storm/expressions/ExpressionManager.h"
 
 namespace storm {
@@ -42,7 +43,7 @@ void FormulaParserGrammar::initialize() {
     noAmbiguousNonAssociativeOperator = !(
         binaryPathOperator_[qi::_pass = phoenix::bind(&FormulaParserGrammar::raiseAmbiguousNonAssociativeOperatorError, phoenix::ref(*this), qi::_r1, qi::_1)]);
     noAmbiguousNonAssociativeOperator.name("no ambiguous non-associative operator");
-    identifier %= qi::as_string[qi::raw[qi::lexeme[((qi::alpha | qi::char_('_') | qi::char_('.')) >> *(qi::alnum | qi::char_('_')))]]];
+    identifier %= identifierParser();
     identifier.name("identifier");
     label %= qi::as_string[qi::raw[qi::lexeme[((qi::alpha | qi::char_('_')) >> *(qi::alnum | qi::char_('_')))]]];
     label.name("label");

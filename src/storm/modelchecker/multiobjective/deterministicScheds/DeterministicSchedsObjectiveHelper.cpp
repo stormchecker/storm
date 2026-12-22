@@ -349,7 +349,7 @@ void setLowerUpperTotalRewardBoundsToSolver(storm::solver::AbstractEquationSolve
                                                    [](ValueType const& v) { return std::max<ValueType>(storm::utility::zero<ValueType>(), -v); });
             auto lowerBounds =
                 storm::modelchecker::helper::DsMpiMdpUpperRewardBoundsComputer<ValueType>(matrix, tmpRewards, exitProbabilities).computeUpperBounds();
-            storm::utility::vector::applyPointwise(lowerBounds, lowerBounds, [](ValueType const& v) { return -v; });
+            storm::utility::vector::applyPointwise(lowerBounds, lowerBounds, [](ValueType const& v) -> ValueType { return -v; });
             solver.setLowerBounds(std::move(lowerBounds));
         }
     }

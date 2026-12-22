@@ -1,6 +1,7 @@
 #include "storm-config.h"
 #include "test/storm_gtest.h"
 
+#include "storm-parsers/parser/ExpressionParser.h"
 #include "storm-parsers/parser/FormulaParser.h"
 #include "storm/adapters/RationalNumberAdapter.h"
 #include "storm/automata/DeterministicAutomaton.h"
@@ -65,6 +66,49 @@ TEST(FormulaParserTest, ExpressionTest3) {
 
     std::string input = "1 & false";
     STORM_SILENT_ASSERT_THROW(formulaParser.parseSingleFormulaFromString(input), storm::exceptions::WrongFormatException);
+}
+
+TEST(FormulaParserTest, DottedIdentifierTest) {
+    auto manager = std::make_shared<storm::expressions::ExpressionManager>();
+    manager->declareIntegerVariable("c");
+    auto cx = manager->declareIntegerVariable("c.x");
+    storm::parser::FormulaParser parser(manager);
+
+    // The property name uses the formula grammar, while the target uses the expression grammar.
+    auto properties = parser.parseFromString(R"("check._target.x2": P=? [F c.x=2])");
+    ASSERT_EQ(1ul, properties.size());
+    EXPECT_EQ("check._target.x2", properties.front().getName());
+    EXPECT_EQ(std::set<storm::expressions::Variable>{cx}, properties.front().getRawFormula()->getUsedVariables());
+
+    STORM_SILENT_EXPECT_THROW(parser.parseSingleFormulaFromString("P=? [F c.=2]"), storm::exceptions::WrongFormatException);
+    STORM_SILENT_EXPECT_THROW(parser.parseSingleFormulaFromString("P=? [F c.1=2]"), storm::exceptions::WrongFormatException);
+    for (std::string const name : {".", ".5", "..a", "c.", "c.1", "c..x"}) {
+        SCOPED_TRACE(name);
+        STORM_SILENT_EXPECT_THROW(parser.parseFromString("\"" + name + "\": P=? [F c.x=2]"), storm::exceptions::WrongFormatException);
+    }
+}
+
+TEST(ExpressionParserTest, DottedIdentifierTest) {
+    auto manager = std::make_shared<storm::expressions::ExpressionManager>();
+    std::unordered_map<std::string, storm::expressions::Expression> identifiers;
+    // Register even malformed names so that lookup failures cannot hide grammar errors.
+    for (auto name : {"c", "c.x", "c.x.y", ".x", ".x.y", "c._x2", ".", ".5", "..a", "c.", "c.1", "c..x"}) {
+        identifiers.emplace(name, manager->declareIntegerVariable(name).getExpression());
+    }
+    storm::parser::ExpressionParser parser(*manager);
+    parser.setIdentifierMapping(identifiers);
+
+    for (auto name : {"c", "c.x", "c.x.y", ".x", ".x.y", "c._x2"}) {
+        SCOPED_TRACE(name);
+        EXPECT_EQ(identifiers.at(name).getVariables(), parser.parseFromString(name).getVariables());
+    }
+    EXPECT_EQ(3ul, parser.parseFromString("c.x.y+c.x+c").getVariables().size());
+    EXPECT_DOUBLE_EQ(0.5, parser.parseFromString(".5").evaluateAsDouble());
+    EXPECT_DOUBLE_EQ(1.5, parser.parseFromString("1.5").evaluateAsDouble());
+    for (auto name : {".", "..a", "c.", "c.1", "c..x", "c .x", "c. x"}) {
+        SCOPED_TRACE(name);
+        STORM_SILENT_EXPECT_THROW(parser.parseFromString(name), storm::exceptions::WrongFormatException);
+    }
 }
 
 TEST(FormulaParserTest, LabelAndExpressionTest) {
