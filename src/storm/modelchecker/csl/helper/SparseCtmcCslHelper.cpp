@@ -219,29 +219,33 @@ std::vector<ValueType> SparseCtmcCslHelper::computeBoundedUntilProbabilities(
                         storm::utility::vector::setVectorValues(result, relevantStates, newSubresult);
                     } else {
                         // In this case, the interval is of the form [t, t] with t != 0, t != inf.
-
-                        std::vector<ValueType> newSubresult = std::vector<ValueType>(statesWithProbabilityGreater0.getNumberOfSetBits());
-                        storm::utility::vector::setVectorValues(newSubresult, psiStates % statesWithProbabilityGreater0, storm::utility::one<ValueType>());
-
-                        // Then compute the transient probabilities of being in such a state after t time units. For this,
-                        // we must re-uniformize the CTMC, so we need to compute the second uniformized matrix.
-                        ValueType uniformizationRate = storm::utility::zero<ValueType>();
-                        for (uint64_t state : statesWithProbabilityGreater0) {
-                            uniformizationRate = std::max(uniformizationRate, exitRates[state]);
-                        }
-                        uniformizationRate *= 1.02;
-                        STORM_LOG_THROW(uniformizationRate > 0, storm::exceptions::InvalidStateException, "The uniformization rate must be positive.");
-
-                        // Finally, we compute the second set of transient probabilities.
-                        storm::storage::SparseMatrix<ValueType> uniformizedMatrix =
-                            computeUniformizedMatrix(rateMatrix, statesWithProbabilityGreater0, uniformizationRate, exitRates);
-                        newSubresult =
-                            computeTransientProbabilities<ValueType>(env, uniformizedMatrix, nullptr, lowerBound, uniformizationRate, newSubresult, epsilon);
-
-                        // Fill in the correct values.
+                        // A path satisfies the formula if it only visits phi states during [0, t) and is in a psi state at time t.
+                        // The state occupied at time t was entered before t, so it must be a phi state, too. Hence, only phi states are relevant.
+                        storm::storage::BitVector relevantStates = statesWithProbabilityGreater0 & phiStates;
                         result = std::vector<ValueType>(numberOfStates, storm::utility::zero<ValueType>());
-                        storm::utility::vector::setVectorValues(result, ~statesWithProbabilityGreater0, storm::utility::zero<ValueType>());
-                        storm::utility::vector::setVectorValues(result, statesWithProbabilityGreater0, newSubresult);
+                        if (!relevantStates.empty()) {
+                            std::vector<ValueType> newSubresult =
+                                std::vector<ValueType>(relevantStates.getNumberOfSetBits(), storm::utility::zero<ValueType>());
+                            storm::utility::vector::setVectorValues(newSubresult, psiStates % relevantStates, storm::utility::one<ValueType>());
+
+                            // Then compute the transient probabilities of being in such a state after t time units. For this,
+                            // we must re-uniformize the CTMC, so we need to compute the second uniformized matrix.
+                            ValueType uniformizationRate = storm::utility::zero<ValueType>();
+                            for (uint64_t state : relevantStates) {
+                                uniformizationRate = std::max(uniformizationRate, exitRates[state]);
+                            }
+                            uniformizationRate *= 1.02;
+                            STORM_LOG_THROW(uniformizationRate > 0, storm::exceptions::InvalidStateException, "The uniformization rate must be positive.");
+
+                            // Finally, we compute the second set of transient probabilities.
+                            storm::storage::SparseMatrix<ValueType> uniformizedMatrix =
+                                computeUniformizedMatrix(rateMatrix, relevantStates, uniformizationRate, exitRates);
+                            newSubresult = computeTransientProbabilities<ValueType>(env, uniformizedMatrix, nullptr, lowerBound, uniformizationRate,
+                                                                                    newSubresult, epsilon);
+
+                            // Fill in the correct values.
+                            storm::utility::vector::setVectorValues(result, relevantStates, newSubresult);
+                        }
                     }
                 }
             }
