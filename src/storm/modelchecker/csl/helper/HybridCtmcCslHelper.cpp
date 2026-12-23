@@ -276,24 +276,31 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                                                                   model.getManager().template getAddZero<ValueType>(), relevantStates, odd, newSubresult));
                 } else {
                     // In this case, the interval is of the form [t, t] with t != 0, t != inf.
+                    // A path satisfies the formula if it only visits phi states during [0, t) and is in a psi state at time t.
+                    // The state occupied at time t was entered before t, so it must be a phi state, too. Hence, only phi states are relevant.
+                    storm::dd::Bdd<DdType> relevantStates = statesWithProbabilityGreater0 && phiStates;
+                    if (relevantStates.isZero()) {
+                        return std::unique_ptr<CheckResult>(new SymbolicQuantitativeCheckResult<DdType, ValueType>(
+                            model.getReachableStates(), model.getManager().template getAddZero<ValueType>()));
+                    }
 
                     storm::utility::Stopwatch conversionWatch;
 
                     // Build an ODD for the relevant states.
                     conversionWatch.start();
-                    storm::dd::Odd odd = statesWithProbabilityGreater0.createOdd();
+                    storm::dd::Odd odd = relevantStates.createOdd();
 
                     std::vector<ValueType> newSubresult = psiStates.template toAdd<ValueType>().toVector(odd);
                     conversionWatch.stop();
 
                     // Then compute the transient probabilities of being in such a state after t time units. For this,
                     // we must re-uniformize the CTMC, so we need to compute the second uniformized matrix.
-                    ValueType uniformizationRate = 1.02 * (statesWithProbabilityGreater0.template toAdd<ValueType>() * exitRateVector).getMax();
+                    ValueType uniformizationRate = 1.02 * (relevantStates.template toAdd<ValueType>() * exitRateVector).getMax();
                     STORM_LOG_THROW(uniformizationRate > 0, storm::exceptions::InvalidStateException, "The uniformization rate must be positive.");
 
                     // Finally, we compute the second set of transient probabilities.
                     storm::dd::Add<DdType, ValueType> uniformizedMatrix =
-                        computeUniformizedMatrix(model, rateMatrix, exitRateVector, statesWithProbabilityGreater0, uniformizationRate);
+                        computeUniformizedMatrix(model, rateMatrix, exitRateVector, relevantStates, uniformizationRate);
                     conversionWatch.start();
                     storm::storage::SparseMatrix<ValueType> explicitUniformizedMatrix = uniformizedMatrix.toMatrix(odd, odd);
                     conversionWatch.stop();
@@ -302,9 +309,9 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                     newSubresult = storm::modelchecker::helper::SparseCtmcCslHelper::computeTransientProbabilities<ValueType>(
                         env, explicitUniformizedMatrix, nullptr, lowerBound, uniformizationRate, newSubresult, epsilon);
 
-                    return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<DdType>(
-                        model.getReachableStates(), !statesWithProbabilityGreater0 && model.getReachableStates(),
-                        model.getManager().template getAddZero<ValueType>(), statesWithProbabilityGreater0, odd, newSubresult));
+                    return std::unique_ptr<CheckResult>(
+                        new HybridQuantitativeCheckResult<DdType>(model.getReachableStates(), !relevantStates && model.getReachableStates(),
+                                                                  model.getManager().template getAddZero<ValueType>(), relevantStates, odd, newSubresult));
                 }
             }
         }

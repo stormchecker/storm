@@ -485,6 +485,26 @@ TYPED_TEST(CtmcCslModelCheckerTest, simple1) {
     });
 }
 
+TYPED_TEST(CtmcCslModelCheckerTest, simple1PointIntervalUntil) {
+    std::string formulasString = "P=? [ x=0 U[0.1,0.1] x=1 ]";
+    formulasString += "; P=? [ true U[0.1,0.1] x=1 ]";
+
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/ctmc/simple1.sm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    this->execute(model, [&]() {
+        auto checker = this->createModelChecker(model);
+        std::unique_ptr<storm::modelchecker::CheckResult> result;
+
+        // A path that is in x=1 at time 0.1 entered x=1 earlier, so it violates x=0 at some time point before 0.1.
+        result = checker->check(this->env(), tasks[0]);
+        EXPECT_NEAR(this->parseNumber("0"), this->getQuantitativeResultAtInitialState(model, result), this->precision());
+
+        result = checker->check(this->env(), tasks[1]);
+        EXPECT_NEAR(this->parseNumber("0.4511883639"), this->getQuantitativeResultAtInitialState(model, result), this->precision());  // 1 - e^(-0.6)
+    });
+}
+
 TYPED_TEST(CtmcCslModelCheckerTest, simple2) {
     std::string formulasString = "R{\"rew1\"}=? [ C ]";
     formulasString += "; R{\"rew2\"}=? [ C ]";
