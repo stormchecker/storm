@@ -485,6 +485,26 @@ TYPED_TEST(CtmcCslModelCheckerTest, simple1) {
     });
 }
 
+TYPED_TEST(CtmcCslModelCheckerTest, simple1LowerTimeBoundOnlyTargetStatesReachTarget) {
+    // Only the initial state x=0 can reach x=0, so the result is the probability to stay in x=0 until time 0.1.
+    std::string formulasString = "P=? [ F[0.1,0.2] x=0 ]";
+    formulasString += "; P=? [ F>=0.1 x=0 ]";
+    formulasString += "; P=? [ F[0.1,0.1] x=0 ]";
+
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/ctmc/simple1.sm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    this->execute(model, [&]() {
+        auto checker = this->createModelChecker(model);
+        std::unique_ptr<storm::modelchecker::CheckResult> result;
+        auto expected = this->parseNumber("0.5488116361");  // e^(-6*0.1)
+        for (auto const& task : tasks) {
+            result = checker->check(this->env(), task);
+            EXPECT_NEAR(expected, this->getQuantitativeResultAtInitialState(model, result), this->precision()) << task.getFormula();
+        }
+    });
+}
+
 TYPED_TEST(CtmcCslModelCheckerTest, simple2) {
     std::string formulasString = "R{\"rew1\"}=? [ C ]";
     formulasString += "; R{\"rew2\"}=? [ C ]";
