@@ -308,8 +308,35 @@ std::unique_ptr<CheckResult> HybridCtmcCslHelper::computeBoundedUntilProbabiliti
                 }
             }
         }
-    } else {
+    } else if (storm::utility::isZero(lowerBound)) {
+        // In this case, the interval is of the form [0, t] and all states that can reach a psi state are psi states themselves.
         return std::unique_ptr<CheckResult>(new SymbolicQuantitativeCheckResult<DdType>(model.getReachableStates(), psiStates.template toAdd<ValueType>()));
+    } else {
+        // In this case, the lower bound t is positive and all states that can reach a psi state are psi states themselves. Hence, a path
+        // satisfies the formula if and only if it stays in states that satisfy both phi and psi during [0, t].
+        storm::dd::Bdd<DdType> relevantStates = statesWithProbabilityGreater0 && phiStates;
+        if (relevantStates.isZero()) {
+            return std::unique_ptr<CheckResult>(
+                new SymbolicQuantitativeCheckResult<DdType, ValueType>(model.getReachableStates(), model.getManager().template getAddZero<ValueType>()));
+        }
+
+        storm::utility::Stopwatch conversionWatch(true);
+        storm::dd::Odd odd = relevantStates.createOdd();
+        std::vector<ValueType> result(relevantStates.getNonZeroCount(), storm::utility::one<ValueType>());
+
+        ValueType uniformizationRate = 1.02 * (relevantStates.template toAdd<ValueType>() * exitRateVector).getMax();
+        STORM_LOG_THROW(uniformizationRate > 0, storm::exceptions::InvalidStateException, "The uniformization rate must be positive.");
+        storm::dd::Add<DdType, ValueType> uniformizedMatrix = computeUniformizedMatrix(model, rateMatrix, exitRateVector, relevantStates, uniformizationRate);
+        storm::storage::SparseMatrix<ValueType> explicitUniformizedMatrix = uniformizedMatrix.toMatrix(odd, odd);
+        conversionWatch.stop();
+        STORM_LOG_INFO("Converting symbolic matrix/vector to explicit representation done in " << conversionWatch.getTimeInMilliseconds() << "ms.");
+
+        result = storm::modelchecker::helper::SparseCtmcCslHelper::computeTransientProbabilities<ValueType>(env, explicitUniformizedMatrix, nullptr, lowerBound,
+                                                                                                            uniformizationRate, result, epsilon);
+
+        return std::unique_ptr<CheckResult>(new HybridQuantitativeCheckResult<DdType>(model.getReachableStates(), !relevantStates && model.getReachableStates(),
+                                                                                      model.getManager().template getAddZero<ValueType>(), relevantStates, odd,
+                                                                                      result));
     }
 }
 
