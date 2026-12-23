@@ -387,8 +387,9 @@ std::unique_ptr<CheckResult> SparseDtmcEliminationModelChecker<SparseDtmcModelTy
             // Determine the set of initial states of the sub-model.
             storm::storage::BitVector subInitialStates = this->getModel().getInitialStates() % statesWithProbabilityGreater0;
 
-            // Precompute the distances of the relevant states to the initial states.
-            distancesFromInitialStates = storm::utility::graph::getDistances(submatrix, subInitialStates, statesWithProbabilityGreater0);
+            // Precompute the distances of the relevant states to the initial states. The submatrix only contains the maybe states (and uses their
+            // indices within the submatrix), so no further restriction to a subsystem is needed.
+            distancesFromInitialStates = storm::utility::graph::getDistances(submatrix, subInitialStates);
 
             // Set all states to be relevant for later use.
             relevantStates = storm::storage::BitVector(statesWithProbabilityGreater0.getNumberOfSetBits(), true);
