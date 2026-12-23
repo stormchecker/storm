@@ -197,6 +197,9 @@ ExportJsonType FormulaToJaniJson::translate(storm::logic::Formula const& formula
     if (translator.containsMultiObjectiveProperties()) {
         modelFeatures.add(storm::jani::ModelFeature::MultiObjectiveProperties);
     }
+    if (translator.containsConditionalProperties()) {
+        modelFeatures.add(storm::jani::ModelFeature::ConditionalProperties);
+    }
     return result;
 }
 
@@ -206,6 +209,10 @@ bool FormulaToJaniJson::containsStateExitRewards() const {
 
 bool FormulaToJaniJson::containsMultiObjectiveProperties() const {
     return multiObjectiveProperties;
+}
+
+bool FormulaToJaniJson::containsConditionalProperties() const {
+    return conditionalProperties;
 }
 
 boost::any FormulaToJaniJson::visit(storm::logic::AtomicExpressionFormula const& f, boost::any const&) const {
@@ -290,7 +297,7 @@ boost::any FormulaToJaniJson::visit(storm::logic::BoundedUntilFormula const& f, 
 }
 
 boost::any FormulaToJaniJson::visit(storm::logic::ConditionalFormula const&, boost::any const&) const {
-    STORM_LOG_THROW(false, storm::exceptions::NotSupportedException, "Jani currently does not support conditional formulae.");
+    STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::NotSupportedException, "Jani supports conditional formulae only with a probability or reward operator.");
 }
 
 boost::any FormulaToJaniJson::visit(storm::logic::CumulativeRewardFormula const&, boost::any const&) const {
@@ -480,29 +487,39 @@ boost::any FormulaToJaniJson::visit(storm::logic::NextFormula const& f, boost::a
 
 boost::any FormulaToJaniJson::visit(storm::logic::ProbabilityOperatorFormula const& f, boost::any const& data) const {
     ExportJsonType opDecl;
+    auto setExp = [&f, &data, this](ExportJsonType& decl) {
+        if (!f.getSubformula().isConditionalProbabilityFormula()) {
+            decl["exp"] = anyToJson(f.getSubformula().accept(*this, data));
+            return;
+        }
+        auto const& conditional = f.getSubformula().asConditionalFormula();
+        decl["exp"] = anyToJson(conditional.getSubformula().accept(*this, data));
+        decl["condition"] = anyToJson(conditional.getConditionFormula().accept(*this, data));
+        conditionalProperties = true;
+    };
 
     if (f.hasBound()) {
         auto bound = f.getBound();
         opDecl["op"] = comparisonTypeToJani(bound.comparisonType);
         if (f.hasOptimalityType()) {
             opDecl["left"]["op"] = f.getOptimalityType() == storm::solver::OptimizationDirection::Minimize ? "Pmin" : "Pmax";
-            opDecl["left"]["exp"] = anyToJson(f.getSubformula().accept(*this, data));
+            setExp(opDecl["left"]);
         } else {
             opDecl["left"]["op"] =
                 (bound.comparisonType == storm::logic::ComparisonType::Less || bound.comparisonType == storm::logic::ComparisonType::LessEqual) ? "Pmax"
                                                                                                                                                 : "Pmin";
-            opDecl["left"]["exp"] = anyToJson(f.getSubformula().accept(*this, data));
+            setExp(opDecl["left"]);
         }
         opDecl["right"] = buildExpression(bound.threshold, model.getConstants(), model.getGlobalVariables());
     } else {
         if (f.hasOptimalityType()) {
             opDecl["op"] = f.getOptimalityType() == storm::solver::OptimizationDirection::Minimize ? "Pmin" : "Pmax";
-            opDecl["exp"] = anyToJson(f.getSubformula().accept(*this, data));
+            setExp(opDecl);
 
         } else {
             // TODO add checks
             opDecl["op"] = "Pmin";
-            opDecl["exp"] = anyToJson(f.getSubformula().accept(*this, data));
+            setExp(opDecl);
         }
     }
     return opDecl;
@@ -547,7 +564,16 @@ boost::any FormulaToJaniJson::visit(storm::logic::RewardOperatorFormula const& f
                                                                   : constructStandardRewardAccumulation(rewardModelName);
     };
 
-    if (f.getSubformula().isEventuallyFormula()) {
+    if (f.getSubformula().isConditionalRewardFormula()) {
+        auto const& conditional = f.getSubformula().asConditionalFormula();
+        STORM_LOG_THROW(conditional.getSubformula().isEventuallyFormula(), storm::exceptions::NotSupportedException,
+                        "Jani export of conditional reward formula " << f.getSubformula() << " is only supported for reachability rewards.");
+        auto const& eventually = conditional.getSubformula().asEventuallyFormula();
+        opDecl["reach"] = anyToJson(eventually.getSubformula().accept(*this, data));
+        setRewardAccumulation(eventually);
+        opDecl["condition"] = anyToJson(conditional.getConditionFormula().accept(*this, data));
+        conditionalProperties = true;
+    } else if (f.getSubformula().isEventuallyFormula()) {
         opDecl["reach"] = anyToJson(f.getSubformula().asEventuallyFormula().getSubformula().accept(*this, data));
         setRewardAccumulation(f.getSubformula().asEventuallyFormula());
     } else if (f.getSubformula().isCumulativeRewardFormula()) {
@@ -1303,6 +1329,7 @@ void JsonExporter::convertProperties(std::vector<storm::jani::Property> const& f
     // If such properties actually exist, these features will be re-added during formula conversion below.
     modelFeatures.remove(storm::jani::ModelFeature::StateExitRewards);
     modelFeatures.remove(storm::jani::ModelFeature::MultiObjectiveProperties);
+    modelFeatures.remove(storm::jani::ModelFeature::ConditionalProperties);
     if (formulas.empty()) {
         jsonStruct["properties"] = ExportJsonType(ExportJsonType::value_t::array);
         return;

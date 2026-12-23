@@ -8,6 +8,7 @@
 #include "storm-parsers/parser/FormulaParser.h"
 #include "storm-parsers/parser/JaniParser.h"
 #include "storm/exceptions/InvalidArgumentException.h"
+#include "storm/exceptions/InvalidJaniException.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/io/file.h"
 #include "storm/languages/jani/Model.h"
@@ -168,6 +169,97 @@ TEST(JaniParser, MultiobjectiveTest) {
         // Formulas #2 and #5 have multi-dimensional results
         EXPECT_EQ(i == 2 || i == 5, f->asMultiObjectiveFormula().hasMultiDimensionalResult()) << "Property #" << i << ": " << *f;
     }
+}
+
+TEST(JaniParser, ConditionalPropertiesTest) {
+    std::pair<storm::jani::Model, std::vector<storm::jani::Property>> result;
+    EXPECT_NO_THROW(result = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/dtmc/test_conditional.jani"));
+    auto& model = result.first;
+    EXPECT_EQ(storm::jani::ModelType::DTMC, model.getModelType());
+    EXPECT_TRUE(model.getModelFeatures().hasConditionalProperties());
+    auto const& properties = result.second;
+    ASSERT_EQ(properties.size(), 7U);
+
+    EXPECT_FALSE(properties[0].getRawFormula()->asProbabilityOperatorFormula().getSubformula().isConditionalProbabilityFormula());
+
+    auto const& pr1 = properties[1].getRawFormula()->asProbabilityOperatorFormula();
+    ASSERT_TRUE(pr1.getSubformula().isConditionalProbabilityFormula());
+    EXPECT_TRUE(pr1.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(pr1.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+
+    auto const& pr2 = properties[2].getRawFormula()->asProbabilityOperatorFormula();
+    ASSERT_TRUE(pr2.getSubformula().isConditionalProbabilityFormula());
+    EXPECT_TRUE(pr2.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(pr2.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+
+    EXPECT_FALSE(properties[3].getRawFormula()->asRewardOperatorFormula().getSubformula().isConditionalRewardFormula());
+
+    auto const& rw1 = properties[4].getRawFormula()->asRewardOperatorFormula();
+    ASSERT_TRUE(rw1.getSubformula().isConditionalRewardFormula());
+    EXPECT_TRUE(rw1.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(rw1.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+
+    auto const& rw2 = properties[5].getRawFormula()->asRewardOperatorFormula();
+    ASSERT_TRUE(rw2.getSubformula().isConditionalRewardFormula());
+    EXPECT_TRUE(rw2.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(rw2.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+
+    auto const& bd1 = properties[6].getRawFormula()->asProbabilityOperatorFormula();
+    EXPECT_TRUE(bd1.hasBound());
+    EXPECT_TRUE(bd1.getSubformula().isConditionalProbabilityFormula());
+    EXPECT_TRUE(bd1.getSubformula().asConditionalFormula().getSubformula().isEventuallyFormula());
+    EXPECT_TRUE(bd1.getSubformula().asConditionalFormula().getConditionFormula().isEventuallyFormula());
+}
+
+TEST(JaniParser, ConditionalPropertiesOperatorsTest) {
+    auto parse = [](std::string const& operatorMembers) {
+        std::string const input = R"({
+            "jani-version": 1, "name": "conditional", "type": "dtmc", "features": ["conditional-properties", "state-exit-rewards"],
+            "variables": [{"name": "b", "type": "bool", "initial-value": false},
+                          {"name": "r", "type": "real", "transient": true, "initial-value": 0}],
+            "automata": [{"name": "a", "locations": [{"name": "l", "transient-values": [{"ref": "r", "value": 1}]}], "initial-locations": ["l"], "edges": []}],
+            "system": {"elements": [{"automaton": "a"}]},
+            "properties": [{"name": "p", "expression": {"op": "filter", "fun": "values", "states": {"op": "initial"}, "values": {
+                "condition": {"op": "F", "exp": "b"}, )" +
+                                  operatorMembers + "}}}]}";
+        return storm::api::parseJaniModelFromString(input);
+    };
+
+    std::vector<std::pair<std::string, std::string>> const conditionalRewards = {
+        {R"("op": "Emin", "exp": "r", "accumulate": ["exit", "steps"], "reach": {"op": "¬", "exp": "b"})", R"(R{"r"}min=? [F !b || F b])"},
+        {R"("op": "Emin", "exp": "r", "accumulate": ["exit", "steps"])", R"(R{"r"}min=? [C || F b])"},
+        {R"("op": "Emin", "exp": "r", "step-instant": 1)", R"(R{"r"}min=? [I=1 || F b])"},
+        {R"("op": "Emin", "exp": "r", "accumulate": ["exit", "steps"], "step-instant": 1)", R"(R{"r"}min=? [Csteps<=1 || F b])"},
+        {R"("op": "Emin", "exp": "r", "time-instant": 1)", R"(R{"r"}min=? [I=1 || F b])"},
+        {R"("op": "Emin", "exp": "r", "accumulate": ["exit", "steps"], "time-instant": 1)", R"(R{"r"}min=? [C<=1 || F b])"},
+        {R"("op": "Emin", "exp": "r", "accumulate": ["exit", "steps"], "reward-instants": [{"exp": "r", "accumulate": ["exit", "steps"], "instant": 1}])",
+         R"(R{"r"}min=? [Crew{"r"}<=1 || F b])"},
+    };
+    for (auto const& [members, prismFormula] : conditionalRewards) {
+        std::pair<storm::jani::Model, std::vector<storm::jani::Property>> result;
+        ASSERT_NO_THROW(result = parse(members)) << members;
+        ASSERT_EQ(1ull, result.second.size()) << members;
+        storm::parser::FormulaParser formulaParser(result.first.getManager().shared_from_this());
+        EXPECT_EQ(formulaParser.parseSingleFormulaFromString(prismFormula)->toString(), result.second.front().getRawFormula()->toString()) << members;
+    }
+
+    // PRISM syntax can neither express reward accumulations nor distinguish step and time instants.
+    for (std::string const members : {"", R"("reach": "b", )", R"("step-instant": 1, )", R"("time-instant": 1, )",
+                                      R"("reward-instants": [{"exp": "r", "accumulate": ["exit", "steps"], "instant": 1}], )"}) {
+        auto formula = parse(R"("op": "Emin", "exp": "r", )" + members + R"("accumulate": ["steps"])").second.at(0).getRawFormula();
+        EXPECT_NE(std::string::npos, formula->toString().find("[steps]")) << *formula;
+    }
+    auto isStepBounded = [&parse](std::string const& instant) {
+        auto formula = parse(R"("op": "Emin", "exp": "r", ")" + instant + R"(": 1)").second.at(0).getRawFormula();
+        return formula->asRewardOperatorFormula().getSubformula().asConditionalFormula().getSubformula().asInstantaneousRewardFormula().isStepBounded();
+    };
+    EXPECT_TRUE(isStepBounded("step-instant"));
+    EXPECT_FALSE(isStepBounded("time-instant"));
+
+    // Valid but unsupported properties are skipped, the model remains usable.
+    EXPECT_TRUE(parse(R"("op": "Emin", "exp": 1, "accumulate": ["steps"], "reach": "b")").second.empty());
+
+    STORM_SILENT_EXPECT_THROW(parse(R"("op": "Smin", "exp": "r")"), storm::exceptions::InvalidJaniException);
 }
 
 TEST(JaniParser, IntegerLiteralsBeyond64BitsTest) {

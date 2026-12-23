@@ -1,0 +1,11 @@
+// Reference copy: these properties are embedded in ConditionalDtmcPrctlModelCheckerTest.cpp directly.
+// generate jani with:
+// storm-conv --prism test_conditional.pm --prop test_conditional.props --tojani test_conditional.jani
+
+"target": P=? [ F "target" ];                                               // 0.5
+"target_given_condition": P=? [ F "target" || F "condition" ];              // 1
+"target_given_unreachable": P=? [ F "target" || F "unreachable" ];          // undefined
+"reward_target": R=? [ F "target" ];                                        // inf
+"reward_target_given_condition": R=? [ F "target" || F "condition" ];       // 1
+"reward_target_given_unreachable": R=? [ F "target" || F "unreachable" ];   // undefined
+"target_given_condition_bounded": P>=0.9 [ F "target" || F "condition" ];   // true

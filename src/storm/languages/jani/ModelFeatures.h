@@ -6,7 +6,7 @@
 namespace storm {
 namespace jani {
 
-enum class ModelFeature { Arrays, DerivedOperators, Functions, StateExitRewards, MultiObjectiveProperties, TrigonometricFunctions };
+enum class ModelFeature { Arrays, DerivedOperators, Functions, StateExitRewards, MultiObjectiveProperties, TrigonometricFunctions, ConditionalProperties };
 
 std::string toString(ModelFeature const& modelFeature);
 
@@ -20,6 +20,7 @@ class ModelFeatures {
     bool hasStateExitRewards() const;
     bool hasMultiObjectiveProperties() const;
     bool hasTrigonometricFunctions() const;
+    bool hasConditionalProperties() const;
 
     // Returns true, if no model feature is enabled.
     bool empty() const;
