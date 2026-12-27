@@ -92,6 +92,17 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
 }
 
 template<storm::dd::DdType DdType, typename ValueType>
+storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::getIllegalMaskForMaximization(
+    storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const {
+    // The entries of A are nonnegative, so the values of all choices stay nonnegative if x and b are.
+    ValueType const zero = storm::utility::zero<ValueType>();
+    if (x.less(zero).isZero() && b.less(zero).isZero()) {
+        return this->A.getDdManager().template getAddZero<ValueType>();
+    }
+    return illegalMaskAdd;
+}
+
+template<storm::dd::DdType DdType, typename ValueType>
 typename SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::ValueIterationResult
 SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::performValueIteration(storm::solver::OptimizationDirection const& dir,
                                                                              storm::dd::Add<DdType, ValueType> const& x,
@@ -99,6 +110,7 @@ SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::performValueIteration(sto
                                                                              bool relativeTerminationCriterion, uint64_t maximalIterations) const {
     // Set up local variables.
     storm::dd::Add<DdType, ValueType> localX = x;
+    storm::dd::Add<DdType, ValueType> illegalMaskForMaximization = getIllegalMaskForMaximization(x, b);
     uint64_t iterations = 0;
 
     // Value iteration loop.
@@ -113,6 +125,7 @@ SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::performValueIteration(sto
             tmp += illegalMaskAdd;
             tmp = tmp.minAbstract(this->choiceVariables);
         } else {
+            tmp -= illegalMaskForMaximization;
             tmp = tmp.maxAbstract(this->choiceVariables);
         }
 
@@ -147,6 +160,7 @@ bool SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::isSolution(Optimizat
         tmp += illegalMaskAdd;
         tmp = tmp.minAbstract(this->choiceVariables);
     } else {
+        tmp -= getIllegalMaskForMaximization(x, b);
         tmp = tmp.maxAbstract(this->choiceVariables);
     }
 
@@ -393,14 +407,15 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
     storm::dd::Add<DdType, ValueType> currentSolution = x;
     storm::dd::Add<DdType, ValueType> diagonal =
         (storm::utility::dd::getRowColumnDiagonal<DdType>(x.getDdManager(), this->rowColumnMetaVariablePairs) && this->allRows).template toAdd<ValueType>();
+    storm::dd::Add<DdType, ValueType> illegalMaskForMaximization = getIllegalMaskForMaximization(x, b);
     uint_fast64_t iterations = 0;
     bool converged = false;
 
     // Choose initial scheduler.
-    storm::dd::Bdd<DdType> scheduler =
-        this->hasInitialScheduler()
-            ? this->getInitialScheduler()
-            : (this->A.sumAbstract(this->columnMetaVariables).notZero() || b.notZero()).existsAbstractRepresentative(this->choiceVariables);
+    storm::dd::Bdd<DdType> scheduler = this->hasInitialScheduler()
+                                           ? this->getInitialScheduler()
+                                           : ((this->A.sumAbstract(this->columnMetaVariables).notZero() || b.notZero()) && !this->illegalMask)
+                                                 .existsAbstractRepresentative(this->choiceVariables);
 
     // Initialize linear equation solver.
     // It should be at least as precise as this solver.
@@ -447,6 +462,8 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
 
             nextScheduler = improvedStates.ite(choiceValues.minAbstractRepresentative(this->choiceVariables), scheduler);
         } else {
+            choiceValues -= illegalMaskForMaximization;
+
             storm::dd::Add<DdType, ValueType> newStateValues = choiceValues.maxAbstract(this->choiceVariables);
             storm::dd::Bdd<DdType> improvedStates = newStateValues.greater(schedulerX);
 
@@ -480,6 +497,8 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
                                                                                                   storm::dd::Add<DdType, ValueType> const* b,
                                                                                                   uint_fast64_t n) const {
     storm::dd::Add<DdType, ValueType> xCopy = x;
+    storm::dd::Add<DdType, ValueType> illegalMaskForMaximization =
+        getIllegalMaskForMaximization(x, b != nullptr ? *b : x.getDdManager().template getAddZero<ValueType>());
 
     // Perform matrix-vector multiplication while the bound is met.
     for (uint_fast64_t i = 0; i < n; ++i) {
@@ -489,12 +508,13 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
             xCopy += *b;
         }
 
+        // This is a hack and only here because of the lack of a suitable minAbstract/maxAbstract function
+        // that can properly deal with a restriction of the choices.
         if (dir == storm::solver::OptimizationDirection::Minimize) {
-            // This is a hack and only here because of the lack of a suitable minAbstract/maxAbstract function
-            // that can properly deal with a restriction of the choices.
             xCopy += illegalMaskAdd;
             xCopy = xCopy.minAbstract(this->choiceVariables);
         } else {
+            xCopy -= illegalMaskForMaximization;
             xCopy = xCopy.maxAbstract(this->choiceVariables);
         }
     }

@@ -141,6 +141,14 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
    private:
     MinMaxMethod getMethod(Environment const& env, bool isExactMode) const;
 
+    /*!
+     * Retrieves what has to be subtracted from the values of the choices before maximizing over them: infinity for the illegal choices, whose values
+     * (zero or a state reward) could otherwise exceed the negative value of a legal choice. If x and b are nonnegative, this cannot happen and the
+     * result is zero, which makes the subtraction free.
+     */
+    storm::dd::Add<DdType, ValueType> getIllegalMaskForMaximization(storm::dd::Add<DdType, ValueType> const& x,
+                                                                    storm::dd::Add<DdType, ValueType> const& b) const;
+
     storm::dd::Add<DdType, ValueType> solveEquationsWithScheduler(Environment const& env, storm::dd::Bdd<DdType> const& scheduler,
                                                                   storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
     storm::dd::Add<DdType, ValueType> solveEquationsWithScheduler(Environment const& env, SymbolicLinearEquationSolver<DdType, ValueType>& solver,
