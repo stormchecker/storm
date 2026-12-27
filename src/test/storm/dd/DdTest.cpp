@@ -577,6 +577,26 @@ TYPED_TEST(Dd, OperatorTest) {
     });
 }
 
+TYPED_TEST(Dd, EqualModuloRelativePrecisionTest) {
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    manager->execute([&]() {
+        auto equal = [&](double first, double second) {
+            return manager->template getConstant<double>(first).equalModuloPrecision(manager->template getConstant<double>(second), 1e-3, true);
+        };
+        EXPECT_TRUE(equal(2, 2.001));
+        EXPECT_TRUE(equal(-2, -2.001));
+        EXPECT_FALSE(equal(2, 2.1));
+        EXPECT_FALSE(equal(-2, -2.1));
+        EXPECT_FALSE(equal(-2, -1.9));
+        EXPECT_FALSE(equal(-2, 2));
+        EXPECT_FALSE(equal(2, -2));
+        EXPECT_FALSE(equal(-2, 0));
+        EXPECT_FALSE(equal(0, -2));
+        EXPECT_TRUE(equal(0, 0));
+    });
+}
+
 TYPED_TEST(Dd, AbstractionTest) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));

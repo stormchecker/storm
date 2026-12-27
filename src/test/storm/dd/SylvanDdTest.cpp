@@ -66,6 +66,32 @@ TYPED_TEST(SylvanDd, AddSharpenTest) {
     });
 }
 
+TYPED_TEST(SylvanDd, EqualModuloRelativePrecisionRationalTest) {
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    manager->execute([&]() {
+        auto checkEqual = [&]<typename ValueType>(ValueType const& precision) {
+            auto equal = [&](std::string const& first, std::string const& second) {
+                auto constant = [&](std::string const& value) {
+                    return manager->getConstant(storm::utility::convertNumber<ValueType>(storm::utility::convertNumber<storm::RationalNumber>(value)));
+                };
+                return constant(first).equalModuloPrecision(constant(second), precision, true);
+            };
+            EXPECT_TRUE(equal("2", "2001/1000"));
+            EXPECT_TRUE(equal("-2", "-2001/1000"));
+            EXPECT_FALSE(equal("2", "21/10"));
+            EXPECT_FALSE(equal("-2", "-21/10"));
+            EXPECT_FALSE(equal("-2", "-19/10"));
+            EXPECT_FALSE(equal("-2", "2"));
+            EXPECT_FALSE(equal("2", "-2"));
+            EXPECT_FALSE(equal("-2", "0"));
+        };
+        auto precision = storm::utility::convertNumber<storm::RationalNumber>(std::string("1/1000"));
+        checkEqual(precision);
+        checkEqual(storm::utility::convertNumber<storm::RationalFunction>(precision));
+    });
+}
+
 TYPED_TEST(SylvanDd, AddRationalSharpenTest) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
