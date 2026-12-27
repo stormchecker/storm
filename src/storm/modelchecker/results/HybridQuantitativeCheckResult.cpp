@@ -235,7 +235,14 @@ typename HybridQuantitativeCheckResult<Type, ValueType>::ExtendedValueType Hybri
 
 template<storm::dd::DdType Type, typename ValueType>
 typename HybridQuantitativeCheckResult<Type, ValueType>::ExtendedValueType HybridQuantitativeCheckResult<Type, ValueType>::getMax() const {
-    ExtendedValueType max = storm::utility::fromSentinel(this->symbolicValues.getMax());
+    ExtendedValueType max = storm::utility::negativeInfinity<ValueType>();
+    if (!symbolicStates.isZero()) {
+        // As in getMin, we must not get false zeros for the states whose values are not stored symbolically. We set them to the
+        // smallest value, as not every value type can represent negative infinity.
+        storm::dd::Add<Type, ValueType> tmp =
+            symbolicStates.ite(this->symbolicValues, reachableStates.getDdManager().getConstant(this->symbolicValues.getMin()));
+        max = storm::utility::fromSentinel(tmp.getMax());
+    }
     if (!explicitStates.isZero()) {
         for (auto const& element : explicitValues) {
             max = std::max(max, storm::utility::fromSentinel(element));

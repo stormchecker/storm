@@ -174,7 +174,12 @@ typename SymbolicQuantitativeCheckResult<Type, ValueType>::ExtendedValueType Sym
 
 template<storm::dd::DdType Type, typename ValueType>
 typename SymbolicQuantitativeCheckResult<Type, ValueType>::ExtendedValueType SymbolicQuantitativeCheckResult<Type, ValueType>::getMax() const {
-    return storm::utility::fromSentinel(this->values.getMax());
+    if (states.isZero()) {
+        return storm::utility::negativeInfinity<ValueType>();
+    }
+    // As in getMin, we must not get false zeros for the states whose values are not stored symbolically. We set them to the
+    // smallest value, as not every value type can represent negative infinity.
+    return storm::utility::fromSentinel(states.ite(this->values, states.getDdManager().getConstant(this->values.getMin())).getMax());
 }
 
 template<storm::dd::DdType Type, typename ValueType>

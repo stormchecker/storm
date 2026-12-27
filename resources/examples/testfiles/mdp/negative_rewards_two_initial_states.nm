@@ -1,0 +1,21 @@
+// All rewards are negative. States s=0 and s=1 are initial.
+mdp
+
+module m
+    s : [0..2];
+
+    [a] s=0 -> (s'=1);
+    [b] s=0 -> (s'=2);
+    [a] s=1 -> (s'=2);
+    [a] s=2 -> (s'=2);
+endmodule
+
+init
+    s<=1
+endinit
+
+rewards "r"
+    [a] s=0 : -1;
+    [b] s=0 : -4;
+    [a] s=1 : -2;
+endrewards

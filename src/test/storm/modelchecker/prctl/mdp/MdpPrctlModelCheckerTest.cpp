@@ -914,6 +914,25 @@ TYPED_TEST(MdpPrctlModelCheckerTest, TinyRewards) {
     });
 }
 
+TYPED_TEST(MdpPrctlModelCheckerTest, RangeOfNegativeRewards) {
+    // The values of the two initial states are -4 and -2. The state that is not initial must not count as a zero.
+    std::string formulasString = "Rmin=? [ C<=2 ]";
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/negative_rewards_two_initial_states.nm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    this->execute(model, [&]() {
+        EXPECT_EQ(3ul, model->getNumberOfStates());
+        EXPECT_EQ(4ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
+        auto checker = this->createModelChecker(model);
+
+        auto result = checker->check(this->env(), tasks[0]);
+        EXPECT_NEAR(this->parseNumber("-4"), this->getQuantitativeResultAtInitialState(model, result), this->precision());
+        // The result is filtered to the initial states at this point.
+        EXPECT_NEAR(this->parseNumber("-2"), result->template asQuantitativeCheckResult<typename TestFixture::ValueType>().getMax(), this->precision());
+    });
+}
+
 TYPED_TEST(MdpPrctlModelCheckerTest, SimpleProtocolMaybeStateEndComponent) {
     // State 1 has a self-loop, so the maybe states contain an end component and the fixed point is not unique.
     std::string formulasString = "Pmax=? [ (s<=1) U (s=3) ]";
