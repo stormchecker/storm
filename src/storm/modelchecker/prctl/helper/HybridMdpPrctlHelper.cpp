@@ -672,11 +672,16 @@ std::unique_ptr<CheckResult> HybridMdpPrctlHelper<DdType, ValueType>::computeRea
 
             // Start by getting rid of
             // (a) transitions from non-maybe states, and
-            // (b) the choices in the transition matrix that lead to a state that is neither a maybe state
-            // nor a target state ('infinity choices').
+            // (b) the choices in the transition matrix that may lead to a state that is neither a maybe state
+            // nor a target state ('infinity choices'). Their expected reward is infinite, so they must not be
+            // selected when minimizing. (When maximizing, maybe states have no such choices.)
+            storm::dd::Bdd<DdType> infinityChoices =
+                (transitionMatrixBdd && infinityStates.renameVariables(model.getRowVariables(), model.getColumnVariables()))
+                    .existsAbstract(model.getColumnVariables());
             storm::dd::Add<DdType, ValueType> choiceFilterAdd =
-                maybeStatesAdd * (transitionMatrixBdd && maybeStatesWithTargetStates.renameVariables(model.getRowVariables(), model.getColumnVariables()))
-                                     .existsAbstract(model.getColumnVariables())
+                maybeStatesAdd * ((transitionMatrixBdd && maybeStatesWithTargetStates.renameVariables(model.getRowVariables(), model.getColumnVariables()))
+                                      .existsAbstract(model.getColumnVariables()) &&
+                                  !infinityChoices)
                                      .template toAdd<ValueType>();
             storm::dd::Add<DdType, ValueType> submatrix = transitionMatrix * choiceFilterAdd;
 

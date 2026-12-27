@@ -1251,6 +1251,25 @@ TYPED_TEST(MdpPrctlModelCheckerTest, CumulativeStateRewards) {
     });
 }
 
+TYPED_TEST(MdpPrctlModelCheckerTest, MinimalRewardsAvoidChoicesWithInfiniteReward) {
+    // Choice 'b' in the initial state is free but may lead to a state from which the goal is unreachable.
+    // Its expected reward is therefore infinite and it must not be selected when minimizing.
+    std::string formulasString = "Rmin=? [ F \"goal\" ]";
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/rmin_risky_choice.nm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    this->execute(model, [&]() {
+        EXPECT_EQ(3ul, model->getNumberOfStates());
+        EXPECT_EQ(5ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
+        auto checker = this->createModelChecker(model);
+        std::unique_ptr<storm::modelchecker::CheckResult> result;
+
+        result = checker->check(this->env(), tasks[0]);
+        this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("1"));
+    });
+}
+
 TYPED_TEST(MdpPrctlModelCheckerTest, SimpleCommProtocol) {
     // see simple_comm_protocol.props
     std::string formulasString = "Pmax=? [ F (s = 3) ]; ";
