@@ -143,24 +143,18 @@ std::set<uint64_t> EdgeContainer::getActionIndices() const {
 }
 
 /**
- * Insert an edge, then sort the range between locstart and locend according to the action index.
+ * Insert an edge into the range between locStart and locEnd, which is sorted according to the action index.
+ * The new edge is placed behind all edges with the same action index.
  * @param e
  * @param locStart index where to start
  * @param locEnd index where to end
  */
 void EdgeContainer::insertEdge(Edge const& e, uint64_t locStart, uint64_t locEnd) {
     STORM_LOG_ASSERT(locStart <= locEnd, "Invalid edge location range.");
-    // Find the right position for the edge and insert it properly.
-    auto posIt = edges.begin();
-    std::advance(posIt, locEnd);
-    edges.insert(posIt, e);
-
-    // Sort all edges form the source location of the newly introduced edge by their action indices.
-    auto it = edges.begin();
-    std::advance(it, locStart);
-    auto ite = edges.begin();
-    std::advance(ite, locEnd + 1);
-    std::sort(it, ite, [](Edge const& a, Edge const& b) { return a.getActionIndex() < b.getActionIndex(); });
+    // The range is already sorted, so there is no need to sort it again after inserting the edge at the right position.
+    auto const compareActions = [](Edge const& a, Edge const& b) { return a.getActionIndex() < b.getActionIndex(); };
+    STORM_LOG_ASSERT(std::is_sorted(edges.begin() + locStart, edges.begin() + locEnd, compareActions), "Edges of the location are not sorted.");
+    edges.insert(std::upper_bound(edges.begin() + locStart, edges.begin() + locEnd, e, compareActions), e);
 }
 
 void EdgeContainer::insertTemplateEdge(std::shared_ptr<TemplateEdge> const& te) {
