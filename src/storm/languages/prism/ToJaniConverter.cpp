@@ -175,11 +175,11 @@ storm::jani::Model ToJaniConverter::convert(storm::prism::Program const& program
         // Gather all variables occurring in this module
         std::set<storm::expressions::Variable> variables = module.getAllExpressionVariables();
         for (auto const& command : module.getCommands()) {
-            command.getGuardExpression().getBaseExpression().gatherVariables(variables);
+            command.getGuardExpression().gatherVariables(variables);
             for (auto const& update : command.getUpdates()) {
                 update.getLikelihoodExpression().gatherVariables(variables);
                 for (auto const& assignment : update.getAssignments()) {
-                    assignment.getExpression().getBaseExpression().gatherVariables(variables);
+                    assignment.getExpression().gatherVariables(variables);
                     variables.insert(assignment.getVariable());
                 }
             }

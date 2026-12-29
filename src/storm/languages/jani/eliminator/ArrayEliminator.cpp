@@ -515,7 +515,8 @@ class ArrayExpressionEliminationVisitor : public storm::expressions::ExpressionV
             STORM_LOG_ASSERT(!containsArrayExpression(res.expr()->toExpression()), "Expression still contains array expressions. Before: \n"
                                                                                        << expression << "\nAfter:\n"
                                                                                        << res.expr()->toExpression());
-            res.expr() = res.expr()->simplify();
+            storm::expressions::BaseExpression::SimplificationCache cache;
+            res.expr() = res.expr()->simplify(cache);
         }
 
         return res;

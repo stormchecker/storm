@@ -28,7 +28,7 @@ class UnaryExpression : public BaseExpression {
     virtual bool containsVariables() const override;
     virtual uint_fast64_t getArity() const override;
     virtual std::shared_ptr<BaseExpression const> getOperand(uint_fast64_t operandIndex) const override;
-    virtual void gatherVariables(std::set<storm::expressions::Variable>& variables) const override;
+    virtual void gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache& cache) const override;
 
     /*!
      * Retrieves the operand of the unary expression.
