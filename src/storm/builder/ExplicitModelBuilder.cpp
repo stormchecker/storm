@@ -211,9 +211,16 @@ void ExplicitModelBuilder<ValueType, RewardModelType, StateType>::buildMatrices(
 
             transitionMatrixBuilder.addNextValue(currentRow, currentIndex, storm::utility::one<ValueType>());
 
+            // A deadlock or terminal state keeps the state rewards that the generator computed for it (as in PRISM and the symbolic builders).
+            // The added self-loop belongs to no action and earns no action reward. A state beyond the state limit has no state rewards.
+            auto stateRewardIt = behavior.getStateRewards().begin();
+            bool const hasStateRewards = !behavior.getStateRewards().empty();
             for (auto& rewardModelBuilder : rewardModelBuilders) {
                 if (rewardModelBuilder.hasStateRewards()) {
-                    rewardModelBuilder.addStateReward(storm::utility::zero<ValueType>());
+                    rewardModelBuilder.addStateReward(hasStateRewards ? *stateRewardIt : storm::utility::zero<ValueType>());
+                }
+                if (hasStateRewards) {
+                    ++stateRewardIt;
                 }
 
                 if (rewardModelBuilder.hasStateActionRewards()) {
