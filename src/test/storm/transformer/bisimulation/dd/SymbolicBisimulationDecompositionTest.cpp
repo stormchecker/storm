@@ -383,6 +383,38 @@ void checkMarkovAutomatonExitRatesPreservedUnderBisimulation(storm::Environment 
 
 }  // namespace
 
+TYPED_TEST(SymbolicModelBisimulationDecomposition, EmptySignature) {
+    // Regression test: with Sylvan, the signature refinement used to loop forever on this model, because a state with an empty signature was
+    // encoded with the same value as an empty slot of the signature hash table.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::languages::SymbolicModelDescription smd = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/eajs.prism");
+    smd = smd.toJani(true).preprocess("energy_capacity=1");
+    auto properties = storm::api::parsePropertiesForSymbolicModelDescription("R{\"utilityLocal\"}max=? [F (battery_load=0)]", smd);
+    ASSERT_EQ(1ul, properties.size());
+    storm::jani::Model janiModel = smd.asJaniModel();
+    janiModel.substituteFunctions(properties);
+    smd = storm::languages::SymbolicModelDescription(janiModel);
+
+    std::vector<std::shared_ptr<storm::logic::Formula const>> formulas = {properties.front().getRawFormula()};
+    std::shared_ptr<storm::models::symbolic::Model<DdType, double>> model = storm::api::buildSymbolicModel<DdType, double>(this->env, smd, formulas);
+    EXPECT_EQ(3ul, model->getNumberOfStates());
+
+    model->getManager().execute([&]() {
+        storm::dd::BisimulationDecomposition<DdType, double> decomposition(*model, formulas, storm::bisimulation::BisimulationType::Strong);
+        decomposition.compute();
+        std::shared_ptr<storm::models::Model<double>> quotient = decomposition.getQuotient(storm::dd::bisimulation::QuotientFormat::Dd);
+
+        ASSERT_EQ(storm::models::ModelType::Mdp, quotient->getType());
+        ASSERT_TRUE(quotient->isSymbolicModel());
+        std::shared_ptr<storm::models::symbolic::Mdp<DdType, double>> quotientMdp = quotient->template as<storm::models::symbolic::Mdp<DdType, double>>();
+
+        storm::modelchecker::SymbolicMdpPrctlModelChecker<storm::models::symbolic::Mdp<DdType, double>> checker(*quotientMdp);
+        std::unique_ptr<storm::modelchecker::CheckResult> result = checker.check(this->env, *formulas.front());
+        result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(quotientMdp->getReachableStates(), quotientMdp->getInitialStates()));
+        EXPECT_NEAR(0.0, result->asQuantitativeCheckResult<double>().getMax(), 1e-6);
+    });
+}
+
 TYPED_TEST(SymbolicModelBisimulationDecomposition, MarkovAutomatonExitRates) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/ma/bisimulation_exit_rates.ma").preprocess();
