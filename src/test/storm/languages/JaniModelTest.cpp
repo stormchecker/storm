@@ -214,3 +214,27 @@ TEST(JaniFunctions, SharedVariablesAcrossArrayBindings) {
     auto call = functionCall(*manager, "uninterpreted", {shared, shared});
     EXPECT_EQ((std::set<storm::expressions::Variable>{i, x}), call.getVariables());
 }
+
+TEST(JaniAutomatonTest, AddEdgeKeepsEdgesSorted) {
+    auto manager = std::make_shared<storm::expressions::ExpressionManager>();
+    storm::jani::Automaton automaton("automaton", manager->declareIntegerVariable("location"));
+    automaton.addLocation(storm::jani::Location("l0"));
+    automaton.addLocation(storm::jani::Location("l1"));
+
+    // The color stores when an edge was added.
+    for (uint64_t i = 0; i < 200; ++i) {
+        auto templateEdge = std::make_shared<storm::jani::TemplateEdge>(manager->boolean(true));
+        storm::jani::Edge edge(i % 2, (i * 7) % 5, boost::none, templateEdge, std::vector<std::pair<uint64_t, storm::expressions::Expression>>());
+        edge.setColor(i);
+        automaton.addEdge(edge);
+    }
+
+    // Edges are ordered by location, then by action and then by the time they were added.
+    auto const& edges = automaton.getEdges();
+    ASSERT_EQ(200ull, edges.size());
+    auto key = [](storm::jani::Edge const& edge) { return std::make_tuple(edge.getSourceLocationIndex(), edge.getActionIndex(), edge.getColor()); };
+    for (uint64_t i = 1; i < edges.size(); ++i) {
+        EXPECT_LT(key(edges[i - 1]), key(edges[i]));
+    }
+    EXPECT_EQ(100, automaton.getEdgesFromLocation(0).end() - automaton.getEdgesFromLocation(0).begin());
+}

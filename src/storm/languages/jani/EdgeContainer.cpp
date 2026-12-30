@@ -1,4 +1,8 @@
 #include "storm/languages/jani/EdgeContainer.h"
+
+#include <algorithm>
+#include <ranges>
+
 #include "storm/languages/jani/Edge.h"
 #include "storm/languages/jani/Model.h"
 #include "storm/languages/jani/TemplateEdge.h"
@@ -143,24 +147,17 @@ std::set<uint64_t> EdgeContainer::getActionIndices() const {
 }
 
 /**
- * Insert an edge, then sort the range between locstart and locend according to the action index.
- * @param e
- * @param locStart index where to start
- * @param locEnd index where to end
+ * Inserts an edge into the action-sorted range [locStart, locEnd),
+ * preserving insertion order among edges with the same action.
  */
-void EdgeContainer::insertEdge(Edge const& e, uint64_t locStart, uint64_t locEnd) {
-    STORM_LOG_ASSERT(locStart <= locEnd, "Invalid edge location range.");
-    // Find the right position for the edge and insert it properly.
-    auto posIt = edges.begin();
-    std::advance(posIt, locEnd);
-    edges.insert(posIt, e);
+void EdgeContainer::insertEdge(Edge const& edge, uint64_t locStart, uint64_t locEnd) {
+    STORM_LOG_ASSERT(locStart <= locEnd && locEnd <= edges.size(), "Invalid edge location range.");
 
-    // Sort all edges form the source location of the newly introduced edge by their action indices.
-    auto it = edges.begin();
-    std::advance(it, locStart);
-    auto ite = edges.begin();
-    std::advance(ite, locEnd + 1);
-    std::sort(it, ite, [](Edge const& a, Edge const& b) { return a.getActionIndex() < b.getActionIndex(); });
+    auto locationEdges = std::ranges::subrange(edges.begin() + locStart, edges.begin() + locEnd);
+    STORM_LOG_ASSERT(std::ranges::is_sorted(locationEdges, {}, &Edge::getActionIndex), "Edges of the location are not sorted.");
+
+    auto position = std::ranges::upper_bound(locationEdges, edge.getActionIndex(), {}, &Edge::getActionIndex);
+    edges.insert(position, edge);
 }
 
 void EdgeContainer::insertTemplateEdge(std::shared_ptr<TemplateEdge> const& te) {
