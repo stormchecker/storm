@@ -106,7 +106,7 @@ class EdgeContainer {
     void substitute(std::map<storm::expressions::Variable, storm::expressions::Expression> const& substitution, bool const substituteTranscendentalNumbers);
     void liftTransientDestinationAssignments(int64_t maxLevel = 0, std::set<storm::expressions::Variable> const& excludedVariables = {});
     void pushAssignmentsToDestinations();
-    void insertEdge(Edge const& e, uint64_t locStart, uint64_t locEnd);
+    void insertEdge(Edge const& edge, uint64_t locStart, uint64_t locEnd);
     void insertTemplateEdge(std::shared_ptr<TemplateEdge> const& te);
     bool isLinear() const;
     bool usesAssignmentLevels(bool onlyTransient = false) const;
