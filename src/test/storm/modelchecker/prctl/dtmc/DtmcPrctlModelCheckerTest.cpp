@@ -787,6 +787,39 @@ STORM_EXPENSIVE_TYPED_TEST(DtmcPrctlModelCheckerTest, Crowds) {
     });
 }
 
+TYPED_TEST(DtmcPrctlModelCheckerTest, JaniOperatorsWithoutDirection) {
+    auto modelFormulas = this->buildJaniModelFormulas(STORM_TEST_RESOURCES_DIR "/dtmc/operators_without_direction.jani");
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    ASSERT_EQ(6ul, tasks.size());
+    this->execute(model, [&]() {
+        EXPECT_EQ(3ul, model->getNumberOfStates());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Dtmc);
+        auto checker = this->createModelChecker(model);
+        std::unique_ptr<storm::modelchecker::CheckResult> result;
+
+        // P=? [F s=1]; P>=3/8 [F s=1]; P<=3/8 [F s=1]
+        result = checker->check(this->env(), tasks[0]);
+        this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("1/2"));
+        result = checker->check(this->env(), tasks[1]);
+        EXPECT_TRUE(this->getQualitativeResultAtInitialState(model, result));
+        result = checker->check(this->env(), tasks[2]);
+        EXPECT_FALSE(this->getQualitativeResultAtInitialState(model, result));
+
+        // R=? [F s>0]; R<=3/4 [F s>0]
+        result = checker->check(this->env(), tasks[3]);
+        this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("1"));
+        result = checker->check(this->env(), tasks[4]);
+        EXPECT_FALSE(this->getQualitativeResultAtInitialState(model, result));
+
+        // LRA=? [s=1], which the dd engine does not support
+        if (TypeParam::engine != DtmcEngine::PrismDd && TypeParam::engine != DtmcEngine::JaniDd) {
+            result = checker->check(this->env(), tasks[5]);
+            this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("1/2"));
+        }
+    });
+}
+
 TYPED_TEST(DtmcPrctlModelCheckerTest, SynchronousLeader) {
     std::string formulasString = "P=? [F \"elected\"]";
     formulasString += "; P=? [F<=5 \"elected\"]";
