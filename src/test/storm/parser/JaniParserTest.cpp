@@ -8,6 +8,7 @@
 #include "storm-parsers/parser/FormulaParser.h"
 #include "storm-parsers/parser/JaniParser.h"
 #include "storm/exceptions/InvalidArgumentException.h"
+#include "storm/exceptions/InvalidJaniException.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/io/file.h"
 #include "storm/languages/jani/Model.h"
@@ -193,4 +194,53 @@ TEST(JaniParser, IntegerLiteralsBeyond64BitsTest) {
     EXPECT_EQ(rational("10000000000000000239"), value("large").evaluateAsRational());
     EXPECT_EQ(rational("18446744073709551617"), value("larger").evaluateAsRational());
     EXPECT_EQ(rational("1/10000000000000000239"), value("p").evaluateAsRational());
+}
+
+TEST(JaniParser, OperatorsWithoutDirectionTest) {
+    // As in PRISM properties, operators do not need an optimization direction.
+    auto parseFormula = [](std::string const& expression) {
+        std::string const input = R"({
+            "jani-version": 1, "name": "coin", "type": "dtmc", "features": [], "actions": [],
+            "variables": [
+                {"name": "s", "type": {"kind": "bounded", "base": "int", "lower-bound": 0, "upper-bound": 1}, "initial-value": 0},
+                {"name": "r", "type": "real", "transient": true, "initial-value": 0}
+            ],
+            "properties": [{"name": "p", "expression": {"op": "filter", "fun": "values", "states": {"op": "initial"}, "values": )" +
+                                  expression + R"(}}],
+            "automata": [{"name": "a", "locations": [{"name": "l"}], "initial-locations": ["l"], "edges": []}],
+            "system": {"elements": [{"automaton": "a"}]}
+        })";
+        auto properties = storm::api::parseJaniModelFromString(input).second;
+        STORM_LOG_THROW(properties.size() == 1, storm::exceptions::InvalidJaniException, "Property was dropped.");
+        return properties.front().getRawFormula();
+    };
+    std::string const goal = R"({"op": "=", "left": "s", "right": 1})";
+    std::string const probability = R"("exp": {"op": "U", "left": true, "right": )" + goal + "}";
+    std::string const reward = R"("exp": "r", "accumulate": ["steps"], "reach": )" + goal;
+    std::string const steadyState = R"("exp": )" + goal;
+
+    for (auto const& [op, arguments] : std::map<std::string, std::string>({{"P", probability}, {"E", reward}, {"S", steadyState}})) {
+        auto query = parseFormula(R"({"op": ")" + op + R"(", )" + arguments + "}");
+        ASSERT_TRUE(query->isOperatorFormula()) << op;
+        EXPECT_FALSE(query->asOperatorFormula().hasOptimalityType()) << *query;
+        EXPECT_FALSE(query->asOperatorFormula().hasBound()) << *query;
+
+        auto comparison = parseFormula(R"({"op": "≥", "left": {"op": ")" + op + R"(", )" + arguments + R"(}, "right": 0.25})");
+        ASSERT_TRUE(comparison->isOperatorFormula()) << op;
+        EXPECT_FALSE(comparison->asOperatorFormula().hasOptimalityType()) << *comparison;
+        ASSERT_TRUE(comparison->asOperatorFormula().hasBound()) << *comparison;
+        EXPECT_EQ(storm::logic::ComparisonType::GreaterEqual, comparison->asOperatorFormula().getComparisonType()) << *comparison;
+
+        auto minimum = parseFormula(R"({"op": ")" + op + R"(min", )" + arguments + "}");
+        ASSERT_TRUE(minimum->asOperatorFormula().hasOptimalityType()) << *minimum;
+        EXPECT_EQ(storm::solver::OptimizationDirection::Minimize, minimum->asOperatorFormula().getOptimalityType()) << *minimum;
+        auto maximum = parseFormula(R"({"op": ")" + op + R"(max", )" + arguments + "}");
+        ASSERT_TRUE(maximum->asOperatorFormula().hasOptimalityType()) << *maximum;
+        EXPECT_EQ(storm::solver::OptimizationDirection::Maximize, maximum->asOperatorFormula().getOptimalityType()) << *maximum;
+    }
+
+    // Comparing a probability with 1 is supported.
+    auto almostSure = parseFormula(R"({"op": "=", "left": {"op": "P", )" + probability + R"(}, "right": 1})");
+    ASSERT_TRUE(almostSure->isProbabilityOperatorFormula());
+    EXPECT_EQ(storm::logic::ComparisonType::GreaterEqual, almostSure->asOperatorFormula().getComparisonType());
 }
