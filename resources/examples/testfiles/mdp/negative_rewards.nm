@@ -31,4 +31,9 @@ rewards "mixed"
     [b] s=2 : -2;
 endrewards
 
+rewards "large"
+    [a] s=1 : -2000000000000;
+    [b] s=2 : -3000000000000;
+endrewards
+
 label "target" = s=3;

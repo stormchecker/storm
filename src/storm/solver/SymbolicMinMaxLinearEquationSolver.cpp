@@ -8,6 +8,7 @@
 #include "storm/exceptions/InvalidEnvironmentException.h"
 #include "storm/exceptions/NotSupportedException.h"
 #include "storm/exceptions/PrecisionExceededException.h"
+#include "storm/utility/ExtendedNumber.h"
 #include "storm/utility/SignalHandler.h"
 #include "storm/utility/constants.h"
 #include "storm/utility/dd.h"
@@ -92,14 +93,24 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
 }
 
 template<storm::dd::DdType DdType, typename ValueType>
-storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::getIllegalMaskForMaximization(
-    storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const {
+bool SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::canHaveNegativeValues(storm::dd::Add<DdType, ValueType> const& x,
+                                                                                  storm::dd::Add<DdType, ValueType> const& b) const {
     // The entries of A are nonnegative, so the values of all choices stay nonnegative if x and b are.
     ValueType const zero = storm::utility::zero<ValueType>();
-    if (x.less(zero).isZero() && b.less(zero).isZero()) {
-        return this->A.getDdManager().template getAddZero<ValueType>();
+    return !x.less(zero).isZero() || !b.less(zero).isZero();
+}
+
+template<storm::dd::DdType DdType, typename ValueType>
+storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::excludeIllegalChoicesFromMaximum(
+    storm::dd::Add<DdType, ValueType> const& choiceValues) const {
+    auto const& manager = choiceValues.getDdManager();
+    if constexpr (storm::NumberTraits<ValueType>::HasInfinity) {
+        return illegalMask.ite(manager.getConstant(storm::utility::negativeInfinity<ValueType>()), choiceValues);
+    } else {
+        // The value has to be strictly smaller than that of all legal choices of the state, because policy iteration might pick an illegal choice in case of a
+        // tie.
+        return illegalMask.ite(choiceValues.minAbstract(this->choiceVariables) - manager.template getAddOne<ValueType>(), choiceValues);
     }
-    return illegalMaskAdd;
 }
 
 template<storm::dd::DdType DdType, typename ValueType>
@@ -110,7 +121,7 @@ SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::performValueIteration(sto
                                                                              bool relativeTerminationCriterion, uint64_t maximalIterations) const {
     // Set up local variables.
     storm::dd::Add<DdType, ValueType> localX = x;
-    storm::dd::Add<DdType, ValueType> illegalMaskForMaximization = getIllegalMaskForMaximization(x, b);
+    bool const negativeValues = canHaveNegativeValues(x, b);
     uint64_t iterations = 0;
 
     // Value iteration loop.
@@ -125,7 +136,9 @@ SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::performValueIteration(sto
             tmp += illegalMaskAdd;
             tmp = tmp.minAbstract(this->choiceVariables);
         } else {
-            tmp -= illegalMaskForMaximization;
+            if (negativeValues) {
+                tmp = excludeIllegalChoicesFromMaximum(tmp);
+            }
             tmp = tmp.maxAbstract(this->choiceVariables);
         }
 
@@ -160,7 +173,9 @@ bool SymbolicMinMaxLinearEquationSolver<DdType, ValueType>::isSolution(Optimizat
         tmp += illegalMaskAdd;
         tmp = tmp.minAbstract(this->choiceVariables);
     } else {
-        tmp -= getIllegalMaskForMaximization(x, b);
+        if (canHaveNegativeValues(x, b)) {
+            tmp = excludeIllegalChoicesFromMaximum(tmp);
+        }
         tmp = tmp.maxAbstract(this->choiceVariables);
     }
 
@@ -407,7 +422,7 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
     storm::dd::Add<DdType, ValueType> currentSolution = x;
     storm::dd::Add<DdType, ValueType> diagonal =
         (storm::utility::dd::getRowColumnDiagonal<DdType>(x.getDdManager(), this->rowColumnMetaVariablePairs) && this->allRows).template toAdd<ValueType>();
-    storm::dd::Add<DdType, ValueType> illegalMaskForMaximization = getIllegalMaskForMaximization(x, b);
+    bool const negativeValues = canHaveNegativeValues(x, b);
     uint_fast64_t iterations = 0;
     bool converged = false;
 
@@ -462,7 +477,9 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
 
             nextScheduler = improvedStates.ite(choiceValues.minAbstractRepresentative(this->choiceVariables), scheduler);
         } else {
-            choiceValues -= illegalMaskForMaximization;
+            if (negativeValues) {
+                choiceValues = excludeIllegalChoicesFromMaximum(choiceValues);
+            }
 
             storm::dd::Add<DdType, ValueType> newStateValues = choiceValues.maxAbstract(this->choiceVariables);
             storm::dd::Bdd<DdType> improvedStates = newStateValues.greater(schedulerX);
@@ -497,8 +514,7 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
                                                                                                   storm::dd::Add<DdType, ValueType> const* b,
                                                                                                   uint_fast64_t n) const {
     storm::dd::Add<DdType, ValueType> xCopy = x;
-    storm::dd::Add<DdType, ValueType> illegalMaskForMaximization =
-        getIllegalMaskForMaximization(x, b != nullptr ? *b : x.getDdManager().template getAddZero<ValueType>());
+    bool const negativeValues = canHaveNegativeValues(x, b != nullptr ? *b : x.getDdManager().template getAddZero<ValueType>());
 
     // Perform matrix-vector multiplication while the bound is met.
     for (uint_fast64_t i = 0; i < n; ++i) {
@@ -514,7 +530,9 @@ storm::dd::Add<DdType, ValueType> SymbolicMinMaxLinearEquationSolver<DdType, Val
             xCopy += illegalMaskAdd;
             xCopy = xCopy.minAbstract(this->choiceVariables);
         } else {
-            xCopy -= illegalMaskForMaximization;
+            if (negativeValues) {
+                xCopy = excludeIllegalChoicesFromMaximum(xCopy);
+            }
             xCopy = xCopy.maxAbstract(this->choiceVariables);
         }
     }

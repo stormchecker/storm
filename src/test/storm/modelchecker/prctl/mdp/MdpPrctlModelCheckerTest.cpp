@@ -1257,7 +1257,7 @@ TYPED_TEST(MdpPrctlModelCheckerTest, NegativeRewards) {
     std::vector<std::pair<std::string, std::string>> formulasWithExpectedValues = {
         {"R{\"action\"}max=? [ C<=3 ]", "-17/3"}, {"R{\"action\"}min=? [ C<=3 ]", "-6"},  {"R{\"state\"}max=? [ C<=3 ]", "-14/3"},
         {"R{\"state\"}min=? [ C<=3 ]", "-6"},     {"R{\"state\"}max=? [ I=1 ]", "-11/3"}, {"R{\"state\"}min=? [ I=1 ]", "-5"},
-        {"R{\"mixed\"}max=? [ C<=3 ]", "-5/3"},   {"R{\"mixed\"}min=? [ C<=3 ]", "-2"}};
+        {"R{\"mixed\"}max=? [ C<=3 ]", "-5/3"},   {"R{\"mixed\"}min=? [ C<=3 ]", "-2"},   {"R{\"large\"}max=? [ C<=3 ]", "-2000000000000"}};
     if (TypeParam::engine == MdpEngine::PrismDd || TypeParam::engine == MdpEngine::JaniDd) {
         // In the other engines, some solution methods assume that reachability rewards are nonnegative.
         formulasWithExpectedValues.insert(formulasWithExpectedValues.end(), {{"R{\"action\"}max=? [ F \"target\" ]", "-17/3"},
@@ -1265,7 +1265,8 @@ TYPED_TEST(MdpPrctlModelCheckerTest, NegativeRewards) {
                                                                              {"R{\"state\"}max=? [ F \"target\" ]", "-14/3"},
                                                                              {"R{\"state\"}min=? [ F \"target\" ]", "-6"},
                                                                              {"R{\"mixed\"}max=? [ F \"target\" ]", "-5/3"},
-                                                                             {"R{\"mixed\"}min=? [ F \"target\" ]", "-2"}});
+                                                                             {"R{\"mixed\"}min=? [ F \"target\" ]", "-2"},
+                                                                             {"R{\"large\"}max=? [ F \"target\" ]", "-2000000000000"}});
     }
     std::string formulasString;
     for (auto const& formulaWithExpectedValue : formulasWithExpectedValues) {
