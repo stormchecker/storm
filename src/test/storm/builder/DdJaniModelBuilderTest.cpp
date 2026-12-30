@@ -15,6 +15,7 @@
 #include "storm/exceptions/WrongFormatException.h"
 #include "storm/languages/SymbolicModelDescription.h"
 #include "storm/languages/jani/Compositions.h"
+#include "storm/modelchecker/results/ExplicitQualitativeCheckResult.h"
 #include "storm/modelchecker/results/QuantitativeCheckResult.h"
 #include "storm/modelchecker/results/SymbolicQualitativeCheckResult.h"
 #include "storm/models/sparse/Mdp.h"
@@ -391,6 +392,37 @@ TYPED_TEST(DdJaniModelBuilderTest, Composition) {
     janiModel = this->getJaniModelFromPrism("/mdp/system_composition2.nm");
     STORM_SILENT_EXPECT_THROW(std::shared_ptr<storm::models::symbolic::Model<DdType>> model = builder.build(env, janiModel),
                               storm::exceptions::WrongFormatException);
+}
+
+TYPED_TEST(DdJaniModelBuilderTest, SynchronizingWritersOfGlobalVariable) {
+    // Two synchronizing automata both have edges that write the global variable g, but these are enabled in different states.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/synchronizing_writers.jani");
+    auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+    ASSERT_EQ(1ul, formulas.size());
+    auto task = storm::api::createTask<double>(formulas.front(), true);
+
+    storm::builder::DdJaniModelBuilder<DdType, double> builder;
+    auto model = builder.build(env, modelAndProperties.first);
+    EXPECT_EQ(3ul, model->getNumberOfStates());
+    EXPECT_EQ(5ul, model->getNumberOfTransitions());
+    EXPECT_EQ(4ul, model->getNumberOfChoices());
+    auto result = storm::api::verifyWithDdEngine<DdType, double>(env, model, task);
+    ASSERT_NE(nullptr, result);
+    result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
+
+    auto sparseModel = storm::api::buildSparseModel<double>(modelAndProperties.first, storm::builder::BuilderOptions(formulas));
+    auto sparseResult = storm::api::verifyWithSparseEngine<double>(env, sparseModel, task);
+    ASSERT_NE(nullptr, sparseResult);
+    sparseResult->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(sparseModel->getInitialStates()));
+    double sparseValue = sparseResult->template asQuantitativeCheckResult<double>().getMax();
+    EXPECT_NEAR(0.5, sparseValue, 1e-6);
+    EXPECT_NEAR(sparseValue, result->template asQuantitativeCheckResult<double>().getMax(), 1e-6);
+
+    // Here, both automata write g in a state that is only reachable because one of them wrote g before.
+    auto janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/synchronizing_writers_same_state.jani").first;
+    STORM_SILENT_EXPECT_THROW(builder.build(env, janiModel), storm::exceptions::WrongFormatException);
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, InputEnabling) {

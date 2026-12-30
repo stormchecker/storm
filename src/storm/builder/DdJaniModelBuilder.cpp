@@ -1476,9 +1476,14 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                 // to their writing fragments.
                 auto globalFragmentIt = globalVariableToWritingFragment.find(entry.first);
                 if (globalFragmentIt != globalVariableToWritingFragment.end()) {
-                    // If there is, take the conjunction of the entries and also of their versions without nondeterminism
-                    // variables.
-                    globalFragmentIt->second &= guardedWritingFragment;
+                    // If there is, the variable is written where one of the actions writes it. As before, restrict the previous
+                    // entry to the guard of the current action if the current action is not input enabled.
+                    if (!action.isInputEnabled()) {
+                        globalFragmentIt->second &= action.guard;
+                    }
+                    globalFragmentIt->second |= guardedWritingFragment;
+
+                    // It is illegal if two actions write it in the same state (where we abstract from the nondeterminism variables).
                     illegalFragment |=
                         globalVariableToWritingFragmentWithoutNondeterminism[entry.first] && guardedWritingFragment.existsAbstract(nondetVariables);
                     globalVariableToWritingFragmentWithoutNondeterminism[entry.first] |= guardedWritingFragment.existsAbstract(nondetVariables);
