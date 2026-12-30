@@ -301,4 +301,22 @@ TEST_F(ExplicitJaniModelBuilderTest, AssignmentLevelsUnsupportedBySymbolicEngine
         EXPECT_NEAR(value, result->asQuantitativeCheckResult<double>().getMax(), 1e-6) << file;
     }
 }
+
+TEST_F(ExplicitJaniModelBuilderTest, DeadlockStateReward) {
+    // x = 1 is a deadlock, fixed with a self-loop. The location reward is earned there in every step (as in PRISM and the symbolic builders), the edge
+    // reward only by the edge. The location reward of the deadlock used to be dropped.
+    auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/deadlock_state_reward.jani");
+    auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+    auto model = storm::api::buildSparseModel<double>(modelAndProperties.first, formulas);
+    EXPECT_EQ(2ul, model->getNumberOfStates());
+    EXPECT_EQ(1ul, model->getStates("deadlock").getNumberOfSetBits());
+    std::map<std::string, double> expected = {{"location_cumulative", 5.0}, {"location_instant", 1.0}, {"edge_cumulative", 1.0}};
+    ASSERT_EQ(expected.size(), formulas.size());
+    for (uint64_t i = 0; i < formulas.size(); ++i) {
+        auto result = storm::api::verifyWithSparseEngine<double>(model, storm::api::createTask<double>(formulas[i], true));
+        result->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(model->getInitialStates()));
+        EXPECT_NEAR(expected.at(modelAndProperties.second[i].getName()), result->asQuantitativeCheckResult<double>().getMax(), 1e-6)
+            << modelAndProperties.second[i].getName();
+    }
+}
 }  // namespace

@@ -22,9 +22,9 @@ bool IntegerLiteralExpression::isLiteral() const {
     return true;
 }
 
-void IntegerLiteralExpression::gatherVariables(std::set<storm::expressions::Variable>&) const {}
+void IntegerLiteralExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>&, VariableGatheringCache&) const {}
 
-std::shared_ptr<BaseExpression const> IntegerLiteralExpression::simplify() const {
+std::shared_ptr<BaseExpression const> IntegerLiteralExpression::simplifyImpl(SimplificationCache&) const {
     return this->shared_from_this();
 }
 

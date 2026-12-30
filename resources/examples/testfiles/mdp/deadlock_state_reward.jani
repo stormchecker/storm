@@ -1,0 +1,151 @@
+{
+ "jani-version": 1,
+ "name": "deadlock_state_reward",
+ "type": "mdp",
+ "features": [],
+ "actions": [
+  {
+   "name": "step"
+  }
+ ],
+ "variables": [
+  {
+   "name": "x",
+   "type": {
+    "kind": "bounded",
+    "base": "int",
+    "lower-bound": 0,
+    "upper-bound": 1
+   },
+   "initial-value": 0
+  },
+  {
+   "name": "time",
+   "type": "real",
+   "initial-value": 0,
+   "transient": true
+  },
+  {
+   "name": "act",
+   "type": "real",
+   "initial-value": 0,
+   "transient": true
+  }
+ ],
+ "properties": [
+  {
+   "name": "location_cumulative",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "values": {
+     "op": "Emax",
+     "exp": "time",
+     "accumulate": [
+      "steps",
+      "exit"
+     ],
+     "step-instant": 5
+    },
+    "states": {
+     "op": "initial"
+    }
+   }
+  },
+  {
+   "name": "location_instant",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "values": {
+     "op": "Emax",
+     "exp": "time",
+     "accumulate": [],
+     "step-instant": 3
+    },
+    "states": {
+     "op": "initial"
+    }
+   }
+  },
+  {
+   "name": "edge_cumulative",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "values": {
+     "op": "Emax",
+     "exp": "act",
+     "accumulate": [
+      "steps",
+      "exit"
+     ],
+     "step-instant": 5
+    },
+    "states": {
+     "op": "initial"
+    }
+   }
+  }
+ ],
+ "automata": [
+  {
+   "name": "main",
+   "locations": [
+    {
+     "name": "l",
+     "transient-values": [
+      {
+       "ref": "time",
+       "value": 1
+      }
+     ]
+    }
+   ],
+   "initial-locations": [
+    "l"
+   ],
+   "edges": [
+    {
+     "location": "l",
+     "action": "step",
+     "guard": {
+      "exp": {
+       "op": "\u00ac",
+       "exp": {
+        "op": "=",
+        "left": "x",
+        "right": 1
+       }
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "x",
+         "value": 1
+        },
+        {
+         "ref": "act",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "system": {
+  "elements": [
+   {
+    "automaton": "main"
+   }
+  ]
+ }
+}

@@ -63,7 +63,7 @@ Property Property::substitute(std::map<storm::expressions::Variable, storm::expr
 Property Property::substitute(std::function<storm::expressions::Expression(storm::expressions::Expression const&)> const& substitutionFunction) const {
     std::set<storm::expressions::Variable> remainingUndefinedConstants;
     for (auto const& constant : undefinedConstants) {
-        substitutionFunction(constant.getExpression()).getBaseExpression().gatherVariables(remainingUndefinedConstants);
+        substitutionFunction(constant.getExpression()).gatherVariables(remainingUndefinedConstants);
     }
     return Property(name, filterExpression.substitute(substitutionFunction), remainingUndefinedConstants, comment);
 }

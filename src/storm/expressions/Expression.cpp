@@ -76,7 +76,8 @@ storm::RationalNumber Expression::evaluateAsRational() const {
 }
 
 Expression Expression::simplify() const {
-    return Expression(this->getBaseExpression().simplify());
+    BaseExpression::SimplificationCache cache;
+    return Expression(this->getBaseExpression().simplify(cache));
 }
 
 Expression Expression::reduceNesting() const {
@@ -129,12 +130,13 @@ bool Expression::areSame(storm::expressions::Expression const& other) const {
 
 std::set<storm::expressions::Variable> Expression::getVariables() const {
     std::set<storm::expressions::Variable> result;
-    this->getBaseExpression().gatherVariables(result);
+    this->gatherVariables(result);
     return result;
 }
 
 void Expression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
-    this->getBaseExpression().gatherVariables(variables);
+    BaseExpression::VariableGatheringCache cache;
+    this->getBaseExpression().gatherVariables(variables, cache);
 }
 
 bool Expression::containsVariable(std::set<storm::expressions::Variable> const& variables) const {

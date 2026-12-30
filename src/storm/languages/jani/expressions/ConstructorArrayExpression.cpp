@@ -17,11 +17,13 @@ ConstructorArrayExpression::ConstructorArrayExpression(ExpressionManager const& 
     // Intentionally left empty
 }
 
-void ConstructorArrayExpression::gatherVariables(std::set<storm::expressions::Variable>& variables) const {
-    // The indexVar should not be gathered (unless it is already contained).
+void ConstructorArrayExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>& variables, VariableGatheringCache&) const {
+    // A shared subtree may also occur outside this binding, where its index
+    // variable is free. Only deduplicate visits within this constructor.
+    VariableGatheringCache cache;
     bool indexVarContained = variables.find(indexVar) != variables.end();
-    sizeExpression->gatherVariables(variables);
-    elementExpression->gatherVariables(variables);
+    sizeExpression->gatherVariables(variables, cache);
+    elementExpression->gatherVariables(variables, cache);
     if (!indexVarContained) {
         variables.erase(indexVar);
     }
@@ -33,14 +35,15 @@ bool ConstructorArrayExpression::containsVariables() const {
     }
     // The index variable should not count
     std::set<storm::expressions::Variable> variables;
-    elementExpression->gatherVariables(variables);
+    VariableGatheringCache cache;
+    elementExpression->gatherVariables(variables, cache);
     variables.erase(indexVar);
     return !variables.empty();
 }
 
-std::shared_ptr<BaseExpression const> ConstructorArrayExpression::simplify() const {
+std::shared_ptr<BaseExpression const> ConstructorArrayExpression::simplifyImpl(SimplificationCache& cache) const {
     return std::shared_ptr<BaseExpression const>(
-        new ConstructorArrayExpression(getManager(), getType(), sizeExpression->simplify(), indexVar, elementExpression->simplify()));
+        new ConstructorArrayExpression(getManager(), getType(), sizeExpression->simplify(cache), indexVar, elementExpression->simplify(cache)));
 }
 
 boost::any ConstructorArrayExpression::accept(ExpressionVisitor& visitor, boost::any const& data) const {

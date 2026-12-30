@@ -29,9 +29,9 @@ bool RationalLiteralExpression::isLiteral() const {
     return true;
 }
 
-void RationalLiteralExpression::gatherVariables(std::set<storm::expressions::Variable>&) const {}
+void RationalLiteralExpression::gatherVariablesImpl(std::set<storm::expressions::Variable>&, VariableGatheringCache&) const {}
 
-std::shared_ptr<BaseExpression const> RationalLiteralExpression::simplify() const {
+std::shared_ptr<BaseExpression const> RationalLiteralExpression::simplifyImpl(SimplificationCache&) const {
     return this->shared_from_this();
 }
 
