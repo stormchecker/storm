@@ -41,8 +41,19 @@ class STORM_PARSERS_API JaniParser {
 
     JaniParser() : expressionManager(new storm::expressions::ExpressionManager()) {}
     JaniParser(std::string const& jsonstring);
-    static std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parse(std::string const& path, bool parseProperties = true);
-    static std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseFromString(std::string const& jsonstring, bool parseProperties = true);
+    /*!
+     * Parses the JANI model in the given file together with its properties.
+     * @param parseProperties If false, the properties are ignored and none are returned.
+     * @param skipUnsupportedProperties If true, properties that Storm does not support are skipped with a warning.
+     *        Otherwise, the first one raises a NotSupportedException with the name of the property and the reason.
+     */
+    static std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parse(std::string const& path, bool parseProperties = true,
+                                                                                   bool skipUnsupportedProperties = true);
+    /*!
+     * As parse, for a JANI model given as a string.
+     */
+    static std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseFromString(std::string const& jsonstring, bool parseProperties = true,
+                                                                                             bool skipUnsupportedProperties = true);
 
    protected:
     void readFile(std::string const& path);
@@ -79,7 +90,7 @@ class STORM_PARSERS_API JaniParser {
         }
     };
 
-    std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseModel(bool parseProperties = true);
+    std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseModel(bool parseProperties = true, bool skipUnsupportedProperties = true);
     storm::jani::Property parseProperty(storm::jani::Model& model, storm::json<ValueType> const& propertyStructure, Scope const& scope);
     storm::jani::Automaton parseAutomaton(storm::json<ValueType> const& automatonStructure, storm::jani::Model const& parentModel, Scope const& scope);
     std::pair<std::unique_ptr<storm::jani::JaniType>, storm::expressions::Type> parseType(storm::json<ValueType> const& typeStructure, std::string variableName,

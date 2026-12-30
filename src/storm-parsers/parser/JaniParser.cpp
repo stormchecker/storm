@@ -88,16 +88,18 @@ int64_t getSignedInt(typename JaniParser<ValueType>::Json const& structure, std:
 }
 
 template<typename ValueType>
-std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<ValueType>::parse(std::string const& path, bool parseProperties) {
+std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<ValueType>::parse(std::string const& path, bool parseProperties,
+                                                                                               bool skipUnsupportedProperties) {
     JaniParser parser;
     parser.readFile(path);
-    return parser.parseModel(parseProperties);
+    return parser.parseModel(parseProperties, skipUnsupportedProperties);
 }
 
 template<typename ValueType>
-std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<ValueType>::parseFromString(std::string const& jsonstring, bool parseProperties) {
+std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<ValueType>::parseFromString(std::string const& jsonstring, bool parseProperties,
+                                                                                                         bool skipUnsupportedProperties) {
     JaniParser parser(jsonstring);
-    return parser.parseModel(parseProperties);
+    return parser.parseModel(parseProperties, skipUnsupportedProperties);
 }
 
 template<typename ValueType>
@@ -114,7 +116,7 @@ void JaniParser<ValueType>::readFile(std::string const& path) {
 }
 
 template<typename ValueType>
-std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<ValueType>::parseModel(bool parseProperties) {
+std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<ValueType>::parseModel(bool parseProperties, bool skipUnsupportedProperties) {
     // jani-version
     STORM_LOG_THROW(parsedStructure.count("jani-version") == 1, storm::exceptions::InvalidJaniException, "Jani-version must be given exactly once.");
     uint64_t version = getUnsignedInt<ValueType>(parsedStructure.at("jani-version"), "jani version");
@@ -236,6 +238,12 @@ std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<Val
     std::vector<storm::jani::Property> properties;
     if (parseProperties && parsedStructure.count("properties") == 1) {
         STORM_LOG_THROW(parsedStructure.at("properties").is_array(), storm::exceptions::InvalidJaniException, "Properties should be an array.");
+        auto handleUnsupportedProperty = [&](Json const& propertyEntry, storm::exceptions::BaseException const& ex) {
+            STORM_LOG_THROW(
+                skipUnsupportedProperties, storm::exceptions::NotSupportedException,
+                "Cannot handle property " << (propertyEntry.count("name") == 1 ? propertyEntry.at("name").dump() : "without a name") << ": " << ex.what());
+            STORM_LOG_WARN("Cannot handle property: " << ex.what());
+        };
         for (auto const& propertyEntry : parsedStructure.at("properties")) {
             try {
                 auto prop = this->parseProperty(model, propertyEntry, scope.refine("property[" + std::to_string(properties.size()) + "]"));
@@ -243,9 +251,9 @@ std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<Val
                 rewAccEliminator.eliminateRewardAccumulations(prop);
                 properties.push_back(prop);
             } catch (storm::exceptions::NotSupportedException const& ex) {
-                STORM_LOG_WARN("Cannot handle property: " << ex.what());
+                handleUnsupportedProperty(propertyEntry, ex);
             } catch (storm::exceptions::NotImplementedException const& ex) {
-                STORM_LOG_WARN("Cannot handle property: " << ex.what());
+                handleUnsupportedProperty(propertyEntry, ex);
             }
         }
     }

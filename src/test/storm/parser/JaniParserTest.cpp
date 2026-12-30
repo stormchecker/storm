@@ -8,9 +8,12 @@
 #include "storm-parsers/parser/FormulaParser.h"
 #include "storm-parsers/parser/JaniParser.h"
 #include "storm/exceptions/InvalidArgumentException.h"
+#include "storm/exceptions/InvalidJaniException.h"
+#include "storm/exceptions/NotSupportedException.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/io/file.h"
 #include "storm/languages/jani/Model.h"
+#include "storm/languages/jani/ModelFeatures.h"
 #include "storm/languages/jani/ModelType.h"
 #include "storm/languages/jani/Property.h"
 #include "storm/logic/Formulas.h"
@@ -148,6 +151,68 @@ TEST(JaniParser, TrigonometryAndTranscendentalNumbersTest) {
     EXPECT_EQ(model.getNumberOfAutomata(), 1U);
     EXPECT_EQ(properties.size(), 2U);
     EXPECT_NO_THROW(model.substitute({}, true));
+}
+
+TEST(JaniParser, SkipUnsupportedPropertiesTest) {
+    // Storm does not support step bounds on globally formulas. The placeholder PROPERTY is an unsupported or a malformed property.
+    std::string const input = R"({
+        "jani-version": 1, "name": "example", "type": "dtmc",
+        "variables": [{"name": "s", "type": "int", "initial-value": 0}],
+        "properties": [
+            {"name": "supported", "expression": {"op": "filter", "fun": "max", "states": {"op": "initial"},
+                "values": {"op": "Pmax", "exp": {"op": "F", "exp": {"op": "=", "left": "s", "right": 0}}}}},
+            {"name": "other", "expression": {"op": "filter", "fun": "max", "states": {"op": "initial"},
+                "values": {"op": "Pmax", "exp": PROPERTY}}}
+        ],
+        "automata": [{
+            "name": "main", "locations": [{"name": "l"}], "initial-locations": ["l"],
+            "edges": [{"location": "l", "destinations": [{"location": "l"}]}]
+        }],
+        "system": {"elements": [{"automaton": "main"}]}
+    })";
+    auto withProperty = [&input](std::string const& property) {
+        std::string result = input;
+        return result.replace(result.find("PROPERTY"), std::string("PROPERTY").size(), property);
+    };
+    auto const unsupported = withProperty(R"({"op": "G", "exp": {"op": "=", "left": "s", "right": 0}, "step-bounds": {"upper": 3}})");
+    std::vector<std::string> const onlySupported{"supported"};
+
+    // By default, the unsupported property is skipped.
+    for (auto const& properties :
+         {storm::api::parseJaniModelFromString(unsupported).second, storm::api::parseJaniModelFromString(unsupported, boost::none, true).second,
+          storm::api::parseJaniModelFromString(unsupported, storm::jani::getAllKnownModelFeatures(), boost::none, true).second}) {
+        ASSERT_EQ(1ul, properties.size());
+        EXPECT_EQ("supported", properties.front().getName());
+    }
+
+    // The error names the property and the reason.
+    try {
+        storm::api::parseJaniModelFromString(unsupported, boost::none, false);
+        FAIL() << "Expected an exception for the unsupported property.";
+    } catch (storm::exceptions::NotSupportedException const& ex) {
+        std::string const message = ex.what();
+        EXPECT_NE(std::string::npos, message.find("\"other\"")) << message;
+        EXPECT_NE(std::string::npos, message.find("Globally and step-bounds are not supported.")) << message;
+    }
+    STORM_SILENT_EXPECT_THROW(storm::api::parseJaniModelFromString(unsupported, storm::jani::getAllKnownModelFeatures(), boost::none, false),
+                              storm::exceptions::NotSupportedException);
+
+    // All properties are parsed before the filter applies, unless the filter is empty.
+    STORM_SILENT_EXPECT_THROW(storm::api::parseJaniModelFromString(unsupported, onlySupported, false), storm::exceptions::NotSupportedException);
+    EXPECT_TRUE(storm::api::parseJaniModelFromString(unsupported, std::vector<std::string>(), false).second.empty());
+
+    // A malformed property is an error in both cases, and supported properties are kept in both cases.
+    auto const malformed = withProperty(R"({"op": "G"})");
+    auto const supported = withProperty(R"({"op": "G", "exp": {"op": "=", "left": "s", "right": 0}})");
+    for (bool skip : {true, false}) {
+        STORM_SILENT_EXPECT_THROW(storm::api::parseJaniModelFromString(malformed, boost::none, skip), storm::exceptions::InvalidJaniException);
+        EXPECT_EQ(2ul, storm::api::parseJaniModelFromString(supported, boost::none, skip).second.size());
+    }
+
+    // Files are treated in the same way as strings.
+    for (bool skip : {true, false}) {
+        EXPECT_EQ(12ul, storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/dtmc/die_janiproperties.jani", boost::none, skip).second.size());
+    }
 }
 
 TEST(JaniParser, MultiobjectiveTest) {
