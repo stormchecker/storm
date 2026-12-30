@@ -21,6 +21,7 @@
 #include "storm/languages/jani/traverser/AssignmentLevelFinder.h"
 #include "storm/languages/jani/traverser/RewardModelInformation.h"
 #include "storm/languages/jani/visitor/CompositionInformationVisitor.h"
+#include "storm/languages/jani/visitor/JaniExpressionSubstitutionVisitor.h"
 #include "storm/models/sparse/StateLabeling.h"
 #include "storm/solver/SmtSolver.h"
 #include "storm/storage/sparse/JaniChoiceOrigins.h"
@@ -76,6 +77,12 @@ JaniNextStateGenerator<ValueType, StateType>::JaniNextStateGenerator(storm::jani
       evaluateRewardExpressionsAtEdges(false),
       evaluateRewardExpressionsAtDestinations(false),
       scratch(std::make_unique<JaniNextStateGeneratorScratchMemory<ValueType, StateType>>()) {
+    // Variables that are never assigned a value have been replaced by constants in the model and are thus not part of the states. The given options may
+    // still refer to these variables (or to constants of the model), so we substitute them there as well.
+    this->options.substituteExpressions([substitution = this->model.getConstantsSubstitution()](storm::expressions::Expression const& exp) {
+        return storm::jani::substituteJaniExpression(exp, substitution, true);
+    });
+
     auto features = this->model.getModelFeatures();
     features.remove(storm::jani::ModelFeature::DerivedOperators);
     features.remove(storm::jani::ModelFeature::StateExitRewards);

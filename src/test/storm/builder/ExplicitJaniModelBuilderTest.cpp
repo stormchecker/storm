@@ -223,6 +223,24 @@ TEST_F(ExplicitJaniModelBuilderTest, unassignedVariables) {
     EXPECT_EQ(81ul, model->getNumberOfTransitions());
 }
 
+TEST_F(ExplicitJaniModelBuilderTest, unassignedVariablesInProperties) {
+    // No edge assigns x (initially 2) and b (initially true), so the builder replaces them by constants. The properties used to be evaluated with 0 and false.
+    auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/unassigned_variables_in_properties.jani");
+    auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+    std::map<std::string, double> expected = {{"integer", 1.0}, {"integer_zero", 0.0}, {"boolean", 1.0}};
+    ASSERT_EQ(expected.size(), formulas.size());
+    // Preprocessing the model already replaces the variables.
+    for (auto const& janiModel : {modelAndProperties.first, modelAndProperties.first.preprocess()}) {
+        for (uint64_t i = 0; i < formulas.size(); ++i) {
+            auto model = storm::api::buildSparseModel<double>(janiModel, {formulas[i]});
+            auto result = storm::api::verifyWithSparseEngine<double>(model, storm::api::createTask<double>(formulas[i], true));
+            result->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(model->getInitialStates()));
+            EXPECT_NEAR(expected.at(modelAndProperties.second[i].getName()), result->asQuantitativeCheckResult<double>().getMax(), 1e-6)
+                << modelAndProperties.second[i].getName();
+        }
+    }
+}
+
 TEST_F(ExplicitJaniModelBuilderTest, enumerateInitial) {
     storm::jani::Model janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/enumerate_init.jani").first;
     std::shared_ptr<storm::models::sparse::Model<double>> model = storm::builder::ExplicitModelBuilder<double>(janiModel).build();

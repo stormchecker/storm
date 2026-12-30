@@ -436,6 +436,10 @@ inline std::pair<SymbolicInput, ModelProcessingInformation> preprocessSymbolicIn
     }
     if (!output.properties.empty()) {
         output.properties = storm::api::substituteConstantsInProperties(output.properties, constantDefinitions);
+        if (output.model && output.model.get().isJaniModel()) {
+            // Preprocessing a JANI model replaces variables that are never assigned a value by constants. The properties may refer to these variables.
+            output.properties = storm::api::substituteConstantsInProperties(output.properties, output.model.get().asJaniModel().getConstantsSubstitution());
+        }
     }
     ensureNoUndefinedPropertyConstants(output.properties);
     auto transformedJani = std::make_shared<SymbolicInput>();
