@@ -477,6 +477,25 @@ TYPED_TEST(DdJaniModelBuilderTest, LocalTransientVariable) {
     EXPECT_EQ(8ul, model->getNumberOfChoices());
 }
 
+TYPED_TEST(DdJaniModelBuilderTest, OverlappingEdgesGlobalVariable) {
+    // Three edges are enabled in the initial state, and only one of them writes the global variable g. Two edges have the same action; the third one has
+    // another action whose synchronization vector has the same result. If an edge that does not write g gets no identity for it, g can change.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    for (std::string const file : {"dtmc/overlapping_edges_global_variable.jani", "ctmc/overlapping_edges_global_variable.jani"}) {
+        auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/" + file);
+        auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+        ASSERT_EQ(1ul, formulas.size()) << file;
+        storm::Environment env;
+        auto model = storm::api::buildSymbolicModel<DdType, double>(env, modelAndProperties.first, formulas);
+        EXPECT_EQ(3ul, model->getNumberOfStates()) << file;
+        EXPECT_EQ(4ul, model->getNumberOfTransitions()) << file;
+        auto result = storm::api::verifyWithHybridEngine<DdType, double>(env, model, storm::api::createTask<double>(formulas.front(), true));
+        ASSERT_NE(nullptr, result) << file;
+        result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
+        EXPECT_NEAR(1.0 / 3.0, result->template asQuantitativeCheckResult<double>().getMax(), 1e-6) << file;
+    }
+}
+
 TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevels) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     std::map<std::string, std::map<std::string, double>> expected = {{"levels_det_transient", {{"xb=2", 1.0}}},

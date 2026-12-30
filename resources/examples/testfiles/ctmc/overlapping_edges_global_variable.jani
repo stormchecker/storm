@@ -1,0 +1,141 @@
+{
+ "jani-version": 1,
+ "name": "overlapping_edges_global_variable",
+ "type": "ctmc",
+ "actions": [
+  {
+   "name": "a"
+  },
+  {
+   "name": "b"
+  },
+  {
+   "name": "c"
+  }
+ ],
+ "variables": [
+  {
+   "name": "g",
+   "type": {
+    "kind": "bounded",
+    "base": "int",
+    "lower-bound": 0,
+    "upper-bound": 1
+   },
+   "initial-value": 0
+  }
+ ],
+ "properties": [
+  {
+   "name": "g=1",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "Pmin",
+     "exp": {
+      "op": "F",
+      "exp": {
+       "op": "=",
+       "left": "g",
+       "right": 1
+      }
+     }
+    }
+   }
+  }
+ ],
+ "automata": [
+  {
+   "name": "A",
+   "locations": [
+    {
+     "name": "l"
+    },
+    {
+     "name": "done"
+    }
+   ],
+   "initial-locations": [
+    "l"
+   ],
+   "edges": [
+    {
+     "location": "l",
+     "action": "a",
+     "rate": {
+      "exp": 1
+     },
+     "guard": {
+      "exp": true
+     },
+     "destinations": [
+      {
+       "location": "done",
+       "assignments": []
+      }
+     ]
+    },
+    {
+     "location": "l",
+     "action": "a",
+     "rate": {
+      "exp": 1
+     },
+     "guard": {
+      "exp": true
+     },
+     "destinations": [
+      {
+       "location": "done",
+       "assignments": [
+        {
+         "ref": "g",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "location": "l",
+     "action": "b",
+     "rate": {
+      "exp": 1
+     },
+     "guard": {
+      "exp": true
+     },
+     "destinations": [
+      {
+       "location": "done",
+       "assignments": []
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "system": {
+  "elements": [
+   {
+    "automaton": "A"
+   }
+  ],
+  "syncs": [
+   {
+    "synchronise": [
+     "a"
+    ]
+   },
+   {
+    "synchronise": [
+     "b"
+    ]
+   }
+  ]
+ }
+}
