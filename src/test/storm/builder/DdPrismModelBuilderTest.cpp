@@ -220,6 +220,27 @@ TYPED_TEST(DdPrismModelBuilderTest, Composition) {
     EXPECT_EQ(21ul, mdp->getNumberOfChoices());
 }
 
+TYPED_TEST(DdPrismModelBuilderTest, GlobalVariablesInInterleaving) {
+    // Two actions are interleaved, of which only one writes the global variable. The builder used to drop these writes if they occur in the second action,
+    // and to leave the variable unconstrained after the second action if they occur in the first.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    storm::languages::SymbolicModelDescription modelDescription =
+        storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/global_variable_labeled_action.pm");
+    storm::prism::Program program = modelDescription.preprocess().asPrismProgram();
+    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
+    EXPECT_EQ(6ul, model->getNumberOfStates());
+    EXPECT_EQ(9ul, model->getNumberOfTransitions());
+
+    modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/global_variable_interleaving.nm");
+    program = modelDescription.preprocess().asPrismProgram();
+    model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
+    EXPECT_EQ(6ul, model->getNumberOfStates());
+    EXPECT_EQ(9ul, model->getNumberOfTransitions());
+    ASSERT_TRUE(model->getType() == storm::models::ModelType::Mdp);
+    EXPECT_EQ(7ul, model->template as<storm::models::symbolic::Mdp<DdType>>()->getNumberOfChoices());
+}
+
 TYPED_TEST(DdPrismModelBuilderTest, UnboundedMdp) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     storm::languages::SymbolicModelDescription modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/unbounded.nm");

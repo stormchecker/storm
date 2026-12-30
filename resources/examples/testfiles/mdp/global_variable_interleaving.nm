@@ -1,0 +1,20 @@
+// The modules do not synchronize on their common action a. Only one of the two commands writes the global variable.
+mdp
+
+global g : [0..1] init 0;
+
+module first
+	x : [0..1] init 0;
+
+	[a] x=0 -> 0.5 : (x'=1) + 0.5 : (x'=1) & (g'=1);
+endmodule
+
+module second
+	y : [0..1] init 0;
+
+	[a] y=0 -> 1 : (y'=1);
+endmodule
+
+system
+	first ||| second
+endsystem
