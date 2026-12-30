@@ -142,15 +142,11 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
     MinMaxMethod getMethod(Environment const& env, bool isExactMode) const;
 
     /*!
-     * Retrieves whether A*x + b, or a further iterate of it, can have negative values. If not, the values of the illegal choices (zero or a state reward)
-     * cannot exceed the maximum over the legal choices, so there is no need to exclude them when maximizing.
+     * Retrieves whether the illegal choices need to be excluded when optimizing over the values of the choices, that is, over A*x + b or a further iterate of
+     * it. The values of the illegal choices are zero or a state reward. They cannot exceed the maximum over the legal choices if x and b are nonnegative.
      */
-    bool canHaveNegativeValues(storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
-
-    /*!
-     * Replaces the values of the illegal choices by a value that is strictly smaller than the values of all legal choices of the same state.
-     */
-    storm::dd::Add<DdType, ValueType> excludeIllegalChoicesFromMaximum(storm::dd::Add<DdType, ValueType> const& choiceValues) const;
+    bool needsToExcludeIllegalChoices(storm::solver::OptimizationDirection const& dir, storm::dd::Add<DdType, ValueType> const& x,
+                                      storm::dd::Add<DdType, ValueType> const& b) const;
 
     storm::dd::Add<DdType, ValueType> solveEquationsWithScheduler(Environment const& env, storm::dd::Bdd<DdType> const& scheduler,
                                                                   storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;
@@ -219,9 +215,6 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
 
     // A BDD characterizing the illegal choices.
     storm::dd::Bdd<DdType> illegalMask;
-
-    // An ADD characterizing the illegal choices.
-    storm::dd::Add<DdType, ValueType> illegalMaskAdd;
 
     // The row variables.
     std::set<storm::expressions::Variable> rowMetaVariables;

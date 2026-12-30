@@ -269,20 +269,19 @@ std::unique_ptr<CheckResult> SymbolicMdpPrctlHelper<DdType, ValueType>::computeR
     // Then compute the state reward vector to use in the computation.
     storm::dd::Add<DdType, ValueType> subvector = rewardModel.getTotalRewardVector(maybeStatesAdd, submatrix, model.getColumnVariables());
 
-    // Since we are cutting away target and infinity states, we need to account for this by giving
-    // choices the value infinity that have some successor contained in the infinity states.
+    // Since we are cutting away infinity states, we need to account for this by excluding the choices that have some
+    // successor contained in the infinity states. This only happens when minimizing, and then every maybe state has another choice.
     storm::dd::Bdd<DdType> choicesWithInfinitySuccessor =
         (maybeStates && transitionMatrixBdd && infinityStates.swapVariables(model.getRowColumnMetaVariablePairs())).existsAbstract(model.getColumnVariables());
-    subvector = choicesWithInfinitySuccessor.ite(model.getManager().template getInfinity<ValueType>(), subvector);
 
     // Finally cut away all columns targeting non-maybe states.
     submatrix *= maybeStatesAdd.swapVariables(model.getRowColumnMetaVariablePairs());
 
     // Now solve the resulting equation system.
     storm::solver::GeneralSymbolicMinMaxLinearEquationSolverFactory<DdType, ValueType> linearEquationSolverFactory;
-    std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<DdType, ValueType>> solver =
-        linearEquationSolverFactory.create(submatrix, maybeStates, model.getIllegalMask() && maybeStates, model.getRowVariables(), model.getColumnVariables(),
-                                           model.getNondeterminismVariables(), model.getRowColumnMetaVariablePairs());
+    std::unique_ptr<storm::solver::SymbolicMinMaxLinearEquationSolver<DdType, ValueType>> solver = linearEquationSolverFactory.create(
+        submatrix, maybeStates, (model.getIllegalMask() && maybeStates) || choicesWithInfinitySuccessor, model.getRowVariables(), model.getColumnVariables(),
+        model.getNondeterminismVariables(), model.getRowColumnMetaVariablePairs());
 
     if (storm::solver::maximize(dir)) {
         solver->setHasUniqueSolution(true);

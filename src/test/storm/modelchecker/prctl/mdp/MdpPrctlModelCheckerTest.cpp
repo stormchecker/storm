@@ -1296,6 +1296,39 @@ TYPED_TEST(MdpPrctlModelCheckerTest, NegativeRewards) {
     });
 }
 
+TYPED_TEST(MdpPrctlModelCheckerTest, LargeRewards) {
+    // The values exceed 10^11, which must not be confused with infinity.
+    std::vector<std::pair<std::string, std::string>> formulasWithExpectedValues = {{"R{\"state\"}min=? [ C<=3 ]", "2000000000001"},
+                                                                                   {"R{\"state\"}max=? [ C<=3 ]", "5000000000001"},
+                                                                                   {"R{\"action\"}min=? [ C<=3 ]", "2000000000000"},
+                                                                                   {"R{\"action\"}max=? [ C<=3 ]", "6000000000000"}};
+    if (TypeParam::engine != MdpEngine::Hybrid) {
+        // The hybrid engine ignores that [b] can lead to s=4, from where the target cannot be reached (#1273).
+        formulasWithExpectedValues.insert(formulasWithExpectedValues.end(),
+                                          {{"R{\"state\"}min=? [ F \"target\" ]", "2000000000001"}, {"R{\"action\"}min=? [ F \"target\" ]", "2000000000000"}});
+    }
+    std::string formulasString;
+    for (auto const& formulaWithExpectedValue : formulasWithExpectedValues) {
+        formulasString += formulaWithExpectedValue.first + "; ";
+    }
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/large_rewards.nm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    ASSERT_EQ(formulasWithExpectedValues.size(), tasks.size());
+    this->execute(model, [&]() {
+        EXPECT_EQ(5ul, model->getNumberOfStates());
+        EXPECT_EQ(8ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
+        auto checker = this->createModelChecker(model);
+
+        for (uint64_t i = 0; i < tasks.size(); ++i) {
+            SCOPED_TRACE(formulasWithExpectedValues[i].first);
+            auto result = checker->check(this->env(), tasks[i]);
+            this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber(formulasWithExpectedValues[i].second));
+        }
+    });
+}
+
 TYPED_TEST(MdpPrctlModelCheckerTest, SimpleCommProtocol) {
     // see simple_comm_protocol.props
     std::string formulasString = "Pmax=? [ F (s = 3) ]; ";

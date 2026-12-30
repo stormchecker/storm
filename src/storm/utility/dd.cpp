@@ -4,6 +4,8 @@
 #include "storm/dd/Add.h"
 #include "storm/dd/Bdd.h"
 #include "storm/dd/DdManager.h"
+#include "storm/utility/ExtendedNumber.h"
+#include "storm/utility/constants.h"
 
 namespace storm {
 namespace utility {
@@ -91,6 +93,24 @@ storm::dd::Bdd<Type> getRowColumnDiagonal(
     return ddManager.getIdentity(rowColumnMetaVariablePairs, false);
 }
 
+template<storm::dd::DdType Type, typename ValueType>
+storm::dd::Add<Type, ValueType> excludeChoices(storm::solver::OptimizationDirection const& direction, storm::dd::Bdd<Type> const& excludedChoices,
+                                               std::set<storm::expressions::Variable> const& choiceVariables,
+                                               storm::dd::Add<Type, ValueType> const& choiceValues) {
+    bool const minimize = storm::solver::minimize(direction);
+    auto const& manager = choiceValues.getDdManager();
+    if constexpr (storm::NumberTraits<ValueType>::HasInfinity) {
+        ValueType const worstValue = minimize ? storm::utility::positiveInfinity<ValueType>() : storm::utility::negativeInfinity<ValueType>();
+        return excludedChoices.ite(manager.getConstant(worstValue), choiceValues);
+    } else {
+        // The value has to be strictly worse than all others of the row, because an excluded choice might be picked as the representative in case of a tie.
+        storm::dd::Add<Type, ValueType> const one = manager.template getAddOne<ValueType>();
+        storm::dd::Add<Type, ValueType> const worstValues =
+            minimize ? choiceValues.maxAbstract(choiceVariables) + one : choiceValues.minAbstract(choiceVariables) - one;
+        return excludedChoices.ite(worstValues, choiceValues);
+    }
+}
+
 template std::pair<storm::dd::Bdd<storm::dd::DdType::CUDD>, uint64_t> computeReachableStates(storm::dd::Bdd<storm::dd::DdType::CUDD> const& initialStates,
                                                                                              storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitions,
                                                                                              std::set<storm::expressions::Variable> const& rowMetaVariables,
@@ -116,6 +136,18 @@ template storm::dd::Bdd<storm::dd::DdType::CUDD> getRowColumnDiagonal(
 template storm::dd::Bdd<storm::dd::DdType::Sylvan> getRowColumnDiagonal(
     storm::dd::DdManager<storm::dd::DdType::Sylvan> const& ddManager,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs);
+
+template storm::dd::Add<storm::dd::DdType::CUDD, double> excludeChoices(storm::solver::OptimizationDirection const& direction,
+                                                                        storm::dd::Bdd<storm::dd::DdType::CUDD> const& excludedChoices,
+                                                                        std::set<storm::expressions::Variable> const& choiceVariables,
+                                                                        storm::dd::Add<storm::dd::DdType::CUDD, double> const& choiceValues);
+template storm::dd::Add<storm::dd::DdType::Sylvan, double> excludeChoices(storm::solver::OptimizationDirection const& direction,
+                                                                          storm::dd::Bdd<storm::dd::DdType::Sylvan> const& excludedChoices,
+                                                                          std::set<storm::expressions::Variable> const& choiceVariables,
+                                                                          storm::dd::Add<storm::dd::DdType::Sylvan, double> const& choiceValues);
+template storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> excludeChoices(
+    storm::solver::OptimizationDirection const& direction, storm::dd::Bdd<storm::dd::DdType::Sylvan> const& excludedChoices,
+    std::set<storm::expressions::Variable> const& choiceVariables, storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& choiceValues);
 
 }  // namespace dd
 }  // namespace utility
