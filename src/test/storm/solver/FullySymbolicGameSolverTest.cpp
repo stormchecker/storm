@@ -1,6 +1,9 @@
 #include "storm-config.h"
 #include "test/storm_gtest.h"
 
+#include "storm/adapters/RationalNumberAdapter.h"
+#include "storm/dd/Add.h"
+#include "storm/dd/Bdd.h"
 #include "storm/dd/DdManager.h"
 #include "storm/environment/Environment.h"
 #include "storm/settings/SettingsManager.h"
@@ -125,4 +128,50 @@ TYPED_TEST(FullySymbolicGameSolverTest, Solve) {
     result *= manager->getEncoding(state.first, 1).template toAdd<double>();
     result = result.sumAbstract({state.first});
     EXPECT_NEAR(0.99999892625817599, result.getValue(), storm::settings::getModule<storm::settings::modules::NativeEquationSolverSettings>().getPrecision());
+}
+
+TEST(FullySymbolicRationalGameSolverTest, LargeValues) {
+#ifndef STORM_HAVE_SYLVAN
+    GTEST_SKIP() << "Library Sylvan not available.";
+#else
+    // The values exceed 10^11, which must not be confused with infinity.
+    storm::dd::DdType const DdType = storm::dd::DdType::Sylvan;
+    using ValueType = storm::RationalNumber;
+    storm::Environment env;
+    auto manager(storm::dd::DdManager<DdType>::createWithDefaultEnvironment());
+    auto state = manager->addMetaVariable("x", 1, 2);
+    auto pl1 = manager->addMetaVariable("a", 0, 2);
+    auto pl2 = manager->addMetaVariable("b", 0, 1);
+    auto choice = [&](int_fast64_t x, int_fast64_t a, int_fast64_t b) {
+        return manager->getEncoding(state.first, x) && manager->getEncoding(pl1.first, a) && manager->getEncoding(pl2.first, b);
+    };
+
+    // In x=1, player 1 can pick a=0, where player 2 only has b=0, or a=1, where player 2 has both choices. All choices lead to x=2.
+    storm::dd::Bdd<DdType> legalChoices = choice(1, 0, 0) || choice(1, 1, 0) || choice(1, 1, 1) || choice(2, 0, 0);
+    storm::dd::Add<DdType, ValueType> matrix = (legalChoices && manager->getEncoding(state.second, 2)).template toAdd<ValueType>();
+    storm::dd::Bdd<DdType> states = manager->getRange(state.first);
+    storm::dd::Bdd<DdType> legalPlayer1Choices = legalChoices.existsAbstract({pl2.first});
+    storm::dd::Bdd<DdType> illegalPlayer1Mask = !legalPlayer1Choices && states;
+    storm::dd::Bdd<DdType> illegalPlayer2Mask = !legalChoices && legalPlayer1Choices;
+
+    // The illegal choices of x=1 have the value 1, because it is a state reward.
+    auto rewards = [&](storm::dd::Bdd<DdType> const& set, std::string const& value) {
+        return set.template toAdd<ValueType>() * manager->getConstant(storm::utility::convertNumber<ValueType>(value));
+    };
+    storm::dd::Add<DdType, ValueType> b = rewards(manager->getEncoding(state.first, 1), "1") + rewards(choice(1, 0, 0), "2000000000000") +
+                                          rewards(choice(1, 1, 0), "3000000000000") + rewards(choice(1, 1, 1), "4000000000000");
+
+    auto solver = storm::solver::SymbolicGameSolverFactory<DdType, ValueType>().create(matrix, states, illegalPlayer1Mask, illegalPlayer2Mask, {state.first},
+                                                                                       {state.second}, {state}, {pl1.first}, {pl2.first});
+    auto solve = [&](storm::OptimizationDirection player1, storm::OptimizationDirection player2) {
+        auto result = solver->solveGame(env, player1, player2, manager->template getAddZero<ValueType>(), b);
+        return (result * manager->getEncoding(state.first, 1).template toAdd<ValueType>()).sumAbstract({state.first}).getValue();
+    };
+    auto const min = storm::OptimizationDirection::Minimize;
+    auto const max = storm::OptimizationDirection::Maximize;
+    EXPECT_EQ(storm::utility::convertNumber<ValueType>(std::string("2000000000001")), solve(min, min));
+    EXPECT_EQ(storm::utility::convertNumber<ValueType>(std::string("2000000000001")), solve(min, max));
+    EXPECT_EQ(storm::utility::convertNumber<ValueType>(std::string("3000000000001")), solve(max, min));
+    EXPECT_EQ(storm::utility::convertNumber<ValueType>(std::string("4000000000001")), solve(max, max));
+#endif
 }
