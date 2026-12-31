@@ -1,0 +1,167 @@
+{
+ "jani-version": 1,
+ "name": "synchronizing_writers_same_state",
+ "actions": [
+  {
+   "name": "a"
+  }
+ ],
+ "variables": [
+  {
+   "name": "g",
+   "type": {
+    "kind": "bounded",
+    "base": "int",
+    "lower-bound": 0,
+    "upper-bound": 1
+   },
+   "initial-value": 0
+  }
+ ],
+ "properties": [],
+ "automata": [
+  {
+   "name": "A0",
+   "locations": [
+    {
+     "name": "l"
+    }
+   ],
+   "initial-locations": [
+    "l"
+   ],
+   "variables": [],
+   "edges": [
+    {
+     "location": "l",
+     "action": "a",
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "g",
+       "right": 0
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "g",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "location": "l",
+     "action": "a",
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "g",
+       "right": 1
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "g",
+         "value": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "A1",
+   "locations": [
+    {
+     "name": "l"
+    }
+   ],
+   "initial-locations": [
+    "l"
+   ],
+   "variables": [],
+   "edges": [
+    {
+     "location": "l",
+     "action": "a",
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "g",
+       "right": 0
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": []
+      }
+     ]
+    },
+    {
+     "location": "l",
+     "action": "a",
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "g",
+       "right": 1
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "g",
+         "value": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "system": {
+  "elements": [
+   {
+    "automaton": "A0"
+   },
+   {
+    "automaton": "A1"
+   }
+  ],
+  "syncs": [
+   {
+    "synchronise": [
+     "a",
+     "a"
+    ],
+    "result": "a"
+   }
+  ]
+ },
+ "type": "mdp"
+}
