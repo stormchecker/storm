@@ -706,6 +706,9 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
                                     storm::exceptions::NotSupportedException,
                                     "Comparison operators '=' or '≠' in property specifications are currently not supported in " << scope.description << ".");
                             }
+                        } else if (i == 1) {
+                            // The bound is on the left, e.g. 0.5 ≤ P. The formula has it on the right, so we mirror the comparison: P ≥ 0.5.
+                            ct = storm::logic::invertPreserveStrictness(ct);
                         }
                         return parseFormula(model, propertyStructure.at(leftRight[i]), formulaContext, scope, storm::logic::Bound(ct, boundExpr));
                     }
