@@ -342,7 +342,7 @@ int storm_rational_number_equal_modulo_precision(int relative, storm_rational_nu
         if (storm::utility::isZero<storm::RationalNumber>(srn_a)) {
             return storm::utility::isZero<storm::RationalNumber>(srn_b);
         } else {
-            return storm::utility::abs(storm::RationalNumber(srn_a - srn_b)) / srn_a < srn_p ? 1 : 0;
+            return storm::utility::abs(storm::RationalNumber(srn_a - srn_b)) / storm::utility::abs(srn_a) < srn_p ? 1 : 0;
         }
     } else {
         return storm::utility::abs(storm::RationalNumber(srn_a - srn_b)) < srn_p ? 1 : 0;
@@ -680,7 +680,11 @@ int storm_rational_function_equal_modulo_precision(int relative, storm_rational_
     storm::RationalFunctionCoefficient srn_p = storm::utility::convertNumber<storm::RationalFunctionCoefficient>(srf_p);
 
     if (relative) {
-        return storm::utility::abs(storm::RationalFunctionCoefficient(srn_a - srn_b)) / srn_a < srn_p ? 1 : 0;
+        if (storm::utility::isZero<storm::RationalFunctionCoefficient>(srn_a)) {
+            return storm::utility::isZero<storm::RationalFunctionCoefficient>(srn_b);
+        } else {
+            return storm::utility::abs(storm::RationalFunctionCoefficient(srn_a - srn_b)) / storm::utility::abs(srn_a) < srn_p ? 1 : 0;
+        }
     } else {
         return storm::utility::abs(storm::RationalFunctionCoefficient(srn_a - srn_b)) < srn_p ? 1 : 0;
     }

@@ -1065,6 +1065,26 @@ TYPED_TEST(DtmcPrctlModelCheckerTest, HOAProbabilitiesDie) {
     });
 }
 
+TYPED_TEST(DtmcPrctlModelCheckerTest, NegativeReachabilityRewards) {
+    if (TypeParam::engine != DtmcEngine::PrismDd && TypeParam::engine != DtmcEngine::JaniDd) {
+        GTEST_SKIP() << "Some solution methods of the other engines assume that reachability rewards are nonnegative.";
+    }
+    std::string formulasString = "R=? [ F \"target\" ]";
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/dtmc/negative_rewards_loops.pm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    this->execute(model, [&]() {
+        EXPECT_EQ(4ul, model->getNumberOfStates());
+        EXPECT_EQ(7ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Dtmc);
+        auto checker = this->createModelChecker(model);
+
+        // The values change in many iterations, which must not be taken for convergence because they are negative.
+        auto result = checker->check(this->env(), tasks[0]);
+        this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("-6"));
+    });
+}
+
 TYPED_TEST(DtmcPrctlModelCheckerTest, SmallDiscount) {
     if (TypeParam::isExact) {
         GTEST_SKIP() << "Exact computations for discounted properties are not supported.";

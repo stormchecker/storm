@@ -897,6 +897,26 @@ STORM_EXPENSIVE_TYPED_TEST(MdpPrctlModelCheckerTest, consensus) {
     });
 }
 
+TYPED_TEST(MdpPrctlModelCheckerTest, NegativeReachabilityRewards) {
+    if (TypeParam::engine != MdpEngine::PrismDd && TypeParam::engine != MdpEngine::JaniDd) {
+        GTEST_SKIP() << "Some solution methods of the other engines assume that reachability rewards are nonnegative.";
+    }
+    std::string formulasString = "Rmin=? [ F \"target\" ]";
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/negative_rewards_loops.nm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    this->execute(model, [&]() {
+        EXPECT_EQ(4ul, model->getNumberOfStates());
+        EXPECT_EQ(10ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
+        auto checker = this->createModelChecker(model);
+
+        // The values change in many iterations, which must not be taken for convergence because they are negative.
+        auto result = checker->check(this->env(), tasks[0]);
+        this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("-6"));
+    });
+}
+
 TYPED_TEST(MdpPrctlModelCheckerTest, TinyRewards) {
     std::string formulasString = "Rmin=? [F \"target\"]";
     auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/tiny_rewards.nm", formulasString);
