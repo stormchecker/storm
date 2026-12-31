@@ -200,7 +200,9 @@ typename SymbolicQuantitativeCheckResult<Type, ValueType>::ExtendedValueType Sym
 template<storm::dd::DdType Type, typename ValueType>
 void SymbolicQuantitativeCheckResult<Type, ValueType>::oneMinus() {
     storm::dd::Add<Type, ValueType> one = values.getDdManager().template getAddOne<ValueType>();
-    values = one - values;
+    storm::dd::Add<Type, ValueType> zero = values.getDdManager().template getAddZero<ValueType>();
+    // Valuations of the variables that are not among the states, e.g., unreachable ones, must keep the value zero.
+    values = states.ite(one - values, zero);
 }
 
 // Explicitly instantiate the class.

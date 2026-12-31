@@ -933,6 +933,40 @@ TYPED_TEST(MdpPrctlModelCheckerTest, RangeOfNegativeRewards) {
     });
 }
 
+TYPED_TEST(MdpPrctlModelCheckerTest, AggregatedGloballyProbabilities) {
+    // The variable s has a fourth value in its encoding, which is no state and must not count.
+    std::string formulasString = "Pmin=? [ G s<1 ]";
+    formulasString += "; Pmin=? [ G s>=1 ]";
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/negative_rewards_two_initial_states.nm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    this->execute(model, [&]() {
+        EXPECT_EQ(3ul, model->getNumberOfStates());
+        EXPECT_EQ(4ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
+        auto checker = this->createModelChecker(model);
+
+        // The probability is zero in all states.
+        auto result = checker->check(this->env(), tasks[0]);
+        auto const& zeroResult = result->template asQuantitativeCheckResult<typename TestFixture::ValueType>();
+        EXPECT_NEAR(this->parseNumber("0"), zeroResult.getMin(), this->precision());
+        EXPECT_NEAR(this->parseNumber("0"), zeroResult.getMax(), this->precision());
+        EXPECT_NEAR(this->parseNumber("0"), zeroResult.sum(), this->precision());
+        EXPECT_NEAR(this->parseNumber("0"), zeroResult.average(), this->precision());
+        std::stringstream values;
+        values << *result;
+        EXPECT_EQ(std::string::npos, values.str().find('1')) << "Unexpected value in " << values.str();
+
+        // The probability is one in the states s=1 and s=2.
+        result = checker->check(this->env(), tasks[1]);
+        auto const& mixedResult = result->template asQuantitativeCheckResult<typename TestFixture::ValueType>();
+        EXPECT_NEAR(this->parseNumber("0"), mixedResult.getMin(), this->precision());
+        EXPECT_NEAR(this->parseNumber("1"), mixedResult.getMax(), this->precision());
+        EXPECT_NEAR(this->parseNumber("2"), mixedResult.sum(), this->precision());
+        EXPECT_NEAR(this->parseNumber("2/3"), mixedResult.average(), this->precision());
+    });
+}
+
 TYPED_TEST(MdpPrctlModelCheckerTest, SimpleProtocolMaybeStateEndComponent) {
     // State 1 has a self-loop, so the maybe states contain an end component and the fixed point is not unique.
     std::string formulasString = "Pmax=? [ (s<=1) U (s=3) ]";

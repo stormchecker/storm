@@ -916,6 +916,37 @@ TEST(DtmcPrctlModelCheckerTest, AllUntilProbabilities) {
     EXPECT_NEAR(0, result[12], 1e-6);
 }
 
+TYPED_TEST(DtmcPrctlModelCheckerTest, AggregatedGloballyProbabilities) {
+    // Most valuations of the variables s and d are no reachable state and must not count.
+    std::string formulasString = "P=? [ G s<7 ]";
+    formulasString += "; P=? [ G !\"one\" ]";
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/dtmc/die.pm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    this->execute(model, [&]() {
+        EXPECT_EQ(13ul, model->getNumberOfStates());
+        EXPECT_EQ(20ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Dtmc);
+        auto checker = this->createModelChecker(model);
+
+        // The probability is zero in all states.
+        auto result = checker->check(this->env(), tasks[0]);
+        auto const& zeroResult = result->template asQuantitativeCheckResult<typename TestFixture::ValueType>();
+        EXPECT_NEAR(this->parseNumber("0"), zeroResult.getMin(), this->precision());
+        EXPECT_NEAR(this->parseNumber("0"), zeroResult.getMax(), this->precision());
+        EXPECT_NEAR(this->parseNumber("0"), zeroResult.sum(), this->precision());
+        EXPECT_NEAR(this->parseNumber("0"), zeroResult.average(), this->precision());
+
+        // The probability of never reaching "one" is 5/6 in s=0, 2/3 in s=1, 1/3 in s=3, 0 in the final state with d=1, and 1 in the other nine states.
+        result = checker->check(this->env(), tasks[1]);
+        auto const& mixedResult = result->template asQuantitativeCheckResult<typename TestFixture::ValueType>();
+        EXPECT_NEAR(this->parseNumber("0"), mixedResult.getMin(), this->precision());
+        EXPECT_NEAR(this->parseNumber("1"), mixedResult.getMax(), this->precision());
+        EXPECT_NEAR(this->parseNumber("65/6"), mixedResult.sum(), this->precision());
+        EXPECT_NEAR(this->parseNumber("5/6"), mixedResult.average(), this->precision());
+    });
+}
+
 TYPED_TEST(DtmcPrctlModelCheckerTest, LtlProbabilitiesDie) {
 #ifdef STORM_HAVE_LTL_MODELCHECKING_SUPPORT
     std::string formulasString = "P=? [(X s>0) U (s=7 & d=2)]";
