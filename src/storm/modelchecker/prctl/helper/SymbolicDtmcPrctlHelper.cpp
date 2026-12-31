@@ -89,7 +89,8 @@ storm::dd::Add<DdType, ValueType> SymbolicDtmcPrctlHelper<DdType, ValueType>::co
     storm::dd::Bdd<DdType> const& psiStates, bool qualitative) {
     storm::dd::Add<DdType, ValueType> result =
         computeUntilProbabilities(env, model, transitionMatrix, model.getReachableStates(), !psiStates && model.getReachableStates(), qualitative);
-    result = result.getDdManager().template getAddOne<ValueType>() - result;
+    // Only the reachable states may get a value other than zero.
+    result = model.getReachableStates().template toAdd<ValueType>() - result;
     return result;
 }
 
