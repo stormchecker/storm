@@ -256,7 +256,7 @@ std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<Val
  * Retrieves the optimization direction of a property operator, e.g. 'Pmin' or 'Pmax'. The JANI specification only has operators with a direction. As an
  * extension, we also support operators without one ('P', 'E', and 'S'), as in PRISM properties.
  */
-boost::optional<storm::solver::OptimizationDirection> getOptimalityType(std::string const& propertyOperator) {
+static boost::optional<storm::solver::OptimizationDirection> getOptimalityType(std::string const& propertyOperator) {
     if (propertyOperator.ends_with("min")) {
         return storm::solver::OptimizationDirection::Minimize;
     } else if (propertyOperator.ends_with("max")) {
@@ -408,7 +408,7 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
             STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::NotImplementedException,
                                             "Forall and Exists are currently not supported in " << scope.description << ".");
         } else if (opString == "E" || opString == "Emin" || opString == "Emax") {
-            STORM_LOG_WARN_COND(model.getJaniVersion() == 1, "Model not compliant: Contains Emin/Emax property in " << scope.description << ".");
+            STORM_LOG_WARN_COND(model.getJaniVersion() == 1, "Model not compliant: Contains " << opString << " property in " << scope.description << ".");
             STORM_LOG_THROW(propertyStructure.count("exp") == 1, storm::exceptions::InvalidJaniException,
                             "Expecting reward-expression for operator " << opString << " in " << scope.description << ".");
             storm::expressions::Expression rewExpr = parseExpression(propertyStructure.at("exp"), scope.refine("Reward expression"));
