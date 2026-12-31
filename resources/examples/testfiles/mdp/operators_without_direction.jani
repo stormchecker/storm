@@ -274,6 +274,112 @@
      "right": 2.5
     }
    }
+  },
+  {
+   "name": "long_run_average",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "S",
+     "exp": {
+      "op": "=",
+      "left": "s",
+      "right": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "long_run_average_at_least_some",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2265",
+     "left": {
+      "op": "S",
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 1
+      }
+     },
+     "right": 0.5
+    }
+   }
+  },
+  {
+   "name": "long_run_average_at_least_all",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2265",
+     "left": {
+      "op": "S",
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 1
+      }
+     },
+     "right": 0.125
+    }
+   }
+  },
+  {
+   "name": "long_run_average_at_most_some",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2264",
+     "left": {
+      "op": "S",
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 1
+      }
+     },
+     "right": 0.5
+    }
+   }
+  },
+  {
+   "name": "long_run_average_at_most_all",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2264",
+     "left": {
+      "op": "S",
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 1
+      }
+     },
+     "right": 0.875
+    }
+   }
   }
  ],
  "automata": [

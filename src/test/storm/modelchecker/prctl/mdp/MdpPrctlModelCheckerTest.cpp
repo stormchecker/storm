@@ -1281,15 +1281,18 @@ TYPED_TEST(MdpPrctlModelCheckerTest, JaniOperatorsWithoutDirection) {
     auto modelFormulas = this->buildJaniModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/operators_without_direction.jani");
     auto model = std::move(modelFormulas.first);
     auto tasks = this->getTasks(modelFormulas.second);
-    ASSERT_EQ(10ul, tasks.size());
+    ASSERT_EQ(15ul, tasks.size());
     this->execute(model, [&]() {
         EXPECT_EQ(3ul, model->getNumberOfStates());
         ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
         auto checker = this->createModelChecker(model);
         std::unique_ptr<storm::modelchecker::CheckResult> result;
 
-        // The first five properties are probabilities, the last five are rewards.
-        for (uint64_t offset : {0, 5}) {
+        // Five properties each for probabilities, rewards, and long-run averages. Only the sparse engine supports the latter.
+        for (uint64_t offset : {0, 5, 10}) {
+            if (offset == 10 && TypeParam::engine != MdpEngine::PrismSparse && TypeParam::engine != MdpEngine::JaniSparse) {
+                continue;
+            }
             // A query needs a direction.
             STORM_SILENT_EXPECT_THROW(checker->check(this->env(), tasks[offset]), storm::exceptions::InvalidPropertyException);
             // A bound has to hold for all schedulers. The first and third bound hold for one of the two choices only.
