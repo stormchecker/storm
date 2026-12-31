@@ -85,6 +85,8 @@ TYPED_TEST(SylvanDd, EqualModuloRelativePrecisionRationalTest) {
             EXPECT_FALSE(equal("-2", "2"));
             EXPECT_FALSE(equal("2", "-2"));
             EXPECT_FALSE(equal("-2", "0"));
+            EXPECT_FALSE(equal("0", "-2"));
+            EXPECT_TRUE(equal("0", "0"));
         };
         auto precision = storm::utility::convertNumber<storm::RationalNumber>(std::string("1/1000"));
         checkEqual(precision);
