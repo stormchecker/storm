@@ -456,12 +456,18 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizingWritersOfGlobalVariableOtherMode
         auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
         ASSERT_EQ(1ul, formulas.size());
         std::shared_ptr<storm::models::symbolic::Model<DdType>> model;
-        ASSERT_NO_THROW(model = (storm::api::buildSymbolicModel<DdType, double>(env, modelAndProperties.first, formulas)));
+        EXPECT_NO_THROW(model = (storm::api::buildSymbolicModel<DdType, double>(env, modelAndProperties.first, formulas)));
+        if (!model) {
+            continue;
+        }
         EXPECT_EQ(expected.states, model->getNumberOfStates());
         EXPECT_EQ(expected.transitions, model->getNumberOfTransitions());
+        if (model->getNumberOfStates() != expected.states || model->getNumberOfTransitions() != expected.transitions) {
+            // A wrong model may have rows that are not stochastic, which the translation does not support.
+            continue;
+        }
 
-        std::shared_ptr<storm::models::sparse::Model<double>> translatedModel;
-        ASSERT_NO_THROW(translatedModel = (storm::api::transformSymbolicToSparseModel<DdType, double>(model, formulas)));
+        auto translatedModel = storm::api::transformSymbolicToSparseModel<DdType, double>(model, formulas);
         auto sparseModel = storm::api::buildSparseModel<double>(modelAndProperties.first, storm::builder::BuilderOptions(formulas));
         for (auto const& modelToCheck : {translatedModel, sparseModel}) {
             auto result = storm::api::verifyWithSparseEngine<double>(env, modelToCheck, storm::api::createTask<double>(formulas.front(), true));
