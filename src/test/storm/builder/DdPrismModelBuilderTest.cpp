@@ -83,6 +83,20 @@ TYPED_TEST(DdPrismModelBuilderTest, Dtmc) {
     EXPECT_EQ(2505ul, model->getNumberOfTransitions());
 }
 
+TYPED_TEST(DdPrismModelBuilderTest, DtmcOverlappingGuards) {
+    // Two commands are enabled in the initial state, so the builder has to normalize the transitions.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    storm::languages::SymbolicModelDescription modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/overlapping_guards.pm");
+    storm::prism::Program program = modelDescription.preprocess().asPrismProgram();
+
+    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
+    EXPECT_EQ(3ul, model->getNumberOfStates());
+    EXPECT_EQ(4ul, model->getNumberOfTransitions());
+    storm::dd::Add<DdType, double> rowSums = model->getTransitionMatrix().sumAbstract(model->getColumnVariables());
+    EXPECT_TRUE(rowSums.equalModuloPrecision(model->getReachableStates().template toAdd<double>(), 1e-9, false));
+}
+
 TYPED_TEST(DdPrismModelBuilderTest, Ctmc) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     storm::Environment env;

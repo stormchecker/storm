@@ -2302,18 +2302,21 @@ void postprocessVariables(storm::jani::ModelType const& modelType, ComposerResul
 }
 
 template<storm::dd::DdType Type, typename ValueType>
-storm::dd::Bdd<Type> postprocessSystem(storm::jani::Model const& model, ComposerResult<Type, ValueType>& system,
+storm::dd::Bdd<Type> postprocessSystem(storm::Environment const& env, storm::jani::Model const& model, ComposerResult<Type, ValueType>& system,
                                        CompositionVariables<Type, ValueType> const& variables,
                                        typename DdJaniModelBuilder<Type, ValueType>::Options const& options,
                                        std::map<std::string, storm::expressions::Expression> const& labelsToExpressionMap) {
     // For DTMCs, we normalize each row to 1 (to account for non-determinism).
     if (model.getModelType() == storm::jani::ModelType::DTMC) {
         storm::dd::Add<Type, ValueType> stateToNumberOfChoices = system.transitions.sumAbstract(variables.columnMetaVariables);
-        system.transitions = system.transitions / stateToNumberOfChoices;
+        // If every row sums to zero or one already (up to the model tolerance), we skip the division, as it would traverse the whole DD.
+        if (!storm::utility::dd::isZeroOrOne(stateToNumberOfChoices, env.modelTolerance())) {
+            system.transitions = system.transitions / stateToNumberOfChoices;
 
-        // Scale all state-action rewards.
-        for (auto& entry : system.transientEdgeAssignments) {
-            entry.second = entry.second / stateToNumberOfChoices;
+            // Scale all state-action rewards. If we skip this, building the reward models still divides them by the row sums of the transitions.
+            for (auto& entry : system.transientEdgeAssignments) {
+                entry.second = entry.second / stateToNumberOfChoices;
+            }
         }
     }
 
@@ -2506,7 +2509,7 @@ std::map<std::string, storm::expressions::Expression> buildLabelExpressions(stor
 }
 
 template<storm::dd::DdType Type, typename ValueType>
-std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(storm::jani::Model const& model,
+std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(storm::Environment const& env, storm::jani::Model const& model,
                                                                                typename DdJaniModelBuilder<Type, ValueType>::Options const& options,
                                                                                std::shared_ptr<storm::dd::DdManager<Type>> const& manager,
                                                                                SymbolicAssignmentLevels const& assignmentLevels) {
@@ -2533,7 +2536,7 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(s
     auto labelsToExpressionMap = buildLabelExpressions(model, variables, options);
 
     // Postprocess the system in place and get the states that were terminal (i.e. whose transitions were cut off).
-    storm::dd::Bdd<Type> terminalStates = postprocessSystem(model, system, variables, options, labelsToExpressionMap);
+    storm::dd::Bdd<Type> terminalStates = postprocessSystem(env, model, system, variables, options, labelsToExpressionMap);
 
     // Start creating the model components.
     ModelComponents<Type, ValueType> modelComponents;
@@ -2629,8 +2632,8 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdJaniModelBuil
     std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> result;
 
     // invoke the builder
-    manager->execute([&preparedModel, &options, &manager, &result, &assignmentLevels]() {
-        result = buildInternal<Type, ValueType>(preparedModel, options, manager, assignmentLevels);
+    manager->execute([&env, &preparedModel, &options, &manager, &result, &assignmentLevels]() {
+        result = buildInternal<Type, ValueType>(env, preparedModel, options, manager, assignmentLevels);
     });
 
     return result;

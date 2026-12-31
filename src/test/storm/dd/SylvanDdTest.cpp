@@ -16,6 +16,7 @@
 #include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/settings/SettingsManager.h"
 #include "storm/storage/SparseMatrix.h"
+#include "storm/utility/dd.h"
 
 class Sylvan {
    public:
@@ -257,5 +258,33 @@ TYPED_TEST(SylvanDd, RationalFunctionIdentityTest) {
         EXPECT_EQ(9ul, identity.getNonZeroCount());
         EXPECT_EQ(10ul, identity.getLeafCount());
         EXPECT_EQ(21ul, identity.getNodeCount());
+    });
+}
+
+TYPED_TEST(SylvanDd, IsZeroOrOneExact) {
+    // For exact value types, the tolerance is ignored.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    manager->execute([&]() {
+        std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
+
+        storm::dd::Add<DdType, storm::RationalNumber> number = manager->getEncoding(x.first, 1).template toAdd<storm::RationalNumber>();
+        EXPECT_TRUE(storm::utility::dd::isZeroOrOne(number, 0.2));
+        number.setValue(x.first, 4, storm::utility::convertNumber<storm::RationalNumber>(std::string("999999999999/1000000000000")));
+        EXPECT_FALSE(storm::utility::dd::isZeroOrOne(number, 0.2));
+
+        std::shared_ptr<storm::RawPolynomialCache> cache = std::make_shared<storm::RawPolynomialCache>();
+        carl::StringParser parser;
+        parser.setVariables({"p"});
+        storm::RationalFunction p(storm::Polynomial(parser.template parseMultivariatePolynomial<storm::RationalFunctionCoefficient>("p"), cache));
+        storm::RationalFunction oneMinusP = storm::utility::one<storm::RationalFunction>() - p;
+
+        // The values p and 1-p sum to one.
+        storm::dd::Add<DdType, storm::RationalFunction> function = manager->template getAddZero<storm::RationalFunction>();
+        function.setValue(x.first, 1, p);
+        EXPECT_FALSE(storm::utility::dd::isZeroOrOne(function, 0.2));
+        function.setValue(x.first, 2, oneMinusP);
+        EXPECT_FALSE(storm::utility::dd::isZeroOrOne(function, 0.2));
+        EXPECT_TRUE(storm::utility::dd::isZeroOrOne(function.sumAbstract({x.first}), 0.2));
     });
 }

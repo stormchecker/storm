@@ -1230,7 +1230,7 @@ storm::dd::Add<Type, ValueType> DdPrismModelBuilder<Type, ValueType>::createSyst
 
 template<storm::dd::DdType Type, typename ValueType>
 typename DdPrismModelBuilder<Type, ValueType>::SystemResult DdPrismModelBuilder<Type, ValueType>::createSystemDecisionDiagram(
-    GenerationInformation& generationInfo) {
+    storm::Environment const& env, GenerationInformation& generationInfo) {
     ModuleComposer<Type, ValueType> composer(generationInfo);
     ModuleDecisionDiagram system =
         composer.compose(generationInfo.program.specifiesSystemComposition() ? generationInfo.program.getSystemCompositionConstruct().getSystemComposition()
@@ -1244,7 +1244,10 @@ typename DdPrismModelBuilder<Type, ValueType>::SystemResult DdPrismModelBuilder<
     // For DTMCs, we normalize each row to 1 (to account for non-determinism).
     if (generationInfo.program.getModelType() == storm::prism::Program::ModelType::DTMC) {
         stateActionDd = result.sumAbstract(generationInfo.columnMetaVariables);
-        result = result / stateActionDd.get();
+        // If every row sums to zero or one already (up to the model tolerance), we skip the division, as it would traverse the whole DD.
+        if (!storm::utility::dd::isZeroOrOne(stateActionDd.get(), env.modelTolerance())) {
+            result = result / stateActionDd.get();
+        }
     } else if (generationInfo.program.getModelType() == storm::prism::Program::ModelType::MDP) {
         // For MDPs, we need to throw away the nondeterminism variables from the generation information that
         // were never used.
@@ -1410,12 +1413,12 @@ storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilde
 
 template<storm::dd::DdType Type, typename ValueType>
 std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBuilder<Type, ValueType>::buildInternal(
-    storm::prism::Program const& program, Options const& options, std::shared_ptr<storm::dd::DdManager<Type>> const& manager) {
+    storm::Environment const& env, storm::prism::Program const& program, Options const& options, std::shared_ptr<storm::dd::DdManager<Type>> const& manager) {
     // Start by initializing the structure used for storing all information needed during the model generation.
     // In particular, this creates the meta variables used to encode the model.
     GenerationInformation generationInfo(program, manager);
 
-    SystemResult system = createSystemDecisionDiagram(generationInfo);
+    SystemResult system = createSystemDecisionDiagram(env, generationInfo);
     storm::dd::Add<Type, ValueType> transitionMatrix = system.allTransitionsDd;
 
     ModuleDecisionDiagram const& globalModule = system.globalModule;
@@ -1589,7 +1592,7 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
 
     auto manager = std::make_shared<storm::dd::DdManager<Type>>(env);
     std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> result;
-    manager->execute([&program, &options, &manager, &result, this]() { result = this->buildInternal(program, options, manager); });
+    manager->execute([&env, &program, &options, &manager, &result, this]() { result = this->buildInternal(env, program, options, manager); });
     return result;
 }
 

@@ -4,6 +4,8 @@
 #include "storm/dd/Add.h"
 #include "storm/dd/Bdd.h"
 #include "storm/dd/DdManager.h"
+#include "storm/utility/NumberTraits.h"
+#include "storm/utility/constants.h"
 
 namespace storm {
 namespace utility {
@@ -91,6 +93,15 @@ storm::dd::Bdd<Type> getRowColumnDiagonal(
     return ddManager.getIdentity(rowColumnMetaVariablePairs, false);
 }
 
+template<storm::dd::DdType Type, typename ValueType>
+bool isZeroOrOne(storm::dd::Add<Type, ValueType> const& dd, double tolerance) {
+    storm::dd::Add<Type, ValueType> nonZeroAsOne = dd.notZero().template toAdd<ValueType>();
+    if (storm::NumberTraits<ValueType>::IsExact) {
+        return dd == nonZeroAsOne;
+    }
+    return dd.equalModuloPrecision(nonZeroAsOne, storm::utility::convertNumber<ValueType>(tolerance), false);
+}
+
 template std::pair<storm::dd::Bdd<storm::dd::DdType::CUDD>, uint64_t> computeReachableStates(storm::dd::Bdd<storm::dd::DdType::CUDD> const& initialStates,
                                                                                              storm::dd::Bdd<storm::dd::DdType::CUDD> const& transitions,
                                                                                              std::set<storm::expressions::Variable> const& rowMetaVariables,
@@ -116,6 +127,11 @@ template storm::dd::Bdd<storm::dd::DdType::CUDD> getRowColumnDiagonal(
 template storm::dd::Bdd<storm::dd::DdType::Sylvan> getRowColumnDiagonal(
     storm::dd::DdManager<storm::dd::DdType::Sylvan> const& ddManager,
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> const& rowColumnMetaVariablePairs);
+
+template bool isZeroOrOne(storm::dd::Add<storm::dd::DdType::CUDD, double> const& dd, double tolerance);
+template bool isZeroOrOne(storm::dd::Add<storm::dd::DdType::Sylvan, double> const& dd, double tolerance);
+template bool isZeroOrOne(storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalNumber> const& dd, double tolerance);
+template bool isZeroOrOne(storm::dd::Add<storm::dd::DdType::Sylvan, storm::RationalFunction> const& dd, double tolerance);
 
 }  // namespace dd
 }  // namespace utility

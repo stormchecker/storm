@@ -248,7 +248,8 @@ class DdPrismModelBuilder {
     struct SystemResult;
 
    private:
-    std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(storm::prism::Program const& program, Options const& options,
+    std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> buildInternal(storm::Environment const& env, storm::prism::Program const& program,
+                                                                                   Options const& options,
                                                                                    std::shared_ptr<storm::dd::DdManager<Type>> const& manager);
 
     template<storm::dd::DdType TypePrime, typename ValueTypePrime>
@@ -303,7 +304,7 @@ class DdPrismModelBuilder {
         storm::dd::Add<Type, ValueType> const& reachableStatesAdd, storm::dd::Add<Type, ValueType> const& transitionMatrix,
         boost::optional<storm::dd::Add<Type, ValueType>>& stateActionDd);
 
-    static SystemResult createSystemDecisionDiagram(GenerationInformation& generationInfo);
+    static SystemResult createSystemDecisionDiagram(storm::Environment const& env, GenerationInformation& generationInfo);
 
     static storm::dd::Bdd<Type> createInitialStatesDecisionDiagram(GenerationInformation& generationInfo);
 };
