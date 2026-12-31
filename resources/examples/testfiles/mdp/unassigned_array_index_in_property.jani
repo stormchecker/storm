@@ -1,0 +1,116 @@
+{
+ "jani-version": 1,
+ "name": "unassigned_array_index_in_property",
+ "type": "mdp",
+ "features": [
+  "arrays"
+ ],
+ "actions": [
+  {
+   "name": "step"
+  }
+ ],
+ "variables": [
+  {
+   "name": "a",
+   "type": {
+    "kind": "array",
+    "base": {
+     "kind": "bounded",
+     "base": "int",
+     "lower-bound": 0,
+     "upper-bound": 3
+    }
+   },
+   "initial-value": {
+    "op": "av",
+    "elements": [
+     1,
+     2
+    ]
+   }
+  },
+  {
+   "name": "i",
+   "type": {
+    "kind": "bounded",
+    "base": "int",
+    "lower-bound": 0,
+    "upper-bound": 1
+   },
+   "initial-value": 1
+  }
+ ],
+ "properties": [
+  {
+   "name": "index",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "Pmax",
+     "exp": {
+      "op": "U",
+      "left": true,
+      "right": {
+       "op": "=",
+       "left": {
+        "op": "aa",
+        "exp": "a",
+        "index": "i"
+       },
+       "right": 3
+      }
+     }
+    }
+   }
+  }
+ ],
+ "automata": [
+  {
+   "name": "main",
+   "locations": [
+    {
+     "name": "l"
+    }
+   ],
+   "initial-locations": [
+    "l"
+   ],
+   "edges": [
+    {
+     "location": "l",
+     "action": "step",
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": {
+          "op": "aa",
+          "exp": "a",
+          "index": 1
+         },
+         "value": 3
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "system": {
+  "elements": [
+   {
+    "automaton": "main"
+   }
+  ]
+ }
+}

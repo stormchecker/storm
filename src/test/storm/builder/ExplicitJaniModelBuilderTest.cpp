@@ -241,6 +241,18 @@ TEST_F(ExplicitJaniModelBuilderTest, unassignedVariablesInProperties) {
     }
 }
 
+TEST_F(ExplicitJaniModelBuilderTest, unassignedArrayIndexInProperty) {
+    // No edge assigns i (initially 1), so the builder replaces it by a constant. The property reads a[i], where only a[1] becomes 3.
+    auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/unassigned_array_index_in_property.jani");
+    auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+    ASSERT_EQ(1ul, formulas.size());
+    auto model = storm::api::buildSparseModel<double>(modelAndProperties.first, formulas);
+    EXPECT_EQ(2ul, model->getNumberOfStates());
+    auto result = storm::api::verifyWithSparseEngine<double>(model, storm::api::createTask<double>(formulas.front(), true));
+    result->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(model->getInitialStates()));
+    EXPECT_NEAR(1.0, result->asQuantitativeCheckResult<double>().getMax(), 1e-6);
+}
+
 TEST_F(ExplicitJaniModelBuilderTest, enumerateInitial) {
     storm::jani::Model janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/enumerate_init.jani").first;
     std::shared_ptr<storm::models::sparse::Model<double>> model = storm::builder::ExplicitModelBuilder<double>(janiModel).build();
