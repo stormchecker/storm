@@ -862,25 +862,6 @@ TYPED_TEST(Dd, BddOddTest) {
     });
 }
 
-TYPED_TEST(Dd, BddToExpressionTest) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
-    manager->execute([&]() {
-        std::pair<storm::expressions::Variable, storm::expressions::Variable> a = manager->addMetaVariable("a");
-        std::pair<storm::expressions::Variable, storm::expressions::Variable> b = manager->addMetaVariable("b");
-
-        storm::dd::Bdd<DdType> bdd = manager->getBddOne();
-        bdd &= manager->getEncoding(a.first, 1);
-        bdd |= manager->getEncoding(b.first, 0);
-
-        std::shared_ptr<storm::expressions::ExpressionManager> manager = std::make_shared<storm::expressions::ExpressionManager>();
-        storm::expressions::Variable c = manager->declareBooleanVariable("c");
-        storm::expressions::Variable d = manager->declareBooleanVariable("d");
-
-        auto result = bdd.toExpression(*manager);
-    });
-}
-
 TYPED_TEST(Dd, IsZeroOrOne) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
@@ -904,5 +885,24 @@ TYPED_TEST(Dd, IsZeroOrOne) {
             EXPECT_FALSE(storm::utility::dd::isZeroOrOne(withValue(value), 1e-9)) << value;
         }
         EXPECT_TRUE(storm::utility::dd::isZeroOrOne(withValue(0.9), 0.2));
+    });
+}
+
+TYPED_TEST(Dd, BddToExpressionTest) {
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    manager->execute([&]() {
+        std::pair<storm::expressions::Variable, storm::expressions::Variable> a = manager->addMetaVariable("a");
+        std::pair<storm::expressions::Variable, storm::expressions::Variable> b = manager->addMetaVariable("b");
+
+        storm::dd::Bdd<DdType> bdd = manager->getBddOne();
+        bdd &= manager->getEncoding(a.first, 1);
+        bdd |= manager->getEncoding(b.first, 0);
+
+        std::shared_ptr<storm::expressions::ExpressionManager> manager = std::make_shared<storm::expressions::ExpressionManager>();
+        storm::expressions::Variable c = manager->declareBooleanVariable("c");
+        storm::expressions::Variable d = manager->declareBooleanVariable("d");
+
+        auto result = bdd.toExpression(*manager);
     });
 }
