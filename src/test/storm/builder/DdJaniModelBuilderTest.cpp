@@ -113,6 +113,28 @@ TYPED_TEST(DdJaniModelBuilderTest, DtmcOverlappingGuards) {
     EXPECT_TRUE(rowSums.equalModuloPrecision(model->getReachableStates().template toAdd<double>(), 1e-9, false));
 }
 
+TYPED_TEST(DdJaniModelBuilderTest, DtmcStateActionRewardsRowSum) {
+    // The initial state has row sum 0.9 and an edge with reward 1. The builder divides the reward by the row sum once, whether or not the row sum is
+    // within the tolerance, i.e., whether or not it normalizes the transitions.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    auto janiModel = this->getJaniModelFromPrism("/dtmc/row_sum_below_one.pm");
+    storm::builder::DdJaniModelBuilder<DdType, double> builder;
+    for (bool normalized : {true, false}) {
+        storm::Environment env;
+        env.setModelTolerance(normalized ? 1e-9 : 0.2);
+        std::shared_ptr<storm::models::symbolic::Model<DdType>> model =
+            builder.build(env, janiModel, typename storm::builder::DdJaniModelBuilder<DdType, double>::Options(false, true));
+        EXPECT_EQ(3ul, model->getNumberOfStates());
+        EXPECT_EQ(4ul, model->getNumberOfTransitions());
+        storm::dd::Add<DdType, double> initialStates = model->getInitialStates().template toAdd<double>();
+        storm::dd::Add<DdType, double> rowSums = model->getTransitionMatrix().sumAbstract(model->getColumnVariables());
+        EXPECT_NEAR(normalized ? 1.0 : 0.9, (rowSums * initialStates).getMax(), 1e-9);
+        ASSERT_TRUE(model->hasRewardModel("a_steps"));
+        ASSERT_TRUE(model->getRewardModel("a_steps").hasStateActionRewards());
+        EXPECT_NEAR(1.0 / 0.9, model->getRewardModel("a_steps").getStateActionRewardVector().getMax(), 1e-9);
+    }
+}
+
 TYPED_TEST(DdJaniModelBuilderTest, Ctmc) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     storm::Environment env;

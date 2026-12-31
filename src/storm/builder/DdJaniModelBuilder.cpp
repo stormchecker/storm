@@ -2309,14 +2309,14 @@ storm::dd::Bdd<Type> postprocessSystem(storm::Environment const& env, storm::jan
     // For DTMCs, we normalize each row to 1 (to account for non-determinism).
     if (model.getModelType() == storm::jani::ModelType::DTMC) {
         storm::dd::Add<Type, ValueType> stateToNumberOfChoices = system.transitions.sumAbstract(variables.columnMetaVariables);
-        // If every row sums to zero or one already, the division does not change the transitions and we skip it, as it would traverse the whole DD.
+        // If every row sums to zero or one already (up to the model tolerance), we skip the division, as it would traverse the whole DD.
         if (!storm::utility::dd::isZeroOrOne(stateToNumberOfChoices, env.modelTolerance())) {
             system.transitions = system.transitions / stateToNumberOfChoices;
-        }
 
-        // Scale all state-action rewards.
-        for (auto& entry : system.transientEdgeAssignments) {
-            entry.second = entry.second / stateToNumberOfChoices;
+            // Scale all state-action rewards. If we skip this, building the reward models still divides them by the row sums of the transitions.
+            for (auto& entry : system.transientEdgeAssignments) {
+                entry.second = entry.second / stateToNumberOfChoices;
+            }
         }
     }
 

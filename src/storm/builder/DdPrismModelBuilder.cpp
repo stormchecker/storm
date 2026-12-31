@@ -1244,7 +1244,7 @@ typename DdPrismModelBuilder<Type, ValueType>::SystemResult DdPrismModelBuilder<
     // For DTMCs, we normalize each row to 1 (to account for non-determinism).
     if (generationInfo.program.getModelType() == storm::prism::Program::ModelType::DTMC) {
         stateActionDd = result.sumAbstract(generationInfo.columnMetaVariables);
-        // If every row sums to zero or one already, the division does not change the transitions and we skip it, as it would traverse the whole DD.
+        // If every row sums to zero or one already (up to the model tolerance), we skip the division, as it would traverse the whole DD.
         if (!storm::utility::dd::isZeroOrOne(stateActionDd.get(), env.modelTolerance())) {
             result = result / stateActionDd.get();
         }
