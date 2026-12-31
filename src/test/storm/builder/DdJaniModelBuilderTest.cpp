@@ -472,6 +472,23 @@ TYPED_TEST(DdJaniModelBuilderTest, SynchronizingWritersOfGlobalVariableOtherMode
     }
 }
 
+TYPED_TEST(DdJaniModelBuilderTest, SynchronizingRewardPartiallyWrittenGlobalVariable) {
+    // The first automaton has a reward on its synchronizing edge. The second one writes the global variable g only in another state than the one in which
+    // the reward is obtained. There, g must not contribute to the exit rate of the second automaton, which is used to weigh the reward.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/ctmc/synchronizing_reward_global_variable.jani");
+    auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+    ASSERT_EQ(1ul, formulas.size());
+    auto model = storm::api::buildSymbolicModel<DdType, double>(env, modelAndProperties.first, formulas);
+    EXPECT_EQ(3ul, model->getNumberOfStates());
+    EXPECT_EQ(3ul, model->getNumberOfTransitions());
+    auto result = storm::api::verifyWithHybridEngine<DdType, double>(env, model, storm::api::createTask<double>(formulas.front(), true));
+    ASSERT_NE(nullptr, result);
+    result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
+    EXPECT_NEAR(1.0, result->template asQuantitativeCheckResult<double>().getMax(), 1e-6);
+}
+
 TYPED_TEST(DdJaniModelBuilderTest, InputEnabling) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     storm::Environment env;

@@ -1415,11 +1415,16 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             for (auto const& actionIndexPair : actions) {
                 auto const& action = actionIndexPair.second.get();
 
+                // Global variables that the action does not write in a state are not constrained there. Hence, add their identities before summing up.
+                ActionDd actionWithIdentities = action;
+                addMissingGlobalVariableIdentities(actionWithIdentities);
+                auto const& actionTransitions = actionWithIdentities.transitions;
+
                 std::set<storm::expressions::Variable> columnVariablesToAbstract;
-                std::set_intersection(action.transitions.getContainedMetaVariables().begin(), action.transitions.getContainedMetaVariables().end(),
+                std::set_intersection(actionTransitions.getContainedMetaVariables().begin(), actionTransitions.getContainedMetaVariables().end(),
                                       this->variables.columnMetaVariables.begin(), this->variables.columnMetaVariables.end(),
                                       std::inserter(columnVariablesToAbstract, columnVariablesToAbstract.begin()));
-                auto actionExitRates = action.transitions.sumAbstract(columnVariablesToAbstract);
+                auto actionExitRates = actionTransitions.sumAbstract(columnVariablesToAbstract);
                 exitRates = exitRates.get() * actionExitRates;
 
                 if (!action.transientEdgeAssignments.empty()) {
