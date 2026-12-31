@@ -1,4 +1,9 @@
 #pragma once
+
+#include <boost/optional.hpp>
+#include <string>
+#include <vector>
+
 #include "storm-parsers/storm-parsers-api.h"
 #include "storm/adapters/JsonAdapter.h"
 #include "storm/exceptions/FileIoException.h"
@@ -44,16 +49,19 @@ class STORM_PARSERS_API JaniParser {
     /*!
      * Parses the JANI model in the given file together with its properties.
      * @param parseProperties If false, the properties are ignored and none are returned.
-     * @param skipUnsupportedProperties If true, properties that Storm does not support are skipped with a warning.
+     * @param skipUnsupportedProperties If true, properties that the parser does not support are skipped with a warning.
      *        Otherwise, the first one raises a NotSupportedException with the name of the property and the reason.
+     * @param requiredProperties If given, unsupported properties whose name is not in this list are skipped even if skipUnsupportedProperties is false.
      */
-    static std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parse(std::string const& path, bool parseProperties = true,
-                                                                                   bool skipUnsupportedProperties = true);
+    static std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parse(
+        std::string const& path, bool parseProperties = true, bool skipUnsupportedProperties = true,
+        boost::optional<std::vector<std::string>> const& requiredProperties = boost::none);
     /*!
      * As parse, for a JANI model given as a string.
      */
-    static std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseFromString(std::string const& jsonstring, bool parseProperties = true,
-                                                                                             bool skipUnsupportedProperties = true);
+    static std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseFromString(
+        std::string const& jsonstring, bool parseProperties = true, bool skipUnsupportedProperties = true,
+        boost::optional<std::vector<std::string>> const& requiredProperties = boost::none);
 
    protected:
     void readFile(std::string const& path);
@@ -90,7 +98,8 @@ class STORM_PARSERS_API JaniParser {
         }
     };
 
-    std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseModel(bool parseProperties = true, bool skipUnsupportedProperties = true);
+    std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseModel(bool parseProperties, bool skipUnsupportedProperties,
+                                                                                 boost::optional<std::vector<std::string>> const& requiredProperties);
     storm::jani::Property parseProperty(storm::jani::Model& model, storm::json<ValueType> const& propertyStructure, Scope const& scope);
     storm::jani::Automaton parseAutomaton(storm::json<ValueType> const& automatonStructure, storm::jani::Model const& parentModel, Scope const& scope);
     std::pair<std::unique_ptr<storm::jani::JaniType>, storm::expressions::Type> parseType(storm::json<ValueType> const& typeStructure, std::string variableName,

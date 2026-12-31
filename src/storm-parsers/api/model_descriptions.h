@@ -24,9 +24,10 @@ STORM_PARSERS_API storm::prism::Program parseProgram(std::string const& filename
 /*!
  * Parses a JANI model and its properties from a file (parseJaniModel) or a string (parseJaniModelFromString).
  * @param allowedFeatures If given, the model features that are not in this set are eliminated.
- * @param propertyFilter If given, only the properties with these names are returned. This does not affect which properties are parsed, unless it is empty.
- * @param skipUnsupportedProperties If true, properties that Storm does not support are skipped with a warning.
- *        Otherwise, the first one raises a NotSupportedException with the name of the property and the reason, even if it is not selected by the filter.
+ * @param propertyFilter If given, only the properties with these names are returned. All properties are parsed, unless the filter is empty.
+ * @param skipUnsupportedProperties If true, properties that the parser does not support are skipped with a warning.
+ *        Otherwise, the first one that the filter selects raises a NotSupportedException with the name of the property and the reason, and a name in the
+ *        filter that no property has raises an InvalidArgumentException.
  */
 STORM_PARSERS_API std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseJaniModel(
     std::string const& filename, boost::optional<std::vector<std::string>> const& propertyFilter = boost::none, bool skipUnsupportedProperties = true);
