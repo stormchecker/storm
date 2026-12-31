@@ -10,6 +10,7 @@
 #include "storm/environment/solver/MultiplierEnvironment.h"
 #include "storm/environment/solver/TopologicalSolverEnvironment.h"
 #include "storm/exceptions/InvalidArgumentException.h"
+#include "storm/exceptions/InvalidPropertyException.h"
 #include "storm/exceptions/UncheckedRequirementException.h"
 #include "storm/languages/jani/Property.h"
 #include "storm/logic/Formulas.h"
@@ -636,6 +637,30 @@ class MdpPrctlModelCheckerTest : public ::testing::Test {
         return result;
     }
 
+    // buildModelFormulas for JANI file input
+    template<typename MT = typename TestType::ModelType>
+    typename std::enable_if<std::is_same<MT, SparseModelType>::value,
+                            std::pair<std::shared_ptr<MT>, std::vector<std::shared_ptr<storm::logic::Formula const>>>>::type
+    buildJaniModelFormulas(std::string const& pathToJaniFile) const {
+        std::pair<std::shared_ptr<MT>, std::vector<std::shared_ptr<storm::logic::Formula const>>> result;
+        auto janiData = storm::api::parseJaniModel(pathToJaniFile);
+        result.second = storm::api::extractFormulasFromProperties(janiData.second);
+        result.first = storm::api::buildSparseModel<ValueType>(janiData.first, result.second)->template as<MT>();
+        return result;
+    }
+
+    template<typename MT = typename TestType::ModelType>
+    typename std::enable_if<std::is_same<MT, SymbolicModelType>::value,
+                            std::pair<std::shared_ptr<MT>, std::vector<std::shared_ptr<storm::logic::Formula const>>>>::type
+    buildJaniModelFormulas(std::string const& pathToJaniFile) const {
+        std::pair<std::shared_ptr<MT>, std::vector<std::shared_ptr<storm::logic::Formula const>>> result;
+        auto janiData = storm::api::parseJaniModel(pathToJaniFile);
+        janiData.first.substituteFunctions();
+        result.second = storm::api::extractFormulasFromProperties(janiData.second);
+        result.first = storm::api::buildSymbolicModel<TestType::ddType, ValueType>(this->env(), janiData.first, result.second)->template as<MT>();
+        return result;
+    }
+
     std::vector<storm::modelchecker::CheckTask<storm::logic::Formula, ValueType>> getTasks(
         std::vector<std::shared_ptr<storm::logic::Formula const>> const& formulas) const {
         std::vector<storm::modelchecker::CheckTask<storm::logic::Formula, ValueType>> result;
@@ -1248,6 +1273,38 @@ TYPED_TEST(MdpPrctlModelCheckerTest, CumulativeStateRewards) {
 
         result = checker->check(this->env(), tasks[1]);
         this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("3"));
+    });
+}
+
+TYPED_TEST(MdpPrctlModelCheckerTest, JaniOperatorsWithoutDirection) {
+    // From the initial state, one choice reaches s=1 with probability 1/4 and reward 1, the other one with probability 3/4 and reward 2.
+    auto modelFormulas = this->buildJaniModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/operators_without_direction.jani");
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    ASSERT_EQ(15ul, tasks.size());
+    this->execute(model, [&]() {
+        EXPECT_EQ(3ul, model->getNumberOfStates());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
+        auto checker = this->createModelChecker(model);
+        std::unique_ptr<storm::modelchecker::CheckResult> result;
+
+        // Five properties each for probabilities, rewards, and long-run averages. Only the sparse engine supports the latter.
+        for (uint64_t offset : {0, 5, 10}) {
+            if (offset == 10 && TypeParam::engine != MdpEngine::PrismSparse && TypeParam::engine != MdpEngine::JaniSparse) {
+                continue;
+            }
+            // A query needs a direction.
+            STORM_SILENT_EXPECT_THROW(checker->check(this->env(), tasks[offset]), storm::exceptions::InvalidPropertyException);
+            // A bound has to hold for all schedulers. The first and third bound hold for one of the two choices only.
+            result = checker->check(this->env(), tasks[offset + 1]);
+            EXPECT_FALSE(this->getQualitativeResultAtInitialState(model, result));
+            result = checker->check(this->env(), tasks[offset + 2]);
+            EXPECT_TRUE(this->getQualitativeResultAtInitialState(model, result));
+            result = checker->check(this->env(), tasks[offset + 3]);
+            EXPECT_FALSE(this->getQualitativeResultAtInitialState(model, result));
+            result = checker->check(this->env(), tasks[offset + 4]);
+            EXPECT_TRUE(this->getQualitativeResultAtInitialState(model, result));
+        }
     });
 }
 

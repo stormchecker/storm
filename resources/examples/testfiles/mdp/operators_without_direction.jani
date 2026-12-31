@@ -1,0 +1,519 @@
+{
+ "jani-version": 1,
+ "name": "operators_without_direction",
+ "type": "mdp",
+ "features": [],
+ "actions": [],
+ "variables": [
+  {
+   "name": "s",
+   "type": {
+    "kind": "bounded",
+    "base": "int",
+    "lower-bound": 0,
+    "upper-bound": 2
+   },
+   "initial-value": 0
+  },
+  {
+   "name": "r",
+   "type": "real",
+   "transient": true,
+   "initial-value": 0
+  }
+ ],
+ "properties": [
+  {
+   "name": "probability",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "P",
+     "exp": {
+      "op": "U",
+      "left": true,
+      "right": {
+       "op": "=",
+       "left": "s",
+       "right": 1
+      }
+     }
+    }
+   }
+  },
+  {
+   "name": "probability_at_least_some",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2265",
+     "left": {
+      "op": "P",
+      "exp": {
+       "op": "U",
+       "left": true,
+       "right": {
+        "op": "=",
+        "left": "s",
+        "right": 1
+       }
+      }
+     },
+     "right": 0.5
+    }
+   }
+  },
+  {
+   "name": "probability_at_least_all",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2265",
+     "left": {
+      "op": "P",
+      "exp": {
+       "op": "U",
+       "left": true,
+       "right": {
+        "op": "=",
+        "left": "s",
+        "right": 1
+       }
+      }
+     },
+     "right": 0.125
+    }
+   }
+  },
+  {
+   "name": "probability_at_most_some",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2264",
+     "left": {
+      "op": "P",
+      "exp": {
+       "op": "U",
+       "left": true,
+       "right": {
+        "op": "=",
+        "left": "s",
+        "right": 1
+       }
+      }
+     },
+     "right": 0.5
+    }
+   }
+  },
+  {
+   "name": "probability_at_most_all",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2264",
+     "left": {
+      "op": "P",
+      "exp": {
+       "op": "U",
+       "left": true,
+       "right": {
+        "op": "=",
+        "left": "s",
+        "right": 1
+       }
+      }
+     },
+     "right": 0.875
+    }
+   }
+  },
+  {
+   "name": "reward",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "E",
+     "exp": "r",
+     "accumulate": [
+      "steps"
+     ],
+     "reach": {
+      "op": ">",
+      "left": "s",
+      "right": 0
+     }
+    }
+   }
+  },
+  {
+   "name": "reward_at_least_some",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2265",
+     "left": {
+      "op": "E",
+      "exp": "r",
+      "accumulate": [
+       "steps"
+      ],
+      "reach": {
+       "op": ">",
+       "left": "s",
+       "right": 0
+      }
+     },
+     "right": 1.5
+    }
+   }
+  },
+  {
+   "name": "reward_at_least_all",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2265",
+     "left": {
+      "op": "E",
+      "exp": "r",
+      "accumulate": [
+       "steps"
+      ],
+      "reach": {
+       "op": ">",
+       "left": "s",
+       "right": 0
+      }
+     },
+     "right": 0.5
+    }
+   }
+  },
+  {
+   "name": "reward_at_most_some",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2264",
+     "left": {
+      "op": "E",
+      "exp": "r",
+      "accumulate": [
+       "steps"
+      ],
+      "reach": {
+       "op": ">",
+       "left": "s",
+       "right": 0
+      }
+     },
+     "right": 1.5
+    }
+   }
+  },
+  {
+   "name": "reward_at_most_all",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2264",
+     "left": {
+      "op": "E",
+      "exp": "r",
+      "accumulate": [
+       "steps"
+      ],
+      "reach": {
+       "op": ">",
+       "left": "s",
+       "right": 0
+      }
+     },
+     "right": 2.5
+    }
+   }
+  },
+  {
+   "name": "long_run_average",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "S",
+     "exp": {
+      "op": "=",
+      "left": "s",
+      "right": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "long_run_average_at_least_some",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2265",
+     "left": {
+      "op": "S",
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 1
+      }
+     },
+     "right": 0.5
+    }
+   }
+  },
+  {
+   "name": "long_run_average_at_least_all",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2265",
+     "left": {
+      "op": "S",
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 1
+      }
+     },
+     "right": 0.125
+    }
+   }
+  },
+  {
+   "name": "long_run_average_at_most_some",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2264",
+     "left": {
+      "op": "S",
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 1
+      }
+     },
+     "right": 0.5
+    }
+   }
+  },
+  {
+   "name": "long_run_average_at_most_all",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "\u2264",
+     "left": {
+      "op": "S",
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 1
+      }
+     },
+     "right": 0.875
+    }
+   }
+  }
+ ],
+ "automata": [
+  {
+   "name": "main",
+   "locations": [
+    {
+     "name": "l"
+    }
+   ],
+   "initial-locations": [
+    "l"
+   ],
+   "edges": [
+    {
+     "location": "l",
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 0
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 0.25
+       },
+       "assignments": [
+        {
+         "ref": "s",
+         "value": 1
+        },
+        {
+         "ref": "r",
+         "value": 1
+        }
+       ]
+      },
+      {
+       "location": "l",
+       "probability": {
+        "exp": 0.75
+       },
+       "assignments": [
+        {
+         "ref": "s",
+         "value": 2
+        },
+        {
+         "ref": "r",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "location": "l",
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "s",
+       "right": 0
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 0.75
+       },
+       "assignments": [
+        {
+         "ref": "s",
+         "value": 1
+        },
+        {
+         "ref": "r",
+         "value": 2
+        }
+       ]
+      },
+      {
+       "location": "l",
+       "probability": {
+        "exp": 0.25
+       },
+       "assignments": [
+        {
+         "ref": "s",
+         "value": 2
+        },
+        {
+         "ref": "r",
+         "value": 2
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "location": "l",
+     "guard": {
+      "exp": {
+       "op": ">",
+       "left": "s",
+       "right": 0
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "s",
+         "value": "s"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "system": {
+  "elements": [
+   {
+    "automaton": "main"
+   }
+  ]
+ }
+}

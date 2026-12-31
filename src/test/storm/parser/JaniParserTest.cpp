@@ -8,6 +8,7 @@
 #include "storm-parsers/parser/FormulaParser.h"
 #include "storm-parsers/parser/JaniParser.h"
 #include "storm/exceptions/InvalidArgumentException.h"
+#include "storm/exceptions/InvalidJaniException.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/io/file.h"
 #include "storm/languages/jani/Model.h"
@@ -193,4 +194,95 @@ TEST(JaniParser, IntegerLiteralsBeyond64BitsTest) {
     EXPECT_EQ(rational("10000000000000000239"), value("large").evaluateAsRational());
     EXPECT_EQ(rational("18446744073709551617"), value("larger").evaluateAsRational());
     EXPECT_EQ(rational("1/10000000000000000239"), value("p").evaluateAsRational());
+}
+
+namespace {
+// Parses the given property expression in a small model over s and the reward r. Throws if the parser drops the property.
+std::shared_ptr<storm::logic::Formula const> parseFormulaInCoinModel(std::string const& expression) {
+    std::string const input = R"({
+        "jani-version": 1, "name": "coin", "type": "dtmc", "features": [], "actions": [],
+        "variables": [
+            {"name": "s", "type": {"kind": "bounded", "base": "int", "lower-bound": 0, "upper-bound": 1}, "initial-value": 0},
+            {"name": "r", "type": "real", "transient": true, "initial-value": 0}
+        ],
+        "properties": [{"name": "p", "expression": {"op": "filter", "fun": "values", "states": {"op": "initial"}, "values": )" +
+                              expression + R"(}}],
+        "automata": [{"name": "a", "locations": [{"name": "l"}], "initial-locations": ["l"], "edges": []}],
+        "system": {"elements": [{"automaton": "a"}]}
+    })";
+    auto properties = storm::api::parseJaniModelFromString(input).second;
+    STORM_LOG_THROW(properties.size() == 1, storm::exceptions::InvalidJaniException, "Property was dropped.");
+    return properties.front().getRawFormula();
+}
+}  // namespace
+
+TEST(JaniParser, OperatorsWithoutDirectionTest) {
+    // As in PRISM properties, operators do not need an optimization direction.
+    std::string const goal = R"({"op": "=", "left": "s", "right": 1})";
+    std::string const probability = R"("exp": {"op": "U", "left": true, "right": )" + goal + "}";
+    std::string const reward = R"("exp": "r", "accumulate": ["steps"], "reach": )" + goal;
+    std::string const steadyState = R"("exp": )" + goal;
+
+    for (auto const& [op, arguments] : std::map<std::string, std::string>({{"P", probability}, {"E", reward}, {"S", steadyState}})) {
+        auto query = parseFormulaInCoinModel(R"({"op": ")" + op + R"(", )" + arguments + "}");
+        ASSERT_TRUE(query->isOperatorFormula()) << op;
+        EXPECT_FALSE(query->asOperatorFormula().hasOptimalityType()) << *query;
+        EXPECT_FALSE(query->asOperatorFormula().hasBound()) << *query;
+
+        auto comparison = parseFormulaInCoinModel(R"({"op": "≥", "left": {"op": ")" + op + R"(", )" + arguments + R"(}, "right": 0.25})");
+        ASSERT_TRUE(comparison->isOperatorFormula()) << op;
+        EXPECT_FALSE(comparison->asOperatorFormula().hasOptimalityType()) << *comparison;
+        ASSERT_TRUE(comparison->asOperatorFormula().hasBound()) << *comparison;
+        EXPECT_EQ(storm::logic::ComparisonType::GreaterEqual, comparison->asOperatorFormula().getComparisonType()) << *comparison;
+
+        auto minimum = parseFormulaInCoinModel(R"({"op": ")" + op + R"(min", )" + arguments + "}");
+        ASSERT_TRUE(minimum->asOperatorFormula().hasOptimalityType()) << *minimum;
+        EXPECT_EQ(storm::solver::OptimizationDirection::Minimize, minimum->asOperatorFormula().getOptimalityType()) << *minimum;
+        auto maximum = parseFormulaInCoinModel(R"({"op": ")" + op + R"(max", )" + arguments + "}");
+        ASSERT_TRUE(maximum->asOperatorFormula().hasOptimalityType()) << *maximum;
+        EXPECT_EQ(storm::solver::OptimizationDirection::Maximize, maximum->asOperatorFormula().getOptimalityType()) << *maximum;
+    }
+
+    // Comparing a probability with 1 is supported.
+    auto almostSure = parseFormulaInCoinModel(R"({"op": "=", "left": {"op": "P", )" + probability + R"(}, "right": 1})");
+    ASSERT_TRUE(almostSure->isProbabilityOperatorFormula());
+    EXPECT_EQ(storm::logic::ComparisonType::GreaterEqual, almostSure->asOperatorFormula().getComparisonType());
+}
+
+TEST(JaniParser, BoundOnTheLeftTest) {
+    using storm::logic::ComparisonType;
+    std::string const goal = R"({"op": "=", "left": "s", "right": 1})";
+    std::map<std::string, std::string> const operators = {{"P", R"("exp": {"op": "U", "left": true, "right": )" + goal + "}"},
+                                                          {"E", R"("exp": "r", "accumulate": ["steps"], "reach": )" + goal},
+                                                          {"S", R"("exp": )" + goal}};
+    auto parseComparison = [](std::string const& comparison, std::string const& left, std::string const& right) {
+        return parseFormulaInCoinModel(R"({"op": ")" + comparison + R"(", "left": )" + left + R"(, "right": )" + right + "}");
+    };
+
+    for (auto const& [op, arguments] : operators) {
+        for (std::string const direction : {"", "min", "max"}) {
+            std::string const operand = R"({"op": ")" + op + direction + R"(", )" + arguments + "}";
+            auto check = [&](std::string const& comparison, std::string const& bound, ComparisonType boundOnLeft, ComparisonType boundOnRight) {
+                auto left = parseComparison(comparison, bound, operand);
+                ASSERT_TRUE(left->isOperatorFormula() && left->asOperatorFormula().hasBound()) << *left;
+                EXPECT_EQ(boundOnLeft, left->asOperatorFormula().getComparisonType()) << bound << comparison << op << direction << " is parsed as " << *left;
+                EXPECT_EQ(!direction.empty(), left->asOperatorFormula().hasOptimalityType()) << *left;
+                auto right = parseComparison(comparison, operand, bound);
+                ASSERT_TRUE(right->isOperatorFormula() && right->asOperatorFormula().hasBound()) << *right;
+                EXPECT_EQ(boundOnRight, right->asOperatorFormula().getComparisonType()) << op << direction << comparison << bound << " is parsed as " << *right;
+            };
+            // The formula has the bound on the right, so a bound on the left mirrors the comparison.
+            check("≤", "0.25", ComparisonType::GreaterEqual, ComparisonType::LessEqual);
+            check("<", "0.25", ComparisonType::Greater, ComparisonType::Less);
+            check("≥", "0.25", ComparisonType::LessEqual, ComparisonType::GreaterEqual);
+            check(">", "0.25", ComparisonType::Less, ComparisonType::Greater);
+            // Equality is symmetric. It is supported for 0, and for a probability also for 1.
+            check("=", "0", ComparisonType::LessEqual, ComparisonType::LessEqual);
+            check("≠", "0", ComparisonType::Greater, ComparisonType::Greater);
+            if (op == "P") {
+                check("=", "1", ComparisonType::GreaterEqual, ComparisonType::GreaterEqual);
+                check("≠", "1", ComparisonType::Less, ComparisonType::Less);
+            }
+        }
+    }
 }

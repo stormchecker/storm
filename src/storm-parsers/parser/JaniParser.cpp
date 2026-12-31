@@ -252,6 +252,19 @@ std::pair<storm::jani::Model, std::vector<storm::jani::Property>> JaniParser<Val
     return {model, properties};
 }
 
+/*!
+ * Retrieves the optimization direction of a property operator, e.g. 'Pmin' or 'Pmax'. The JANI specification only has operators with a direction. As an
+ * extension, we also support operators without one ('P', 'E', and 'S'), as in PRISM properties.
+ */
+static boost::optional<storm::solver::OptimizationDirection> getOptimalityType(std::string const& propertyOperator) {
+    if (propertyOperator.ends_with("min")) {
+        return storm::solver::OptimizationDirection::Minimize;
+    } else if (propertyOperator.ends_with("max")) {
+        return storm::solver::OptimizationDirection::Maximize;
+    }
+    return boost::none;
+}
+
 template<typename ValueType>
 std::vector<std::shared_ptr<storm::logic::Formula const>> JaniParser<ValueType>::parseUnaryFormulaArgument(storm::jani::Model& model,
                                                                                                            Json const& propertyStructure,
@@ -381,12 +394,12 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
     if (propertyStructure.count("op") == 1) {
         std::string opString = getString<ValueType>(propertyStructure.at("op"), "Operation description");
 
-        if (opString == "Pmin" || opString == "Pmax") {
+        if (opString == "P" || opString == "Pmin" || opString == "Pmax") {
             std::vector<std::shared_ptr<storm::logic::Formula const>> args =
                 parseUnaryFormulaArgument(model, propertyStructure, storm::logic::FormulaContext::Probability, opString, scope);
             STORM_LOG_ASSERT(args.size() == 1, "Expected one argument for probability operator.");
             storm::logic::OperatorInformation opInfo;
-            opInfo.optimalityType = opString == "Pmin" ? storm::solver::OptimizationDirection::Minimize : storm::solver::OptimizationDirection::Maximize;
+            opInfo.optimalityType = getOptimalityType(opString);
             opInfo.bound = bound;
             return std::make_shared<storm::logic::ProbabilityOperatorFormula>(args[0], opInfo);
 
@@ -394,8 +407,8 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
             STORM_LOG_ASSERT(bound == boost::none, "Unexpected bound for forall/exists.");
             STORM_LOG_THROW_UNCONDITIONALLY(storm::exceptions::NotImplementedException,
                                             "Forall and Exists are currently not supported in " << scope.description << ".");
-        } else if (opString == "Emin" || opString == "Emax") {
-            STORM_LOG_WARN_COND(model.getJaniVersion() == 1, "Model not compliant: Contains Emin/Emax property in " << scope.description << ".");
+        } else if (opString == "E" || opString == "Emin" || opString == "Emax") {
+            STORM_LOG_WARN_COND(model.getJaniVersion() == 1, "Model not compliant: Contains " << opString << " property in " << scope.description << ".");
             STORM_LOG_THROW(propertyStructure.count("exp") == 1, storm::exceptions::InvalidJaniException,
                             "Expecting reward-expression for operator " << opString << " in " << scope.description << ".");
             storm::expressions::Expression rewExpr = parseExpression(propertyStructure.at("exp"), scope.refine("Reward expression"));
@@ -404,7 +417,7 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
             std::string rewardName = rewExpr.toString();
 
             storm::logic::OperatorInformation opInfo;
-            opInfo.optimalityType = opString == "Emin" ? storm::solver::OptimizationDirection::Minimize : storm::solver::OptimizationDirection::Maximize;
+            opInfo.optimalityType = getOptimalityType(opString);
             opInfo.bound = bound;
 
             storm::logic::RewardAccumulation rewardAccumulation(false, false, false);
@@ -500,9 +513,9 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
                     return std::make_shared<storm::logic::RewardOperatorFormula>(subformula, rewardName, opInfo);
                 }
             }
-        } else if (opString == "Smin" || opString == "Smax") {
+        } else if (opString == "S" || opString == "Smin" || opString == "Smax") {
             storm::logic::OperatorInformation opInfo;
-            opInfo.optimalityType = opString == "Smin" ? storm::solver::OptimizationDirection::Minimize : storm::solver::OptimizationDirection::Maximize;
+            opInfo.optimalityType = getOptimalityType(opString);
             opInfo.bound = bound;
             // Reward accumulation is optional as it was not available in the early days...
             boost::optional<storm::logic::RewardAccumulation> rewardAccumulation;
@@ -666,7 +679,7 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
             for (uint64_t i = 0; i < 2; ++i) {
                 if (propertyStructure.at(leftRight[i]).count("op") > 0) {
                     std::string propertyOperatorString = getString<ValueType>(propertyStructure.at(leftRight[i]).at("op"), "property-operator");
-                    std::set<std::string> const propertyOperatorStrings = {"Pmin", "Pmax", "Emin", "Emax", "Smin", "Smax"};
+                    std::set<std::string> const propertyOperatorStrings = {"P", "Pmin", "Pmax", "E", "Emin", "Emax", "S", "Smin", "Smax"};
                     if (propertyOperatorStrings.count(propertyOperatorString) > 0) {
                         auto boundExpr =
                             parseExpression(propertyStructure.at(leftRight[1 - i]),
@@ -681,7 +694,8 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
                                 } else {
                                     ct = storm::logic::ComparisonType::Greater;
                                 }
-                            } else if (storm::utility::isOne(boundValue) && (propertyOperatorString == "Pmin" || propertyOperatorString == "Pmax")) {
+                            } else if (storm::utility::isOne(boundValue) &&
+                                       (propertyOperatorString == "P" || propertyOperatorString == "Pmin" || propertyOperatorString == "Pmax")) {
                                 if (opString == "=") {
                                     ct = storm::logic::ComparisonType::GreaterEqual;
                                 } else {
@@ -692,6 +706,9 @@ std::shared_ptr<storm::logic::Formula const> JaniParser<ValueType>::parseFormula
                                     storm::exceptions::NotSupportedException,
                                     "Comparison operators '=' or '≠' in property specifications are currently not supported in " << scope.description << ".");
                             }
+                        } else if (i == 1) {
+                            // The bound is on the left, e.g. 0.5 ≤ P. The formula has it on the right, so we mirror the comparison: P ≥ 0.5.
+                            ct = storm::logic::invertPreserveStrictness(ct);
                         }
                         return parseFormula(model, propertyStructure.at(leftRight[i]), formulaContext, scope, storm::logic::Bound(ct, boundExpr));
                     }
