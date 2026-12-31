@@ -1,0 +1,243 @@
+{
+ "jani-version": 1,
+ "name": "synchronizing_writers_no_conflict",
+ "type": "ctmc",
+ "actions": [
+  {
+   "name": "a"
+  }
+ ],
+ "variables": [
+  {
+   "name": "g",
+   "type": {
+    "kind": "bounded",
+    "base": "int",
+    "lower-bound": 0,
+    "upper-bound": 1
+   },
+   "initial-value": 0
+  },
+  {
+   "name": "h",
+   "type": {
+    "kind": "bounded",
+    "base": "int",
+    "lower-bound": 0,
+    "upper-bound": 1
+   },
+   "initial-value": 0
+  }
+ ],
+ "properties": [
+  {
+   "name": "g=1",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "states": {
+     "op": "initial"
+    },
+    "values": {
+     "op": "Pmax",
+     "exp": {
+      "op": "F",
+      "exp": {
+       "op": "=",
+       "left": "g",
+       "right": 1
+      }
+     }
+    }
+   }
+  }
+ ],
+ "automata": [
+  {
+   "name": "A0",
+   "locations": [
+    {
+     "name": "l"
+    }
+   ],
+   "initial-locations": [
+    "l"
+   ],
+   "variables": [],
+   "edges": [
+    {
+     "location": "l",
+     "action": "a",
+     "rate": {
+      "exp": 1
+     },
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "h",
+       "right": 0
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "h",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "location": "l",
+     "action": "a",
+     "rate": {
+      "exp": 1
+     },
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "h",
+       "right": 0
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "g",
+         "value": 0
+        },
+        {
+         "ref": "h",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "location": "l",
+     "action": "a",
+     "rate": {
+      "exp": 1
+     },
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "h",
+       "right": 1
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "g",
+         "value": 0
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "A1",
+   "locations": [
+    {
+     "name": "l"
+    }
+   ],
+   "initial-locations": [
+    "l"
+   ],
+   "variables": [],
+   "edges": [
+    {
+     "location": "l",
+     "action": "a",
+     "rate": {
+      "exp": 1
+     },
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "g",
+       "right": 0
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": []
+      }
+     ]
+    },
+    {
+     "location": "l",
+     "action": "a",
+     "rate": {
+      "exp": 1
+     },
+     "guard": {
+      "exp": {
+       "op": "=",
+       "left": "g",
+       "right": 1
+      }
+     },
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "g",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "system": {
+  "elements": [
+   {
+    "automaton": "A0"
+   },
+   {
+    "automaton": "A1"
+   }
+  ],
+  "syncs": [
+   {
+    "synchronise": [
+     "a",
+     "a"
+    ],
+    "result": "a"
+   }
+  ]
+ }
+}
