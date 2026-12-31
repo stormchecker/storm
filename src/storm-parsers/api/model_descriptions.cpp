@@ -8,6 +8,7 @@
 #include "storm/languages/jani/Model.h"
 #include "storm/languages/jani/Property.h"
 
+#include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/exceptions/NotSupportedException.h"
 #include "storm/utility/macros.h"
 
@@ -24,7 +25,8 @@ storm::prism::Program parseProgram(std::string const& filename, bool prismCompat
 }
 
 std::pair<storm::jani::Model, std::vector<storm::jani::Property>> filterProperties(
-    std::pair<storm::jani::Model, std::vector<storm::jani::Property>>& modelAndFormulae, boost::optional<std::vector<std::string>> const& propertyFilter) {
+    std::pair<storm::jani::Model, std::vector<storm::jani::Property>>& modelAndFormulae, boost::optional<std::vector<std::string>> const& propertyFilter,
+    bool ignoreUnknownNames) {
     // eliminate unselected properties.
     if (propertyFilter.is_initialized()) {
         std::vector<storm::jani::Property> newProperties;
@@ -38,6 +40,8 @@ std::pair<storm::jani::Model, std::vector<storm::jani::Property>> filterProperti
                     break;
                 }
             }
+            STORM_LOG_THROW(found || ignoreUnknownNames, storm::exceptions::InvalidArgumentException,
+                            "No JANI property with name '" << propName << "' is known.");
             STORM_LOG_ERROR_COND(found, "No JANI property with name '" << propName << "' is known.");
         }
         modelAndFormulae.second = std::move(newProperties);
@@ -47,35 +51,40 @@ std::pair<storm::jani::Model, std::vector<storm::jani::Property>> filterProperti
 }
 
 std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseJaniModel(std::string const& filename,
-                                                                                 boost::optional<std::vector<std::string>> const& propertyFilter) {
+                                                                                 boost::optional<std::vector<std::string>> const& propertyFilter,
+                                                                                 bool skipUnsupportedProperties) {
     bool parseProperties = !propertyFilter.is_initialized() || !propertyFilter.get().empty();
-    auto modelAndFormulae = storm::parser::JaniParser<storm::RationalNumber>::parse(filename, parseProperties);
-    filterProperties(modelAndFormulae, propertyFilter);
+    auto modelAndFormulae = storm::parser::JaniParser<storm::RationalNumber>::parse(filename, parseProperties, skipUnsupportedProperties, propertyFilter);
+    filterProperties(modelAndFormulae, propertyFilter, skipUnsupportedProperties);
     modelAndFormulae.second = storm::api::substituteConstantsInProperties(modelAndFormulae.second, modelAndFormulae.first.getConstantsSubstitution());
     return modelAndFormulae;
 }
 
 std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseJaniModelFromString(std::string const& jsonstring,
-                                                                                           boost::optional<std::vector<std::string>> const& propertyFilter) {
+                                                                                           boost::optional<std::vector<std::string>> const& propertyFilter,
+                                                                                           bool skipUnsupportedProperties) {
     bool parseProperties = !propertyFilter.is_initialized() || !propertyFilter.get().empty();
-    auto modelAndFormulae = storm::parser::JaniParser<storm::RationalNumber>::parseFromString(jsonstring, parseProperties);
-    filterProperties(modelAndFormulae, propertyFilter);
+    auto modelAndFormulae =
+        storm::parser::JaniParser<storm::RationalNumber>::parseFromString(jsonstring, parseProperties, skipUnsupportedProperties, propertyFilter);
+    filterProperties(modelAndFormulae, propertyFilter, skipUnsupportedProperties);
     modelAndFormulae.second = storm::api::substituteConstantsInProperties(modelAndFormulae.second, modelAndFormulae.first.getConstantsSubstitution());
     return modelAndFormulae;
 }
 
 std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseJaniModel(std::string const& filename,
                                                                                  storm::jani::ModelFeatures const& supportedFeatures,
-                                                                                 boost::optional<std::vector<std::string>> const& propertyFilter) {
-    auto modelAndFormulae = parseJaniModel(filename, propertyFilter);
+                                                                                 boost::optional<std::vector<std::string>> const& propertyFilter,
+                                                                                 bool skipUnsupportedProperties) {
+    auto modelAndFormulae = parseJaniModel(filename, propertyFilter, skipUnsupportedProperties);
     simplifyJaniModel(modelAndFormulae.first, modelAndFormulae.second, supportedFeatures);
     return modelAndFormulae;
 }
 
 std::pair<storm::jani::Model, std::vector<storm::jani::Property>> parseJaniModelFromString(std::string const& jsonstring,
                                                                                            storm::jani::ModelFeatures const& supportedFeatures,
-                                                                                           boost::optional<std::vector<std::string>> const& propertyFilter) {
-    auto modelAndFormulae = parseJaniModelFromString(jsonstring, propertyFilter);
+                                                                                           boost::optional<std::vector<std::string>> const& propertyFilter,
+                                                                                           bool skipUnsupportedProperties) {
+    auto modelAndFormulae = parseJaniModelFromString(jsonstring, propertyFilter, skipUnsupportedProperties);
     simplifyJaniModel(modelAndFormulae.first, modelAndFormulae.second, supportedFeatures);
     return modelAndFormulae;
 }
