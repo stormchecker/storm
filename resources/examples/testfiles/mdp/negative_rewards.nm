@@ -1,4 +1,4 @@
-// Every state disables at least one action. The values of the maximizing choices are negative.
+// Not every state enables both actions. The optimal values are negative, except for the rewards "nonnegative".
 mdp
 
 module m
@@ -29,6 +29,15 @@ rewards "mixed"
     [b] s=0 : 1;
     [a] s=1 : -4;
     [b] s=2 : -2;
+endrewards
+
+// The total reward of every choice is nonnegative, but smaller than the state reward.
+rewards "nonnegative"
+    s<3 : 5;
+    [a] s=0 : -1;
+    [b] s=0 : -2;
+    [a] s=1 : -4;
+    [b] s=2 : -3;
 endrewards
 
 rewards "large"

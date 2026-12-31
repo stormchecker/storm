@@ -3,6 +3,7 @@
 #include <boost/optional.hpp>
 #include <memory>
 #include <set>
+#include <utility>
 #include <vector>
 
 #include "storm/solver/MinMaxLinearEquationSolverRequirements.h"
@@ -142,11 +143,15 @@ class SymbolicMinMaxLinearEquationSolver : public SymbolicEquationSolver<DdType,
     MinMaxMethod getMethod(Environment const& env, bool isExactMode) const;
 
     /*!
-     * Retrieves whether the illegal choices need to be excluded when optimizing over the values of the choices, that is, over A*x + b or a further iterate of
-     * it. The values of the illegal choices are zero or a state reward. They cannot exceed the maximum over the legal choices if x and b are nonnegative.
+     * Changes the values of the illegal choices in b such that these choices do not determine the optimum over the choices of A*x + b, nor of any further
+     * iterate of it. When maximizing, the rows of the illegal choices in A must be zero. Value types without infinity do not always admit such a vector. The
+     * illegal choices then need to be excluded from the values of the choices in every iteration.
+     *
+     * @return The vector to use instead of b, and whether the illegal choices need to be excluded in every iteration.
      */
-    bool needsToExcludeIllegalChoices(storm::solver::OptimizationDirection const& dir, storm::dd::Add<DdType, ValueType> const& x,
-                                      storm::dd::Add<DdType, ValueType> const& b) const;
+    std::pair<storm::dd::Add<DdType, ValueType>, bool> excludeIllegalChoicesFromVector(storm::solver::OptimizationDirection const& dir,
+                                                                                       storm::dd::Add<DdType, ValueType> const& x,
+                                                                                       storm::dd::Add<DdType, ValueType> const& b) const;
 
     storm::dd::Add<DdType, ValueType> solveEquationsWithScheduler(Environment const& env, storm::dd::Bdd<DdType> const& scheduler,
                                                                   storm::dd::Add<DdType, ValueType> const& x, storm::dd::Add<DdType, ValueType> const& b) const;

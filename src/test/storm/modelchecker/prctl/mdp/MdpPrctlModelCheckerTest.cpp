@@ -1253,11 +1253,20 @@ TYPED_TEST(MdpPrctlModelCheckerTest, CumulativeStateRewards) {
 }
 
 TYPED_TEST(MdpPrctlModelCheckerTest, NegativeRewards) {
-    // Not every action is enabled in every state. A disabled action must not count as a choice with value zero.
-    std::vector<std::pair<std::string, std::string>> formulasWithExpectedValues = {
-        {"R{\"action\"}max=? [ C<=3 ]", "-17/3"}, {"R{\"action\"}min=? [ C<=3 ]", "-6"},  {"R{\"state\"}max=? [ C<=3 ]", "-14/3"},
-        {"R{\"state\"}min=? [ C<=3 ]", "-6"},     {"R{\"state\"}max=? [ I=1 ]", "-11/3"}, {"R{\"state\"}min=? [ I=1 ]", "-5"},
-        {"R{\"mixed\"}max=? [ C<=3 ]", "-5/3"},   {"R{\"mixed\"}min=? [ C<=3 ]", "-2"},   {"R{\"large\"}max=? [ C<=3 ]", "-2000000000000"}};
+    // Not every action is enabled in every state. A disabled action must not count as a choice whose value is zero or the state reward.
+    std::vector<std::pair<std::string, std::string>> formulasWithExpectedValues = {{"R{\"action\"}max=? [ C<=3 ]", "-17/3"},
+                                                                                   {"R{\"action\"}min=? [ C<=3 ]", "-6"},
+                                                                                   {"R{\"state\"}max=? [ C<=3 ]", "-14/3"},
+                                                                                   {"R{\"state\"}min=? [ C<=3 ]", "-6"},
+                                                                                   {"R{\"state\"}max=? [ I=1 ]", "-11/3"},
+                                                                                   {"R{\"state\"}min=? [ I=1 ]", "-5"},
+                                                                                   {"R{\"mixed\"}max=? [ C<=3 ]", "-5/3"},
+                                                                                   {"R{\"mixed\"}min=? [ C<=3 ]", "-2"},
+                                                                                   {"R{\"large\"}max=? [ C<=3 ]", "-2000000000000"},
+                                                                                   {"R{\"nonnegative\"}max=? [ C<=3 ]", "5"},
+                                                                                   {"R{\"nonnegative\"}min=? [ C<=3 ]", "14/3"},
+                                                                                   {"R{\"nonnegative\"}max=? [ F \"target\" ]", "5"},
+                                                                                   {"R{\"nonnegative\"}min=? [ F \"target\" ]", "14/3"}};
     if (TypeParam::engine == MdpEngine::PrismDd || TypeParam::engine == MdpEngine::JaniDd) {
         // In the other engines, some solution methods assume that reachability rewards are nonnegative.
         formulasWithExpectedValues.insert(formulasWithExpectedValues.end(), {{"R{\"action\"}max=? [ F \"target\" ]", "-17/3"},
