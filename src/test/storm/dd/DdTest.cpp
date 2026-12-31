@@ -12,6 +12,7 @@
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/settings/SettingsManager.h"
 #include "storm/storage/SparseMatrix.h"
+#include "storm/utility/dd.h"
 
 class Cudd {
    public:
@@ -877,5 +878,31 @@ TYPED_TEST(Dd, BddToExpressionTest) {
         storm::expressions::Variable d = manager->declareBooleanVariable("d");
 
         auto result = bdd.toExpression(*manager);
+    });
+}
+
+TYPED_TEST(Dd, IsZeroOrOne) {
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    auto manager(std::make_shared<storm::dd::DdManager<DdType>>(this->env));
+    manager->execute([&]() {
+        std::pair<storm::expressions::Variable, storm::expressions::Variable> x = manager->addMetaVariable("x", 1, 9);
+
+        EXPECT_TRUE(storm::utility::dd::isZeroOrOne(manager->template getAddZero<double>(), 1e-9));
+        EXPECT_TRUE(storm::utility::dd::isZeroOrOne(manager->template getAddOne<double>(), 1e-9));
+
+        // The value for x=4 is the given one, all other values are zero or one.
+        auto withValue = [&](double value) {
+            storm::dd::Add<DdType, double> dd = manager->getEncoding(x.first, 1).template toAdd<double>();
+            dd.setValue(x.first, 4, value);
+            return dd;
+        };
+        for (double value : {0.0, 1.0, 1.0 - 1e-12, 1.0 + 1e-12}) {
+            EXPECT_TRUE(storm::utility::dd::isZeroOrOne(withValue(value), 1e-9)) << value;
+        }
+        // Only values close to one are subject to the tolerance, not those close to zero.
+        for (double value : {2.0, 0.5, -1.0, 1.0 - 1e-6, 1.0 + 1e-6, 1e-12}) {
+            EXPECT_FALSE(storm::utility::dd::isZeroOrOne(withValue(value), 1e-9)) << value;
+        }
+        EXPECT_TRUE(storm::utility::dd::isZeroOrOne(withValue(0.9), 0.2));
     });
 }
