@@ -762,12 +762,9 @@ SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeReachabi
 
 template<typename ValueType, typename RewardModelType, typename SolutionType>
 typename SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::BaierTransformedModel
-SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeBaierTransformation(Environment const& env,
-                                                                                            storm::storage::SparseMatrix<ValueType> const& transitionMatrix,
-                                                                                            storm::storage::SparseMatrix<ValueType> const& backwardTransitions,
-                                                                                            storm::storage::BitVector const& targetStates,
-                                                                                            storm::storage::BitVector const& conditionStates,
-                                                                                            boost::optional<std::vector<ValueType>> const& stateRewards) {
+SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeBaierTransformation(
+    Environment const& env, storm::storage::SparseMatrix<ValueType> const& transitionMatrix, storm::storage::SparseMatrix<ValueType> const& backwardTransitions,
+    storm::storage::BitVector const& targetStates, storm::storage::BitVector const& conditionStates, RewardModelType const* rewardModel) {
     if constexpr (storm::IsIntervalType<ValueType>) {
         STORM_LOG_THROW(false, storm::exceptions::NotImplementedException, "We do not support baier transformation with interval models.");
     } else {
@@ -816,9 +813,27 @@ SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeBaierTra
             // Now, we create the matrix of 'before' and 'normal' states.
             storm::storage::SparseMatrixBuilder<ValueType> builder;
 
+            if (rewardModel) {
+                result.stateRewards.emplace();
+                result.stateRewards->reserve(deadlockState + 1);
+            }
+            auto const* transitionRewards = rewardModel && rewardModel->hasTransitionRewards() ? &rewardModel->getTransitionRewardMatrix() : nullptr;
+
             // Start by creating the transitions of the 'before' states.
             uint_fast64_t currentRow = 0;
             for (auto beforeState : result.beforeStates) {
+                if (rewardModel) {
+                    if (conditionStates.get(beforeState) || !transitionRewards) {
+                        result.stateRewards->push_back(rewardModel->getTotalStateActionReward(beforeState, beforeState, transitionMatrix));
+                    } else {
+                        // State and action rewards do not depend on which successor is chosen.
+                        ValueType reward = rewardModel->hasStateRewards() ? rewardModel->getStateReward(beforeState) : storm::utility::zero<ValueType>();
+                        if (rewardModel->hasStateActionRewards()) {
+                            reward += rewardModel->getStateActionReward(beforeState);
+                        }
+                        result.stateRewards->push_back(std::move(reward));
+                    }
+                }
                 if (conditionStates.get(beforeState)) {
                     // For condition states, we move to the 'normal' states.
                     ValueType zeroProbability = storm::utility::zero<ValueType>();
@@ -835,13 +850,26 @@ SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeBaierTra
                         builder.addNextValue(currentRow, deadlockState, zeroProbability);
                     }
                 } else {
-                    // For non-condition states, we scale the probabilities going to other before states.
+                    // Match sparse rewards by original column, including when a successor is removed by conditioning.
+                    typename storm::storage::SparseMatrix<ValueType>::const_iterator rewardIt, rewardEnd;
+                    if (transitionRewards) {
+                        rewardIt = transitionRewards->begin(beforeState);
+                        rewardEnd = transitionRewards->end(beforeState);
+                    }
                     for (auto const& successorEntry : transitionMatrix.getRow(beforeState)) {
-                        if (result.beforeStates.get(successorEntry.getColumn())) {
-                            builder.addNextValue(currentRow, numberOfBeforeStatesUpToState[successorEntry.getColumn()],
-                                                 successorEntry.getValue() *
-                                                     probabilitiesToReachConditionStates[numberOfBeforeStatesUpToState[successorEntry.getColumn()]] /
-                                                     probabilitiesToReachConditionStates[currentRow]);
+                        auto const successor = successorEntry.getColumn();
+                        bool const hasReward = transitionRewards && rewardIt != rewardEnd && rewardIt->getColumn() == successor;
+                        if (result.beforeStates.get(successor)) {
+                            auto const column = numberOfBeforeStatesUpToState[successor];
+                            ValueType probability =
+                                successorEntry.getValue() * probabilitiesToReachConditionStates[column] / probabilitiesToReachConditionStates[currentRow];
+                            builder.addNextValue(currentRow, column, probability);
+                            if (hasReward) {
+                                result.stateRewards->back() += probability * rewardIt->getValue();
+                            }
+                        }
+                        if (hasReward) {
+                            ++rewardIt;
                         }
                     }
                 }
@@ -879,20 +907,14 @@ SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeBaierTra
             }
             result.targetStates = std::move(newTargetStates);
 
-            // If a reward model was given, we need to compute the rewards for the transformed model.
-            if (stateRewards) {
-                std::vector<ValueType> newStateRewards(result.beforeStates.getNumberOfSetBits());
-                storm::utility::vector::selectVectorValues(newStateRewards, result.beforeStates, stateRewards.get());
-
-                newStateRewards.reserve(result.transitionMatrix.get().getRowCount());
+            if (rewardModel) {
+                // After reaching the condition the original probabilities apply.
                 for (uint64_t state : statesWithProbabilityGreater0) {
-                    newStateRewards.push_back(stateRewards.get()[state]);
+                    result.stateRewards->push_back(rewardModel->getTotalStateActionReward(state, state, transitionMatrix));
                 }
-                // Add a zero reward to the deadlock state.
                 if (addDeadlockState) {
-                    newStateRewards.push_back(storm::utility::zero<ValueType>());
+                    result.stateRewards->push_back(storm::utility::zero<ValueType>());
                 }
-                result.stateRewards = std::move(newStateRewards);
             }
         }
 
@@ -935,8 +957,7 @@ SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeConditio
         // Prepare result vector.
         std::vector<ExtendedSolutionType> result(transitionMatrix.getRowCount(), storm::utility::positiveInfinity<SolutionType>());
 
-        BaierTransformedModel transformedModel =
-            computeBaierTransformation(env, transitionMatrix, backwardTransitions, targetStates, conditionStates, boost::none);
+        BaierTransformedModel transformedModel = computeBaierTransformation(env, transitionMatrix, backwardTransitions, targetStates, conditionStates);
 
         if (transformedModel.noTargetStates) {
             storm::utility::vector::setVectorValues(result, transformedModel.beforeStates, storm::utility::zero<ValueType>());
@@ -984,8 +1005,8 @@ SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeConditio
         // Prepare result vector.
         std::vector<ExtendedSolutionType> result(transitionMatrix.getRowCount(), storm::utility::positiveInfinity<SolutionType>());
 
-        BaierTransformedModel transformedModel = computeBaierTransformation(env, transitionMatrix, backwardTransitions, targetStates, conditionStates,
-                                                                            rewardModel.getTotalRewardVector(transitionMatrix));
+        BaierTransformedModel transformedModel =
+            computeBaierTransformation(env, transitionMatrix, backwardTransitions, targetStates, conditionStates, &rewardModel);
 
         if (transformedModel.noTargetStates) {
             storm::utility::vector::setVectorValues(result, transformedModel.beforeStates, storm::utility::zero<ValueType>());
