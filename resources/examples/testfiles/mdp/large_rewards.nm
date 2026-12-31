@@ -1,0 +1,28 @@
+// The minimal rewards are larger than 10^11. In s=1, [c] is disabled, and [b] can lead to s=4, from where the target cannot be reached.
+mdp
+
+module m
+    s : [0..4] init 0;
+
+    [a] s=0 -> (s'=1);
+    [c] s=0 -> (s'=1);
+    [a] s=1 -> (s'=3);
+    [b] s=1 -> 1/2 : (s'=2) + 1/2 : (s'=4);
+    [a] s=2 -> (s'=3);
+    [a] s=3 -> (s'=3);
+    [a] s=4 -> (s'=4);
+endmodule
+
+rewards "state"
+    s=1 : 1;
+    [a] s=1 : 2000000000000;
+    [a] s=4 : 10000000000000;
+endrewards
+
+rewards "action"
+    [a] s=1 : 2000000000000;
+    [a] s=2 : 2000000000000;
+    [a] s=4 : 10000000000000;
+endrewards
+
+label "target" = s=3;

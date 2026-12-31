@@ -8,6 +8,7 @@
 
 #include "storm/exceptions/IllegalFunctionCallException.h"
 #include "storm/utility/constants.h"
+#include "storm/utility/dd.h"
 #include "storm/utility/macros.h"
 
 namespace storm {
@@ -22,10 +23,8 @@ SymbolicGameSolver<Type, ValueType>::SymbolicGameSolver(
     std::set<storm::expressions::Variable> const& player1Variables, std::set<storm::expressions::Variable> const& player2Variables)
     : A(A),
       allRows(allRows),
-      illegalPlayer1Mask(
-          illegalPlayer1Mask.ite(A.getDdManager().getConstant(storm::utility::infinity<ValueType>()), A.getDdManager().template getAddZero<ValueType>())),
-      illegalPlayer2Mask(
-          illegalPlayer2Mask.ite(A.getDdManager().getConstant(storm::utility::infinity<ValueType>()), A.getDdManager().template getAddZero<ValueType>())),
+      illegalPlayer1Mask(illegalPlayer1Mask),
+      illegalPlayer2Mask(illegalPlayer2Mask),
       rowMetaVariables(rowMetaVariables),
       columnMetaVariables(columnMetaVariables),
       rowColumnMetaVariablePairs(rowColumnMetaVariablePairs),
@@ -96,7 +95,7 @@ storm::dd::Add<Type, ValueType> SymbolicGameSolver<Type, ValueType>::solveGame(E
 
             tmp = newValues;
         } else {
-            tmp = (tmp + illegalPlayer2Mask);
+            tmp = storm::utility::dd::excludeChoices(player2Goal, illegalPlayer2Mask, this->player2Variables, tmp);
             storm::dd::Add<Type, ValueType> newValues = tmp.minAbstract(this->player2Variables);
 
             if (generatePlayer2Strategy) {
@@ -117,7 +116,7 @@ storm::dd::Add<Type, ValueType> SymbolicGameSolver<Type, ValueType>::solveGame(E
 
             tmp = newValues;
         } else {
-            tmp = (tmp + illegalPlayer1Mask);
+            tmp = storm::utility::dd::excludeChoices(player1Goal, illegalPlayer1Mask, this->player1Variables, tmp);
             storm::dd::Add<Type, ValueType> newValues = tmp.minAbstract(this->player1Variables);
 
             if (generatePlayer1Strategy) {

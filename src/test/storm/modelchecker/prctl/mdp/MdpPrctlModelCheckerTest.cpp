@@ -8,6 +8,7 @@
 #include "storm/api/properties.h"
 #include "storm/environment/solver/MinMaxSolverEnvironment.h"
 #include "storm/environment/solver/MultiplierEnvironment.h"
+#include "storm/environment/solver/NativeSolverEnvironment.h"
 #include "storm/environment/solver/TopologicalSolverEnvironment.h"
 #include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/exceptions/UncheckedRequirementException.h"
@@ -1248,6 +1249,92 @@ TYPED_TEST(MdpPrctlModelCheckerTest, CumulativeStateRewards) {
 
         result = checker->check(this->env(), tasks[1]);
         this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber("3"));
+    });
+}
+
+TYPED_TEST(MdpPrctlModelCheckerTest, NegativeRewards) {
+    // Not every action is enabled in every state. A disabled action must not count as a choice whose value is zero or the state reward.
+    std::vector<std::pair<std::string, std::string>> formulasWithExpectedValues = {{"R{\"action\"}max=? [ C<=3 ]", "-17/3"},
+                                                                                   {"R{\"action\"}min=? [ C<=3 ]", "-6"},
+                                                                                   {"R{\"state\"}max=? [ C<=3 ]", "-14/3"},
+                                                                                   {"R{\"state\"}min=? [ C<=3 ]", "-6"},
+                                                                                   {"R{\"state\"}max=? [ I=1 ]", "-11/3"},
+                                                                                   {"R{\"state\"}min=? [ I=1 ]", "-5"},
+                                                                                   {"R{\"mixed\"}max=? [ C<=3 ]", "-5/3"},
+                                                                                   {"R{\"mixed\"}min=? [ C<=3 ]", "-2"},
+                                                                                   {"R{\"large\"}max=? [ C<=3 ]", "-2000000000000"},
+                                                                                   {"R{\"nonnegative\"}max=? [ C<=3 ]", "5"},
+                                                                                   {"R{\"nonnegative\"}min=? [ C<=3 ]", "14/3"},
+                                                                                   {"R{\"nonnegative\"}max=? [ F \"target\" ]", "5"},
+                                                                                   {"R{\"nonnegative\"}min=? [ F \"target\" ]", "14/3"}};
+    if (TypeParam::engine == MdpEngine::PrismDd || TypeParam::engine == MdpEngine::JaniDd) {
+        // In the other engines, some solution methods assume that reachability rewards are nonnegative.
+        formulasWithExpectedValues.insert(formulasWithExpectedValues.end(), {{"R{\"action\"}max=? [ F \"target\" ]", "-17/3"},
+                                                                             {"R{\"action\"}min=? [ F \"target\" ]", "-6"},
+                                                                             {"R{\"state\"}max=? [ F \"target\" ]", "-14/3"},
+                                                                             {"R{\"state\"}min=? [ F \"target\" ]", "-6"},
+                                                                             {"R{\"mixed\"}max=? [ F \"target\" ]", "-5/3"},
+                                                                             {"R{\"mixed\"}min=? [ F \"target\" ]", "-2"},
+                                                                             {"R{\"large\"}max=? [ F \"target\" ]", "-2000000000000"}});
+    }
+    std::string formulasString;
+    for (auto const& formulaWithExpectedValue : formulasWithExpectedValues) {
+        formulasString += formulaWithExpectedValue.first + "; ";
+    }
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/negative_rewards.nm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    ASSERT_EQ(formulasWithExpectedValues.size(), tasks.size());
+
+    // With CUDD, the relative termination criterion stops too early for negative values.
+    storm::Environment env = this->env();
+    env.solver().minMax().setRelativeTerminationCriterion(false);
+    env.solver().native().setRelativeTerminationCriterion(false);
+
+    this->execute(model, [&]() {
+        EXPECT_EQ(4ul, model->getNumberOfStates());
+        EXPECT_EQ(6ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
+        auto checker = this->createModelChecker(model);
+
+        for (uint64_t i = 0; i < tasks.size(); ++i) {
+            SCOPED_TRACE(formulasWithExpectedValues[i].first);
+            auto result = checker->check(env, tasks[i]);
+            this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber(formulasWithExpectedValues[i].second));
+        }
+    });
+}
+
+TYPED_TEST(MdpPrctlModelCheckerTest, LargeRewards) {
+    // The values exceed 10^11, which must not be confused with infinity.
+    std::vector<std::pair<std::string, std::string>> formulasWithExpectedValues = {{"R{\"state\"}min=? [ C<=3 ]", "2000000000001"},
+                                                                                   {"R{\"state\"}max=? [ C<=3 ]", "5000000000001"},
+                                                                                   {"R{\"action\"}min=? [ C<=3 ]", "2000000000000"},
+                                                                                   {"R{\"action\"}max=? [ C<=3 ]", "6000000000000"}};
+    if (TypeParam::engine != MdpEngine::Hybrid) {
+        // The hybrid engine ignores that [b] can lead to s=4, from where the target cannot be reached (#1273).
+        formulasWithExpectedValues.insert(formulasWithExpectedValues.end(),
+                                          {{"R{\"state\"}min=? [ F \"target\" ]", "2000000000001"}, {"R{\"action\"}min=? [ F \"target\" ]", "2000000000000"}});
+    }
+    std::string formulasString;
+    for (auto const& formulaWithExpectedValue : formulasWithExpectedValues) {
+        formulasString += formulaWithExpectedValue.first + "; ";
+    }
+    auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/large_rewards.nm", formulasString);
+    auto model = std::move(modelFormulas.first);
+    auto tasks = this->getTasks(modelFormulas.second);
+    ASSERT_EQ(formulasWithExpectedValues.size(), tasks.size());
+    this->execute(model, [&]() {
+        EXPECT_EQ(5ul, model->getNumberOfStates());
+        EXPECT_EQ(8ul, model->getNumberOfTransitions());
+        ASSERT_EQ(model->getType(), storm::models::ModelType::Mdp);
+        auto checker = this->createModelChecker(model);
+
+        for (uint64_t i = 0; i < tasks.size(); ++i) {
+            SCOPED_TRACE(formulasWithExpectedValues[i].first);
+            auto result = checker->check(this->env(), tasks[i]);
+            this->expectQuantitativeResultAtInitialState(model, result, this->parseNumber(formulasWithExpectedValues[i].second));
+        }
     });
 }
 
