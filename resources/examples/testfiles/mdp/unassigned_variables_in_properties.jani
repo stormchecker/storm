@@ -1,0 +1,153 @@
+{
+ "jani-version": 1,
+ "name": "unassigned_variables_in_properties",
+ "type": "mdp",
+ "features": [],
+ "actions": [
+  {
+   "name": "step"
+  }
+ ],
+ "constants": [
+  {
+   "name": "N",
+   "type": "int",
+   "value": 2
+  }
+ ],
+ "variables": [
+  {
+   "name": "x",
+   "type": {
+    "kind": "bounded",
+    "base": "int",
+    "lower-bound": 0,
+    "upper-bound": 3
+   },
+   "initial-value": "N"
+  },
+  {
+   "name": "b",
+   "type": "bool",
+   "initial-value": true
+  },
+  {
+   "name": "y",
+   "type": {
+    "kind": "bounded",
+    "base": "int",
+    "lower-bound": 0,
+    "upper-bound": 1
+   },
+   "initial-value": 0
+  }
+ ],
+ "properties": [
+  {
+   "name": "integer",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "values": {
+     "op": "Pmax",
+     "exp": {
+      "op": "U",
+      "left": true,
+      "right": {
+       "op": "=",
+       "left": {
+        "op": "+",
+        "left": "x",
+        "right": "y"
+       },
+       "right": 3
+      }
+     }
+    },
+    "states": {
+     "op": "initial"
+    }
+   }
+  },
+  {
+   "name": "integer_zero",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "values": {
+     "op": "Pmax",
+     "exp": {
+      "op": "U",
+      "left": true,
+      "right": {
+       "op": "=",
+       "left": "x",
+       "right": 0
+      }
+     }
+    },
+    "states": {
+     "op": "initial"
+    }
+   }
+  },
+  {
+   "name": "boolean",
+   "expression": {
+    "op": "filter",
+    "fun": "values",
+    "values": {
+     "op": "Pmax",
+     "exp": {
+      "op": "U",
+      "left": true,
+      "right": "b"
+     }
+    },
+    "states": {
+     "op": "initial"
+    }
+   }
+  }
+ ],
+ "automata": [
+  {
+   "name": "main",
+   "locations": [
+    {
+     "name": "l"
+    }
+   ],
+   "initial-locations": [
+    "l"
+   ],
+   "edges": [
+    {
+     "location": "l",
+     "action": "step",
+     "destinations": [
+      {
+       "location": "l",
+       "probability": {
+        "exp": 1
+       },
+       "assignments": [
+        {
+         "ref": "y",
+         "value": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "system": {
+  "elements": [
+   {
+    "automaton": "main"
+   }
+  ]
+ }
+}
