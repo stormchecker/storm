@@ -7,6 +7,7 @@
 #include "storm-parsers/parser/PrismParser.h"
 #include "storm/api/builder.h"
 #include "storm/api/properties.h"
+#include "storm/api/transformation.h"
 #include "storm/api/verification.h"
 #include "storm/builder/DdJaniModelBuilder.h"
 #include "storm/dd/Add.h"
@@ -15,6 +16,7 @@
 #include "storm/exceptions/WrongFormatException.h"
 #include "storm/languages/SymbolicModelDescription.h"
 #include "storm/languages/jani/Compositions.h"
+#include "storm/modelchecker/results/ExplicitQualitativeCheckResult.h"
 #include "storm/modelchecker/results/QuantitativeCheckResult.h"
 #include "storm/modelchecker/results/SymbolicQualitativeCheckResult.h"
 #include "storm/models/sparse/Mdp.h"
@@ -393,6 +395,106 @@ TYPED_TEST(DdJaniModelBuilderTest, Composition) {
                               storm::exceptions::WrongFormatException);
 }
 
+TYPED_TEST(DdJaniModelBuilderTest, SynchronizingWritersOfGlobalVariable) {
+    // Two synchronizing automata both have edges that write the global variable g, but these are enabled in different states.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/synchronizing_writers.jani");
+    auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+    ASSERT_EQ(1ul, formulas.size());
+    auto task = storm::api::createTask<double>(formulas.front(), true);
+
+    storm::builder::DdJaniModelBuilder<DdType, double> builder;
+    auto model = builder.build(env, modelAndProperties.first);
+    EXPECT_EQ(3ul, model->getNumberOfStates());
+    EXPECT_EQ(5ul, model->getNumberOfTransitions());
+    EXPECT_EQ(4ul, model->getNumberOfChoices());
+    auto result = storm::api::verifyWithDdEngine<DdType, double>(env, model, task);
+    ASSERT_NE(nullptr, result);
+    result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
+
+    auto sparseModel = storm::api::buildSparseModel<double>(modelAndProperties.first, storm::builder::BuilderOptions(formulas));
+    auto sparseResult = storm::api::verifyWithSparseEngine<double>(env, sparseModel, task);
+    ASSERT_NE(nullptr, sparseResult);
+    sparseResult->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(sparseModel->getInitialStates()));
+    double sparseValue = sparseResult->template asQuantitativeCheckResult<double>().getMax();
+    EXPECT_NEAR(0.5, sparseValue, 1e-6);
+    EXPECT_NEAR(sparseValue, result->template asQuantitativeCheckResult<double>().getMax(), 1e-6);
+
+    // Here, both automata write g in a state that is only reachable because one of them wrote g before.
+    auto janiModel = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/mdp/synchronizing_writers_same_state.jani").first;
+    STORM_SILENT_EXPECT_THROW(builder.build(env, janiModel), storm::exceptions::WrongFormatException);
+}
+
+TYPED_TEST(DdJaniModelBuilderTest, SynchronizingWritersOfGlobalVariableOtherModelTypes) {
+    // As above, but for the other model types. For DTMCs and CTMCs, the transitions of several edges or synchronization vectors may in addition be added up:
+    // - same_result: a synchronization vector with two alternating writers has the same result as another vector that writes g in the same state.
+    // - overlapping_edges: two edges of an automaton are enabled in a state, and only one of them writes g.
+    // - no_conflict: as before, and the automata both write g in a state that is only reachable if g changes when the other one of these edges is taken.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    struct ExpectedModel {
+        std::string file;
+        uint64_t states;
+        uint64_t transitions;
+        double value;
+    };
+    std::vector<ExpectedModel> const expectedModels = {
+        {"dtmc/synchronizing_writers.jani", 3, 4, 0.5},
+        {"ctmc/synchronizing_writers.jani", 3, 4, 0.5},
+        {"ma/synchronizing_writers.jani", 4, 6, 0.5},
+        {"dtmc/synchronizing_writers_same_result.jani", 4, 5, 0.5},
+        {"ctmc/synchronizing_writers_same_result.jani", 4, 5, 0.5},
+        {"dtmc/synchronizing_writers_overlapping_edges.jani", 2, 2, 0.0},
+        {"ctmc/synchronizing_writers_overlapping_edges.jani", 2, 2, 0.0},
+        {"dtmc/synchronizing_writers_no_conflict.jani", 2, 2, 0.0},
+        {"ctmc/synchronizing_writers_no_conflict.jani", 2, 2, 0.0},
+    };
+    for (auto const& expected : expectedModels) {
+        SCOPED_TRACE(expected.file);
+        storm::Environment env;
+        auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/" + expected.file);
+        auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+        ASSERT_EQ(1ul, formulas.size());
+        std::shared_ptr<storm::models::symbolic::Model<DdType>> model;
+        EXPECT_NO_THROW(model = (storm::api::buildSymbolicModel<DdType, double>(env, modelAndProperties.first, formulas)));
+        if (!model) {
+            continue;
+        }
+        EXPECT_EQ(expected.states, model->getNumberOfStates());
+        EXPECT_EQ(expected.transitions, model->getNumberOfTransitions());
+        if (model->getNumberOfStates() != expected.states || model->getNumberOfTransitions() != expected.transitions) {
+            // A wrong model may have rows that are not stochastic, which the translation does not support.
+            continue;
+        }
+
+        auto translatedModel = storm::api::transformSymbolicToSparseModel<DdType, double>(model, formulas);
+        auto sparseModel = storm::api::buildSparseModel<double>(modelAndProperties.first, storm::builder::BuilderOptions(formulas));
+        for (auto const& modelToCheck : {translatedModel, sparseModel}) {
+            auto result = storm::api::verifyWithSparseEngine<double>(env, modelToCheck, storm::api::createTask<double>(formulas.front(), true));
+            ASSERT_NE(nullptr, result);
+            result->filter(storm::modelchecker::ExplicitQualitativeCheckResult<double>(modelToCheck->getInitialStates()));
+            EXPECT_NEAR(expected.value, result->template asQuantitativeCheckResult<double>().getMax(), 1e-6);
+        }
+    }
+}
+
+TYPED_TEST(DdJaniModelBuilderTest, SynchronizingRewardPartiallyWrittenGlobalVariable) {
+    // The first automaton has a reward on its synchronizing edge. The second one writes the global variable g only in another state than the one in which
+    // the reward is obtained. There, g must not contribute to the exit rate of the second automaton, which is used to weigh the reward.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/ctmc/synchronizing_reward_global_variable.jani");
+    auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+    ASSERT_EQ(1ul, formulas.size());
+    auto model = storm::api::buildSymbolicModel<DdType, double>(env, modelAndProperties.first, formulas);
+    EXPECT_EQ(3ul, model->getNumberOfStates());
+    EXPECT_EQ(3ul, model->getNumberOfTransitions());
+    auto result = storm::api::verifyWithHybridEngine<DdType, double>(env, model, storm::api::createTask<double>(formulas.front(), true));
+    ASSERT_NE(nullptr, result);
+    result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
+    EXPECT_NEAR(1.0, result->template asQuantitativeCheckResult<double>().getMax(), 1e-6);
+}
+
 TYPED_TEST(DdJaniModelBuilderTest, InputEnabling) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     storm::Environment env;
@@ -475,6 +577,25 @@ TYPED_TEST(DdJaniModelBuilderTest, LocalTransientVariable) {
     auto model = builder.build(env, janiModel);
     EXPECT_EQ(3ul, model->getNumberOfStates());
     EXPECT_EQ(8ul, model->getNumberOfChoices());
+}
+
+TYPED_TEST(DdJaniModelBuilderTest, OverlappingEdgesGlobalVariable) {
+    // Three edges are enabled in the initial state, and only one of them writes the global variable g. Two edges have the same action; the third one has
+    // another action whose synchronization vector has the same result. If an edge that does not write g gets no identity for it, g can change.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    for (std::string const file : {"dtmc/overlapping_edges_global_variable.jani", "ctmc/overlapping_edges_global_variable.jani"}) {
+        auto modelAndProperties = storm::api::parseJaniModel(STORM_TEST_RESOURCES_DIR "/" + file);
+        auto formulas = storm::api::extractFormulasFromProperties(modelAndProperties.second);
+        ASSERT_EQ(1ul, formulas.size()) << file;
+        storm::Environment env;
+        auto model = storm::api::buildSymbolicModel<DdType, double>(env, modelAndProperties.first, formulas);
+        EXPECT_EQ(3ul, model->getNumberOfStates()) << file;
+        EXPECT_EQ(4ul, model->getNumberOfTransitions()) << file;
+        auto result = storm::api::verifyWithHybridEngine<DdType, double>(env, model, storm::api::createTask<double>(formulas.front(), true));
+        ASSERT_NE(nullptr, result) << file;
+        result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(model->getReachableStates(), model->getInitialStates()));
+        EXPECT_NEAR(1.0 / 3.0, result->template asQuantitativeCheckResult<double>().getMax(), 1e-6) << file;
+    }
 }
 
 TYPED_TEST(DdJaniModelBuilderTest, AssignmentLevels) {

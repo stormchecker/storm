@@ -1328,8 +1328,8 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         // Finally, combine (potentially) multiple action DDs.
         for (auto const& actionDds : actions) {
             ActionDd combinedAction;
-            if (actionDds.first == silentMarkovianActionIdentification) {
-                // For the Markovian transitions, we can simply add the actions.
+            if (this->model.getModelType() == storm::jani::ModelType::MA && actionDds.first == silentMarkovianActionIdentification) {
+                // For the Markovian transitions of MAs, we can simply add the actions, as these are silent and thus carry all global variables.
                 combinedAction = actionDds.second.front();
                 for (uint64_t i = 1; i < actionDds.second.size(); ++i) {
                     combinedAction = combinedAction.add(actionDds.second[i]);
@@ -1415,11 +1415,16 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
             for (auto const& actionIndexPair : actions) {
                 auto const& action = actionIndexPair.second.get();
 
+                // Global variables that the action does not write in a state are not constrained there. Hence, add their identities before summing up.
+                ActionDd actionWithIdentities = action;
+                addMissingGlobalVariableIdentities(actionWithIdentities);
+                auto const& actionTransitions = actionWithIdentities.transitions;
+
                 std::set<storm::expressions::Variable> columnVariablesToAbstract;
-                std::set_intersection(action.transitions.getContainedMetaVariables().begin(), action.transitions.getContainedMetaVariables().end(),
+                std::set_intersection(actionTransitions.getContainedMetaVariables().begin(), actionTransitions.getContainedMetaVariables().end(),
                                       this->variables.columnMetaVariables.begin(), this->variables.columnMetaVariables.end(),
                                       std::inserter(columnVariablesToAbstract, columnVariablesToAbstract.begin()));
-                auto actionExitRates = action.transitions.sumAbstract(columnVariablesToAbstract);
+                auto actionExitRates = actionTransitions.sumAbstract(columnVariablesToAbstract);
                 exitRates = exitRates.get() * actionExitRates;
 
                 if (!action.transientEdgeAssignments.empty()) {
@@ -1476,9 +1481,14 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
                 // to their writing fragments.
                 auto globalFragmentIt = globalVariableToWritingFragment.find(entry.first);
                 if (globalFragmentIt != globalVariableToWritingFragment.end()) {
-                    // If there is, take the conjunction of the entries and also of their versions without nondeterminism
-                    // variables.
-                    globalFragmentIt->second &= guardedWritingFragment;
+                    // If there is, the variable is written where one of the actions writes it. As before, restrict the previous
+                    // entry to the guard of the current action if the current action is not input enabled.
+                    if (!action.isInputEnabled()) {
+                        globalFragmentIt->second &= action.guard;
+                    }
+                    globalFragmentIt->second |= guardedWritingFragment;
+
+                    // It is illegal if two actions write it in the same state (where we abstract from the nondeterminism variables).
                     illegalFragment |=
                         globalVariableToWritingFragmentWithoutNondeterminism[entry.first] && guardedWritingFragment.existsAbstract(nondetVariables);
                     globalVariableToWritingFragmentWithoutNondeterminism[entry.first] |= guardedWritingFragment.existsAbstract(nondetVariables);
@@ -1553,6 +1563,8 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         STORM_LOG_TRACE("Combining unsynchronized actions.");
 
         if (this->model.getModelType() == storm::jani::ModelType::DTMC || this->model.getModelType() == storm::jani::ModelType::CTMC) {
+            addGlobalVariableIdentitiesWhereOthersWrite(actions);
+
             auto actionIt = actions.begin();
             ActionDd result(*actionIt);
 
@@ -1854,7 +1866,36 @@ class CombinedEdgesSystemComposer : public SystemComposer<Type, ValueType> {
         }
     }
 
-    ActionDd combineEdgesToActionDeterministic(std::vector<EdgeDd> const& edgeDds) {
+    /*!
+     * Prepares edges or actions whose transitions are added without a nondeterminism variable that tells them apart. The missing identities of
+     * global variables are added later, for all transitions of a state at once. Hence, if a global variable is written by some of the edges
+     * (actions) that are enabled in a state, the identity of the variable is already multiplied to the other ones here.
+     */
+    template<typename EdgeOrActionDd>
+    void addGlobalVariableIdentitiesWhereOthersWrite(std::vector<EdgeOrActionDd>& edgesOrActions) const {
+        std::map<storm::expressions::Variable, storm::dd::Bdd<Type>> variableToWritingFragment;
+        for (auto const& element : edgesOrActions) {
+            addToVariableWritingFragmentMap(variableToWritingFragment, element.variableToWritingFragment);
+        }
+
+        for (auto& element : edgesOrActions) {
+            for (auto const& [variable, writingFragment] : variableToWritingFragment) {
+                storm::dd::Bdd<Type> onlyOthersWrite = element.guard && writingFragment;
+                auto it = element.variableToWritingFragment.find(variable);
+                if (it != element.variableToWritingFragment.end()) {
+                    onlyOthersWrite &= !it->second;
+                }
+                if (!onlyOthersWrite.isZero()) {
+                    element.transitions *=
+                        onlyOthersWrite.ite(this->variables.variableToIdentityMap.at(variable), this->variables.manager->template getAddOne<ValueType>());
+                }
+            }
+        }
+    }
+
+    ActionDd combineEdgesToActionDeterministic(std::vector<EdgeDd> edgeDds) {
+        addGlobalVariableIdentitiesWhereOthersWrite(edgeDds);
+
         storm::dd::Bdd<Type> allGuards = this->variables.manager->getBddZero();
         storm::dd::Add<Type, ValueType> allTransitions = this->variables.manager->template getAddZero<ValueType>();
         storm::dd::Bdd<Type> temporary;
