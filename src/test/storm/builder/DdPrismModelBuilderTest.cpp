@@ -2,6 +2,10 @@
 #include "storm/environment/Environment.h"
 #include "test/storm_gtest.h"
 
+#include <algorithm>
+#include <fstream>
+#include <sstream>
+
 #include "storm-parsers/parser/PrismParser.h"
 #include "storm/builder/DdPrismModelBuilder.h"
 #include "storm/exceptions/WrongFormatException.h"
@@ -218,6 +222,54 @@ TYPED_TEST(DdPrismModelBuilderTest, Composition) {
     EXPECT_EQ(8ul, mdp->getNumberOfStates());
     EXPECT_EQ(21ul, mdp->getNumberOfTransitions());
     EXPECT_EQ(21ul, mdp->getNumberOfChoices());
+}
+
+TYPED_TEST(DdPrismModelBuilderTest, GlobalVariablesInInterleaving) {
+    // Two actions are interleaved, of which only one writes the global variable. The builder used to drop these writes if they occur in the second action,
+    // and to leave the variable unconstrained after the second action if they occur in the first.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    storm::languages::SymbolicModelDescription modelDescription =
+        storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/global_variable_labeled_action.pm");
+    storm::prism::Program program = modelDescription.preprocess().asPrismProgram();
+    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
+    EXPECT_EQ(6ul, model->getNumberOfStates());
+    EXPECT_EQ(9ul, model->getNumberOfTransitions());
+
+    modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/global_variable_interleaving.nm");
+    program = modelDescription.preprocess().asPrismProgram();
+    model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
+    EXPECT_EQ(6ul, model->getNumberOfStates());
+    EXPECT_EQ(9ul, model->getNumberOfTransitions());
+    ASSERT_TRUE(model->getType() == storm::models::ModelType::Mdp);
+    EXPECT_EQ(7ul, model->template as<storm::models::symbolic::Mdp<DdType>>()->getNumberOfChoices());
+}
+
+TYPED_TEST(DdPrismModelBuilderTest, GlobalVariablesInInterleavingOfThreeModules) {
+    // The result of interleaving two modules is interleaved with a third one. One module writes g, one writes h, and one writes no global variable. They
+    // take every position in the composition, which does not change the model.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    std::ifstream file(STORM_TEST_RESOURCES_DIR "/mdp/global_variable_interleaving_three_modules.nm");
+    std::stringstream input;
+    input << file.rdbuf();
+    std::string const modules = input.str().substr(0, input.str().find("system"));
+
+    std::vector<std::string> names = {"first", "second", "third"};
+    do {
+        for (bool const nestedLeft : {true, false}) {
+            std::string const composition =
+                nestedLeft ? "(" + names[0] + " ||| " + names[1] + ") ||| " + names[2] : names[0] + " ||| (" + names[1] + " ||| " + names[2] + ")";
+            SCOPED_TRACE(composition);
+            storm::prism::Program const program =
+                storm::parser::PrismParser::parseFromString(modules + "system " + composition + " endsystem\n", "three_modules.nm");
+            auto const model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
+            EXPECT_EQ(18ul, model->getNumberOfStates());
+            EXPECT_EQ(37ul, model->getNumberOfTransitions());
+            ASSERT_TRUE(model->getType() == storm::models::ModelType::Mdp);
+            EXPECT_EQ(25ul, model->template as<storm::models::symbolic::Mdp<DdType>>()->getNumberOfChoices());
+        }
+    } while (std::next_permutation(names.begin(), names.end()));
 }
 
 TYPED_TEST(DdPrismModelBuilderTest, UnboundedMdp) {

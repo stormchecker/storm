@@ -830,8 +830,8 @@ std::set<storm::expressions::Variable> DdPrismModelBuilder<Type, ValueType>::equ
     }
 
     std::set<storm::expressions::Variable> missingIdentitiesInAction2;
-    std::set_difference(globalVariablesInActionDd.begin(), globalVariablesInActionDd.end(), action1.assignedGlobalVariables.begin(),
-                        action1.assignedGlobalVariables.end(), std::inserter(missingIdentitiesInAction2, missingIdentitiesInAction2.begin()));
+    std::set_difference(globalVariablesInActionDd.begin(), globalVariablesInActionDd.end(), action2.assignedGlobalVariables.begin(),
+                        action2.assignedGlobalVariables.end(), std::inserter(missingIdentitiesInAction2, missingIdentitiesInAction2.begin()));
     for (auto const& variable : missingIdentitiesInAction2) {
         action2.transitionsDd *= generationInfo.variableToIdentityMap.at(variable);
     }
