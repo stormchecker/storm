@@ -193,33 +193,6 @@ TYPED_TEST(DdPrismModelBuilderTest, Mdp) {
     EXPECT_EQ(12ul, mdp->getNumberOfChoices());
 }
 
-TYPED_TEST(DdPrismModelBuilderTest, Composition) {
-    const storm::dd::DdType DdType = TestFixture::DdType;
-    storm::Environment env;
-
-    storm::languages::SymbolicModelDescription modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/system_composition.nm");
-    storm::prism::Program program = modelDescription.preprocess().asPrismProgram();
-
-    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
-
-    EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    std::shared_ptr<storm::models::symbolic::Mdp<DdType>> mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
-
-    EXPECT_EQ(21ul, mdp->getNumberOfStates());
-    EXPECT_EQ(61ul, mdp->getNumberOfTransitions());
-    EXPECT_EQ(61ul, mdp->getNumberOfChoices());
-
-    modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/system_composition2.nm");
-    program = modelDescription.preprocess().asPrismProgram();
-    model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
-    EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
-    mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
-
-    EXPECT_EQ(8ul, mdp->getNumberOfStates());
-    EXPECT_EQ(21ul, mdp->getNumberOfTransitions());
-    EXPECT_EQ(21ul, mdp->getNumberOfChoices());
-}
-
 TYPED_TEST(DdPrismModelBuilderTest, ActionRewardsWithGlobalVariables) {
     // Rewards of actions are weighed with the row sums of the action. An action that does not write the global variable must not count every value of it.
     const storm::dd::DdType DdType = TestFixture::DdType;
@@ -245,6 +218,33 @@ TYPED_TEST(DdPrismModelBuilderTest, ActionRewardsWithGlobalVariables) {
     EXPECT_EQ(3ul, model->getNumberOfStates());
     EXPECT_NEAR(0.25, getInitialReward(*model, "a"), 1e-6);
     EXPECT_NEAR(0.75, getInitialReward(*model, "b"), 1e-6);
+}
+
+TYPED_TEST(DdPrismModelBuilderTest, Composition) {
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+
+    storm::languages::SymbolicModelDescription modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/system_composition.nm");
+    storm::prism::Program program = modelDescription.preprocess().asPrismProgram();
+
+    std::shared_ptr<storm::models::symbolic::Model<DdType>> model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
+
+    EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
+    std::shared_ptr<storm::models::symbolic::Mdp<DdType>> mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+
+    EXPECT_EQ(21ul, mdp->getNumberOfStates());
+    EXPECT_EQ(61ul, mdp->getNumberOfTransitions());
+    EXPECT_EQ(61ul, mdp->getNumberOfChoices());
+
+    modelDescription = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/mdp/system_composition2.nm");
+    program = modelDescription.preprocess().asPrismProgram();
+    model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
+    EXPECT_TRUE(model->getType() == storm::models::ModelType::Mdp);
+    mdp = model->template as<storm::models::symbolic::Mdp<DdType>>();
+
+    EXPECT_EQ(8ul, mdp->getNumberOfStates());
+    EXPECT_EQ(21ul, mdp->getNumberOfTransitions());
+    EXPECT_EQ(21ul, mdp->getNumberOfChoices());
 }
 
 TYPED_TEST(DdPrismModelBuilderTest, UnboundedMdp) {
