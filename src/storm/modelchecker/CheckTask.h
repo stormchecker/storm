@@ -96,11 +96,9 @@ class CheckTask {
                 storm::logic::RewardOperatorFormula const& rewardOperatorFormula = formula.get().asRewardOperatorFormula();
                 this->rewardModel = rewardOperatorFormula.getOptionalRewardModelName();
 
-                if (rewardOperatorFormula.hasBound()) {
-                    if (storm::utility::isZero(rewardOperatorFormula.template getThresholdAs<ValueType>())) {
-                        this->qualitative = true;
-                    }
-                }
+                // A finite reward before hitting the target can be zero. A threshold of zero alone
+                // therefore does not justify replacing the remaining values by a positive placeholder.
+                this->qualitative = false;
             }
         }
     }

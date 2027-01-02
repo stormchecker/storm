@@ -618,7 +618,7 @@ SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeReachabi
 
     // Determine which states have reward zero
     storm::storage::BitVector rew0States;
-    if (env.modelchecker().isFilterRewZeroSet()) {
+    if (qualitative || env.modelchecker().isFilterRewZeroSet()) {
         rew0States = storm::utility::graph::performProb1(backwardTransitions, zeroRewardStatesGetter(), targetStates);
     } else {
         rew0States = targetStates;
