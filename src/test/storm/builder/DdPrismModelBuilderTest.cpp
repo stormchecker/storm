@@ -223,6 +223,33 @@ endmodule
     }
 }
 
+TYPED_TEST(DdPrismModelBuilderTest, RenamingMergesActions) {
+    // Renaming b to a merges two actions of the first module. The choice between them takes an additional nondeterminism variable.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    std::string const modules = R"(mdp
+module first
+  x : [0..2] init 0;
+  [a] x=0 -> (x'=1);
+  [b] x=0 -> (x'=2);
+endmodule
+module second
+  y : [0..1] init 0;
+  [a] y=0 -> (y'=1);
+endmodule
+)";
+    for (std::string const composition : {"(first || second) {b <- a}", "first {b <- a} || second"}) {
+        SCOPED_TRACE(composition);
+        auto const program = parseComposition(modules, composition);
+        auto const model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program)->template as<storm::models::symbolic::Mdp<DdType>>();
+        EXPECT_EQ(3ul, model->getNumberOfStates());
+        EXPECT_EQ(4ul, model->getNumberOfTransitions());
+        EXPECT_EQ(4ul, model->getNumberOfChoices());
+        EXPECT_NEAR(0.0, checkInitialState(*model, program, "Pmin=? [F x=1]"), 1e-6);
+        EXPECT_NEAR(1.0, checkInitialState(*model, program, "Pmax=? [F x=1]"), 1e-6);
+    }
+}
+
 TYPED_TEST(DdPrismModelBuilderTest, Mdp) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     storm::Environment env;

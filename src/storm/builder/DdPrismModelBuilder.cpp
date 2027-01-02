@@ -507,8 +507,14 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
             }
         }
 
+        // Combining two actions can take an additional nondeterminism variable.
+        uint_fast64_t numberOfUsedNondeterminismVariables = sub.numberOfUsedNondeterminismVariables;
+        for (auto const& action : actionIndexToDdMap) {
+            numberOfUsedNondeterminismVariables = std::max(numberOfUsedNondeterminismVariables, action.second.numberOfUsedNondeterminismVariables);
+        }
+
         return typename DdPrismModelBuilder<Type, ValueType>::ModuleDecisionDiagram(sub.independentAction, actionIndexToDdMap, sub.identity,
-                                                                                    sub.numberOfUsedNondeterminismVariables);
+                                                                                    numberOfUsedNondeterminismVariables);
     }
 
     /*!
