@@ -154,6 +154,26 @@ TYPED_TEST(SchedulerGenerationMdpPrctlModelCheckerTest, reachability) {
     EXPECT_EQ(0ull, scheduler2.getChoice(3).getDeterministicChoice());
 }
 
+TYPED_TEST(SchedulerGenerationMdpPrctlModelCheckerTest, minimizingUntil) {
+    using ValueType = typename TestFixture::ValueType;
+    auto [mdp, formulas] = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/until_scheduler.nm", R"(Pmin=? [!"bad" U "goal"])");
+    auto tasks = this->getTasks(formulas);
+    storm::modelchecker::SparseMdpPrctlModelChecker<storm::models::sparse::Mdp<ValueType>> checker(*mdp);
+    auto result = checker.check(this->env(), tasks[0]);
+    auto const& values = result->template asExplicitQuantitativeCheckResult<ValueType>();
+    EXPECT_EQ(this->parseNumber("0"), values[*mdp->getInitialStates().begin()]);
+    ASSERT_TRUE(values.hasScheduler());
+    auto const& scheduler = values.getScheduler();
+    ASSERT_FALSE(scheduler.isPartialScheduler());
+
+    // The scheduler must go through "bad", even though the only action there leads to "goal".
+    auto dtmc = mdp->applyScheduler(scheduler)->template as<storm::models::sparse::Dtmc<ValueType>>();
+    storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<ValueType>> inducedChecker(*dtmc);
+    tasks[0].setProduceSchedulers(false);
+    auto induced = inducedChecker.check(this->env(), tasks[0]);
+    EXPECT_EQ(this->parseNumber("0"), induced->template asExplicitQuantitativeCheckResult<ValueType>()[*dtmc->getInitialStates().begin()]);
+}
+
 TYPED_TEST(SchedulerGenerationMdpPrctlModelCheckerTest, total_reward) {
     typedef typename TestFixture::ValueType ValueType;
 

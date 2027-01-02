@@ -11,6 +11,7 @@
 #include "storm/storage/decomposition/StronglyConnectedComponent.h"
 #include "storm/storage/scheduler/Scheduler.h"
 #include "storm/storage/sparse/StateType.h"
+#include "storm/utility/OptionalRef.h"
 
 namespace storm {
 namespace storage {
@@ -337,15 +338,17 @@ void computeSchedulerRewInf(storm::storage::BitVector const& rewInfStates, storm
                             storm::storage::SparseMatrix<T> const& backwardTransitions, storm::storage::Scheduler<SchedulerValueType>& scheduler);
 
 /*!
- * Computes a scheduler for the given states that have a scheduler that has a probability 0.
+ * Computes a scheduler achieving probability zero for phi U psi.
  *
- * @param prob0EStates The states that have a scheduler achieving probablity 0.
+ * @param prob0EStates The states where probability zero is achievable.
  * @param transitionMatrix The transition matrix of the system.
- * @param scheduler The resulting scheduler for the prob0EStates States. The scheduler is not set at probGreater0A states.
+ * @param scheduler The scheduler to update at prob0EStates.
+ * @param phiStates States satisfying phi. If omitted, phi is true everywhere (reachability).
  */
 template<typename T, typename SchedulerValueType>
 void computeSchedulerProb0E(storm::storage::BitVector const& prob0EStates, storm::storage::SparseMatrix<T> const& transitionMatrix,
-                            storm::storage::Scheduler<SchedulerValueType>& scheduler);
+                            storm::storage::Scheduler<SchedulerValueType>& scheduler,
+                            storm::OptionalRef<storm::storage::BitVector const> phiStates = storm::NullRef);
 
 /*!
  * Computes a scheduler for the given prob1EStates such that in the induced system the given psiStates are reached with probability 1.
