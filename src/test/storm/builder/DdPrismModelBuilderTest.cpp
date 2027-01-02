@@ -1,4 +1,5 @@
 #include "storm-config.h"
+#include "storm-parsers/parser/FormulaParser.h"
 #include "storm/environment/Environment.h"
 #include "test/storm_gtest.h"
 
@@ -6,6 +7,9 @@
 #include "storm/builder/DdPrismModelBuilder.h"
 #include "storm/exceptions/WrongFormatException.h"
 #include "storm/languages/SymbolicModelDescription.h"
+#include "storm/modelchecker/prctl/SymbolicMdpPrctlModelChecker.h"
+#include "storm/modelchecker/results/SymbolicQualitativeCheckResult.h"
+#include "storm/modelchecker/results/SymbolicQuantitativeCheckResult.h"
 #include "storm/models/symbolic/Ctmc.h"
 #include "storm/models/symbolic/Dtmc.h"
 #include "storm/models/symbolic/Mdp.h"
@@ -116,6 +120,107 @@ TYPED_TEST(DdPrismModelBuilderTest, Ctmc) {
     model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program);
     EXPECT_EQ(66ul, model->getNumberOfStates());
     EXPECT_EQ(189ul, model->getNumberOfTransitions());
+}
+
+// Parses the program that consists of the given modules (with their declarations) and the given system composition.
+storm::prism::Program parseComposition(std::string const& modules, std::string const& composition) {
+    return storm::parser::PrismParser::parseFromString(modules + "system " + composition + " endsystem\n", "composition.nm");
+}
+
+// Retrieves the value of the given property in the initial state of the given MDP, which was built from the given program.
+template<storm::dd::DdType DdType>
+double checkInitialState(storm::models::symbolic::Mdp<DdType> const& mdp, storm::prism::Program const& program, std::string const& property) {
+    auto const formula = storm::parser::FormulaParser(program).parseSingleFormulaFromString(property);
+    storm::modelchecker::SymbolicMdpPrctlModelChecker<storm::models::symbolic::Mdp<DdType>> checker(mdp);
+    auto result = checker.check(storm::Environment(), storm::modelchecker::CheckTask<storm::logic::Formula, double>(*formula, true));
+    result->filter(storm::modelchecker::SymbolicQualitativeCheckResult<DdType>(mdp.getReachableStates(), mdp.getInitialStates()));
+    return result->template asSymbolicQuantitativeCheckResult<DdType, double>().getMin();
+}
+
+TYPED_TEST(DdPrismModelBuilderTest, SynchronizationNondeterminismOffset) {
+    // The first module has two choices for action a and synchronizes with the interleaving of the other two modules. The choice between these two has
+    // to be encoded with a different nondeterminism variable than the choice of the first module, no matter on which side they are.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    std::string modules = R"(mdp
+module first
+  x : [0..2] init 0;
+  [a] x=0 -> (x'=1);
+  [a] x=0 -> (x'=2);
+endmodule
+module second
+  y : [0..1] init 0;
+  [a] y=0 -> (y'=1);
+endmodule
+module third
+  z : [0..1] init 0;
+  [a] z=0 -> (z'=1);
+endmodule
+)";
+    for (std::string const composition : {"first || (second ||| third)", "(second ||| third) || first"}) {
+        SCOPED_TRACE(composition);
+        auto const program = parseComposition(modules, composition);
+        auto const model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program)->template as<storm::models::symbolic::Mdp<DdType>>();
+        EXPECT_EQ(5ul, model->getNumberOfStates());
+        EXPECT_EQ(8ul, model->getNumberOfTransitions());
+        EXPECT_EQ(8ul, model->getNumberOfChoices());
+        for (std::string const target : {"x=1 & y=1", "x=1 & z=1", "x=2 & y=1", "x=2 & z=1"}) {
+            EXPECT_NEAR(1.0, checkInitialState(*model, program, "Pmax=? [F " + target + "]"), 1e-6) << target;
+        }
+    }
+
+    // The first module has two choices only if the second one is not enabled, and the third module has two choices as well.
+    modules = R"(mdp
+module first
+  x : [0..3] init 0;
+  [a] x=0 -> (x'=1);
+  [a] x=1 -> (x'=2);
+  [a] x=1 -> (x'=3);
+endmodule
+module second
+  y : [0..1] init 0;
+  [a] x=0 & y=0 -> (y'=1);
+endmodule
+module third
+  z : [0..2] init 0;
+  [a] z=0 -> (z'=1);
+  [a] z=0 -> (z'=2);
+endmodule
+)";
+    for (std::string const composition : {"first || (second ||| third)", "(second ||| third) || first"}) {
+        SCOPED_TRACE(composition);
+        auto const program = parseComposition(modules, composition);
+        auto const model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program)->template as<storm::models::symbolic::Mdp<DdType>>();
+        EXPECT_EQ(8ul, model->getNumberOfStates());
+        EXPECT_EQ(13ul, model->getNumberOfTransitions());
+        EXPECT_EQ(13ul, model->getNumberOfChoices());
+        EXPECT_NEAR(1.0, checkInitialState(*model, program, "Pmax=? [F x=3 & z=2]"), 1e-6);
+    }
+
+    // The second module has one choice and must pass on which nondeterminism variables the first one uses.
+    modules = R"(mdp
+module first
+  x : [0..2] init 0;
+  [a] x=0 -> (x'=1);
+  [a] x=0 -> (x'=2);
+endmodule
+module second
+  [a] true -> true;
+endmodule
+module third
+  z : [0..2] init 0;
+  [a] z=0 -> (z'=1);
+  [a] z=0 -> (z'=2);
+endmodule
+)";
+    for (std::string const composition : {"first || (second || third)", "(first || second) || third"}) {
+        SCOPED_TRACE(composition);
+        auto const program = parseComposition(modules, composition);
+        auto const model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program)->template as<storm::models::symbolic::Mdp<DdType>>();
+        EXPECT_EQ(5ul, model->getNumberOfStates());
+        EXPECT_EQ(8ul, model->getNumberOfTransitions());
+        EXPECT_EQ(8ul, model->getNumberOfChoices());
+    }
 }
 
 TYPED_TEST(DdPrismModelBuilderTest, Mdp) {

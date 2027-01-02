@@ -939,7 +939,8 @@ typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram DdPrismMode
         for (auto const& commandDd : commandDds) {
             allCommands += commandDd.transitionsDd;
         }
-        return ActionDecisionDiagram(allGuards, allCommands, assignedGlobalVariables);
+        // No nondeterminism variables are used, but subsequent synchronizing actions need to start at the given offset.
+        return ActionDecisionDiagram(allGuards, allCommands, assignedGlobalVariables, nondeterminismVariableOffset);
     } else {
         // Calculate number of required variables to encode the nondeterminism.
         uint_fast64_t numberOfBinaryVariables = static_cast<uint_fast64_t>(std::ceil(std::log2(maxChoices)));
