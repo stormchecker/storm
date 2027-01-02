@@ -10,6 +10,7 @@
 #include "storm/exceptions/IllegalArgumentException.h"
 #include "storm/exceptions/InvalidPropertyException.h"
 #include "storm/logic/FragmentSpecification.h"
+#include "storm/modelchecker/helper/utility/ProbabilityBounds.h"
 #include "storm/modelchecker/results/ExplicitQualitativeCheckResult.h"
 #include "storm/modelchecker/results/ExplicitQuantitativeCheckResult.h"
 #include "storm/solver/stateelimination/ConditionalStateEliminator.h"
@@ -667,6 +668,12 @@ std::unique_ptr<CheckResult> SparseDtmcEliminationModelChecker<SparseDtmcModelTy
 
     STORM_LOG_THROW(this->getModel().getInitialStates().isSubsetOf(statesWithProbabilityGreater0), storm::exceptions::InvalidPropertyException,
                     "The condition of the conditional probability has zero probability.");
+
+    if (checkTask.isBoundSet()) {
+        if (auto decision = helper::getTrivialProbabilityResult(checkTask.getBound())) {
+            return std::make_unique<ExplicitQualitativeCheckResult<ValueType>>(initialState, *decision);
+        }
+    }
 
     // If the initial state is known to have probability 1 of satisfying the condition, we can apply regular model checking.
     if (this->getModel().getInitialStates().isSubsetOf(statesWithProbability1)) {

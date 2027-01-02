@@ -12,6 +12,7 @@
 #include "storm/modelchecker/helper/indefinitehorizon/visitingtimes/SparseDeterministicVisitingTimesHelper.h"
 #include "storm/modelchecker/helper/infinitehorizon/SparseDeterministicInfiniteHorizonHelper.h"
 #include "storm/modelchecker/helper/ltl/SparseLTLHelper.h"
+#include "storm/modelchecker/helper/utility/ProbabilityBounds.h"
 #include "storm/modelchecker/helper/utility/SetInformationFromCheckTask.h"
 #include "storm/modelchecker/prctl/helper/SparseDtmcPrctlHelper.h"
 #include "storm/modelchecker/prctl/helper/rewardbounded/QuantileHelper.h"
@@ -22,6 +23,7 @@
 #include "storm/models/sparse/Dtmc.h"
 #include "storm/solver/SolveGoal.h"
 #include "storm/utility/FilteredRewardModel.h"
+#include "storm/utility/graph.h"
 #include "storm/utility/macros.h"
 
 namespace storm {
@@ -496,6 +498,24 @@ std::unique_ptr<CheckResult> SparseDtmcPrctlModelChecker<SparseDtmcModelType>::c
         ExplicitQualitativeCheckResult<SolutionType> const& leftResult = leftResultPointer->template asExplicitQualitativeCheckResult<SolutionType>();
         ExplicitQualitativeCheckResult<SolutionType> const& rightResult = rightResultPointer->template asExplicitQualitativeCheckResult<SolutionType>();
 
+        if (checkTask.isBoundSet()) {
+            if (auto decision = helper::getTrivialProbabilityResult(checkTask.getBound())) {
+                auto const& condition = rightResult.getTruthValuesVector();
+                auto const& initial = this->getModel().getInitialStates();
+                storm::storage::BitVector allStates(condition.size(), true);
+                auto const backward = this->getModel().getBackwardTransitions();
+                auto const reachable = storm::utility::graph::performProbGreater0(backward, allStates, condition);
+                STORM_LOG_THROW(checkTask.isOnlyInitialStatesRelevantSet() ? initial.isSubsetOf(reachable) : !reachable.empty(),
+                                storm::exceptions::InvalidPropertyException,
+                                "Trying to compute an undefined conditional value: the condition is not reachable.");
+                // Preserve the usual comparison with positive infinity for states where the conditional value is undefined.
+                auto values = storm::storage::BitVector(condition.size(), *decision);
+                for (auto state : ~reachable) {
+                    values.set(state, checkTask.getBound().isLowerBound());
+                }
+                return std::make_unique<ExplicitQualitativeCheckResult<SolutionType>>(std::move(values));
+            }
+        }
         std::vector<ExtendedSolutionType> numericResult =
             storm::modelchecker::helper::SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeConditionalProbabilities(
                 env, storm::solver::SolveGoal<ValueType, SolutionType>(this->getModel(), checkTask), this->getModel().getTransitionMatrix(),
