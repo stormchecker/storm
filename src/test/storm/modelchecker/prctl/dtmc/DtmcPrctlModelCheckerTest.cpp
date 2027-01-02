@@ -731,6 +731,23 @@ typedef ::testing::Types<
 
 TYPED_TEST_SUITE(DtmcPrctlModelCheckerTest, TestingTypes, );
 
+TYPED_TEST(DtmcPrctlModelCheckerTest, ProbabilityThresholds) {
+    auto [model, formulas] =
+        this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/dtmc/die.pm", R"(P>-0.1 [F "one"]; P<=-0.1 [F "one"]; P>=1.1 [F "one"]; P<1.1 [F "one"];)"
+                                                                          // This threshold rounds to one in double precision.
+                                                                          R"(P<1+1/1000000000000000000 [F "done"]; P<1 [F "done"]; P>0 [F "one"])");
+    auto tasks = this->getTasks(formulas);
+    this->execute(model, [&]() {
+        auto checker = this->createModelChecker(model);
+        std::vector<bool> const expected{true, false, false, true, true, false, true};
+        ASSERT_EQ(expected.size(), tasks.size());
+        for (size_t i = 0; i < tasks.size(); ++i) {
+            auto result = checker->check(this->env(), tasks[i]);
+            EXPECT_EQ(expected[i], this->getQualitativeResultAtInitialState(model, result)) << tasks[i].getFormula();
+        }
+    });
+}
+
 TYPED_TEST(DtmcPrctlModelCheckerTest, Die) {
     std::string formulasString = "P=? [F \"one\"]";
     formulasString += "; P=? [F \"two\"]";

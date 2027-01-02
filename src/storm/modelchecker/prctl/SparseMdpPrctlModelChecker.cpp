@@ -12,6 +12,7 @@
 #include "storm/modelchecker/helper/finitehorizon/SparseStepBoundedHorizonHelper.h"
 #include "storm/modelchecker/helper/infinitehorizon/SparseNondeterministicInfiniteHorizonHelper.h"
 #include "storm/modelchecker/helper/ltl/SparseLTLHelper.h"
+#include "storm/modelchecker/helper/utility/ProbabilityBounds.h"
 #include "storm/modelchecker/helper/utility/SetInformationFromCheckTask.h"
 #include "storm/modelchecker/lexicographic/LexicographicModelChecking.h"
 #include "storm/modelchecker/multiobjective/MultiObjectiveModelChecking.h"
@@ -318,6 +319,30 @@ std::unique_ptr<CheckResult> SparseMdpPrctlModelChecker<SparseMdpModelType>::com
     if constexpr (storm::IsIntervalType<ValueType>) {
         STORM_LOG_THROW(false, exceptions::NotSupportedException, "Conditional Probabilities are not supported with interval models.");
     } else {
+        if (checkTask.isBoundSet()) {
+            if (auto decision = helper::getTrivialProbabilityResult(checkTask.getBound())) {
+                auto const& condition = rightResult.getTruthValuesVector();
+                auto const& initial = this->getModel().getInitialStates();
+                storm::storage::BitVector allStates(condition.size(), true);
+                auto const backward = this->getModel().getBackwardTransitions();
+                auto const reachable = storm::utility::graph::performProbGreater0(backward, allStates, condition);
+                STORM_LOG_THROW(initial.isSubsetOf(reachable), storm::exceptions::InvalidPropertyException,
+                                "Trying to compute undefined conditional probability: the condition has probability 0 under all policies.");
+                auto result = std::make_unique<ExplicitQualitativeCheckResult<SolutionType>>(*initial.begin(), *decision);
+                if (checkTask.isProduceSchedulersSet()) {
+                    // Any policy reaching the condition with positive probability witnesses the decision.
+                    auto scheduler = std::make_unique<storm::storage::Scheduler<SolutionType>>(condition.size());
+                    storm::utility::graph::computeSchedulerProbGreater0E(this->getModel().getTransitionMatrix(), backward, allStates, condition, *scheduler);
+                    for (auto state : allStates) {
+                        if (!scheduler->isChoiceSelected(state)) {
+                            scheduler->setChoice(0, state);
+                        }
+                    }
+                    result->setScheduler(std::move(scheduler));
+                }
+                return result;
+            }
+        }
         return storm::modelchecker::computeConditionalProbabilities(env, storm::solver::SolveGoal<ValueType, SolutionType>(this->getModel(), checkTask),
                                                                     checkTask.isProduceSchedulersSet(), this->getModel().getTransitionMatrix(),
                                                                     this->getModel().getBackwardTransitions(), leftResult.getTruthValuesVector(),

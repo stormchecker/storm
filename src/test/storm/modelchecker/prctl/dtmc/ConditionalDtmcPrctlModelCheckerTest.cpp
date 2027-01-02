@@ -11,6 +11,7 @@
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/logic/Formulas.h"
 #include "storm/modelchecker/prctl/SparseDtmcPrctlModelChecker.h"
+#include "storm/modelchecker/results/ExplicitQualitativeCheckResult.h"
 #include "storm/modelchecker/results/ExplicitQuantitativeCheckResult.h"
 #include "storm/models/sparse/StandardRewardModel.h"
 
@@ -220,6 +221,14 @@ TYPED_TEST(ConditionalDtmcPrctlModelCheckerTest, ConditionalUnreachableFromIniti
     storm::modelchecker::ExplicitQuantitativeCheckResult<ValueType>& quantitativeResult1 = result->asExplicitQuantitativeCheckResult<ValueType>();
     EXPECT_NEAR(storm::utility::one<ValueType>(), quantitativeResult1[*dtmc->getStates("start").begin()], this->precision());
     EXPECT_EQ(storm::utility::positiveInfinity<ValueType>(), quantitativeResult1[*initialStatesWithoutCondition.begin()]);
+
+    formula = formulaParser.parseSingleFormulaFromString(R"(P<1.1 [F "target" || F "condition"])");
+    STORM_SILENT_EXPECT_THROW(checker.check(this->env(), storm::modelchecker::CheckTask<storm::logic::Formula, ValueType>(*formula, true)),
+                              storm::exceptions::InvalidPropertyException);
+    result = checker.check(this->env(), *formula);
+    auto const& decision = result->asExplicitQualitativeCheckResult<ValueType>();
+    EXPECT_TRUE(decision[*dtmc->getStates("start").begin()]);
+    EXPECT_FALSE(decision[*initialStatesWithoutCondition.begin()]);
 
     formula = formulaParser.parseSingleFormulaFromString("R=? [F \"target\" || F \"condition\"]");
 

@@ -8,6 +8,7 @@
 #include "storm/environment/modelchecker/ConditionalModelCheckerEnvironment.h"
 #include "storm/environment/modelchecker/ModelCheckerEnvironment.h"
 #include "storm/environment/solver/MinMaxSolverEnvironment.h"
+#include "storm/exceptions/InvalidPropertyException.h"
 #include "storm/modelchecker/prctl/SparseDtmcPrctlModelChecker.h"
 #include "storm/modelchecker/prctl/SparseMdpPrctlModelChecker.h"
 #include "storm/modelchecker/results/ExplicitQualitativeCheckResult.h"
@@ -306,6 +307,41 @@ TYPED_TEST(ConditionalMdpPrctlModelCheckerTest, consensus) {
     EXPECT_FALSE(qualResult[*mdp->getInitialStates().begin()]);
     qualResult = checker.check(this->env(), tasks[7])->template asExplicitQualitativeCheckResult<ValueType>();
     EXPECT_TRUE(qualResult[*mdp->getInitialStates().begin()]);
+}
+
+TYPED_TEST(ConditionalMdpPrctlModelCheckerTest, OutOfRangeThresholds) {
+    using ValueType = typename TestFixture::ValueType;
+    auto program = storm::parser::PrismParser::parseFromString(R"(mdp
+module main
+    x : [0..3] init 0;
+    [] x=0 -> (x'=3);
+    [] x=0 -> (x'=1);
+    [] x=1 -> 0.5 : (x'=2) + 0.5 : (x'=3);
+    [] x>=2 -> true;
+endmodule
+)",
+                                                               "<no filename>");
+    auto [mdp, formulas] = this->buildModelFormulas(program,
+                                                    "Pmax>=-0.1 [F x=2 || F x=1];"
+                                                    "Pmin<-0.1 [F x=2 || F x=1];"
+                                                    "Pmax>1.1 [F x=2 || F x=1];"
+                                                    "Pmin<=1.1 [F x=2 || F x=1];"
+                                                    "Pmax>=-0.1 [F x=2 || F false];");
+    auto tasks = this->getTasks(formulas);
+    storm::modelchecker::SparseMdpPrctlModelChecker<storm::models::sparse::Mdp<ValueType>> checker(*mdp);
+    auto initial = *mdp->getInitialStates().begin();
+    tasks[0].setProduceSchedulers(true);
+    auto result = checker.check(this->env(), tasks[0]);
+    auto const& decision = result->template asExplicitQualitativeCheckResult<ValueType>();
+    EXPECT_TRUE(decision[initial]);
+    ASSERT_TRUE(decision.hasScheduler());
+    EXPECT_FALSE(decision.getScheduler().isPartialScheduler());
+    // Only the second choice reaches the condition.
+    EXPECT_EQ(1u, decision.getScheduler().getChoice(initial).getDeterministicChoice());
+    EXPECT_FALSE(checker.check(this->env(), tasks[1])->asQualitativeCheckResult().existsTrue());
+    EXPECT_FALSE(checker.check(this->env(), tasks[2])->asQualitativeCheckResult().existsTrue());
+    EXPECT_TRUE(checker.check(this->env(), tasks[3])->asQualitativeCheckResult().forallTrue());
+    STORM_SILENT_EXPECT_THROW(checker.check(this->env(), tasks[4]), storm::exceptions::InvalidPropertyException);
 }
 
 TYPED_TEST(ConditionalMdpPrctlModelCheckerTest, simple) {

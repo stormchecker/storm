@@ -14,6 +14,7 @@
 #include "storm/exceptions/NotImplementedException.h"
 #include "storm/exceptions/UnexpectedException.h"
 #include "storm/logic/FormulaInformation.h"
+#include "storm/modelchecker/helper/utility/ProbabilityBounds.h"
 #include "storm/modelchecker/results/ExplicitQuantitativeCheckResult.h"
 #include "storm/modelchecker/results/QualitativeCheckResult.h"
 #include "storm/modelchecker/results/SymbolicQuantitativeCheckResult.h"
@@ -359,9 +360,23 @@ template<typename ModelType>
 std::unique_ptr<CheckResult> AbstractModelChecker<ModelType>::checkProbabilityOperatorFormula(
     Environment const& env, CheckTask<storm::logic::ProbabilityOperatorFormula, SolutionType> const& checkTask) {
     storm::logic::ProbabilityOperatorFormula const& stateFormula = checkTask.getFormula();
+    // Conditional probabilities first need to establish that the condition is reachable.
+    bool const conditional = stateFormula.getSubformula().isConditionalProbabilityFormula();
+    if (checkTask.isBoundSet() && !conditional && !checkTask.isProduceSchedulersSet() && !checkTask.isProduceCertificateSet()) {
+        if (auto decision = helper::getTrivialProbabilityResult(checkTask.getBound())) {
+            storm::logic::BooleanLiteralFormula literal(*decision);
+            // Only use a constant result if the engine can represent truth values for all states.
+            if (this->canHandle(literal)) {
+                return this->checkBooleanLiteralFormula(env, checkTask.substituteFormula(literal));
+            }
+        }
+    }
     std::unique_ptr<CheckResult> result = this->computeProbabilities(env, checkTask.substituteFormula(stateFormula.getSubformula()));
 
     if (checkTask.isBoundSet()) {
+        if (conditional && result->isQualitative()) {
+            return result;
+        }
         STORM_LOG_THROW(result->isQuantitative(), storm::exceptions::InvalidOperationException,
                         "Unable to perform comparison operation on non-quantitative result.");
         return result->asQuantitativeCheckResult<SolutionType>().compareAgainstBound(checkTask.getBoundComparisonType(), checkTask.getBoundThreshold());
