@@ -363,9 +363,16 @@ std::unique_ptr<CheckResult> SparseDtmcPrctlModelChecker<SparseDtmcModelType>::c
             STORM_LOG_THROW(false, storm::exceptions::NotImplementedException, "Certificates are not implemented for this value type.");
         }
     }
+    // For nonnegative rewards the zero set is determined by the graph. Numerical iteration can leave a small positive residual.
+    bool qualitative = checkTask.isQualitativeSet();
+    if constexpr (!storm::IsIntervalType<ValueType> && !std::is_same_v<ValueType, storm::RationalFunction>) {
+        if (checkTask.isBoundSet() && storm::utility::isZero(checkTask.getBoundThreshold())) {
+            qualitative = !rewardModel.get().hasNegativeRewards();
+        }
+    }
     auto ret = storm::modelchecker::helper::SparseDtmcPrctlHelper<ValueType, RewardModelType, SolutionType>::computeReachabilityRewards(
         env, storm::solver::SolveGoal<ValueType, SolutionType>(this->getModel(), checkTask), this->getModel().getTransitionMatrix(),
-        this->getModel().getBackwardTransitions(), rewardModel.get(), subResult.getTruthValuesVector(), checkTask.isQualitativeSet(), checkTask.getHint());
+        this->getModel().getBackwardTransitions(), rewardModel.get(), subResult.getTruthValuesVector(), qualitative, checkTask.getHint());
     auto result = std::make_unique<ExplicitQuantitativeCheckResult<SolutionType>>(std::move(ret.values));
     result->setBounds(std::move(ret.solutionBounds));
     return result;

@@ -731,6 +731,21 @@ typedef ::testing::Types<
 
 TYPED_TEST_SUITE(DtmcPrctlModelCheckerTest, TestingTypes, );
 
+TYPED_TEST(DtmcPrctlModelCheckerTest, ZeroReachabilityReward) {
+    auto [model, formulas] =
+        this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/dtmc/zero_reachability_reward.pm", "R<=0 [F s=1]; R>0 [F s=1]; R<=0 [F s=2]; R>0 [F s=2]");
+    auto tasks = this->getTasks(formulas);
+    this->execute(model, [&]() {
+        auto checker = this->createModelChecker(model);
+        std::vector<bool> const expected{true, false, false, true};
+        ASSERT_EQ(expected.size(), tasks.size());
+        for (size_t i = 0; i < tasks.size(); ++i) {
+            auto result = checker->check(this->env(), tasks[i]);
+            EXPECT_EQ(expected[i], this->getQualitativeResultAtInitialState(model, result)) << tasks[i].getFormula();
+        }
+    });
+}
+
 TYPED_TEST(DtmcPrctlModelCheckerTest, Die) {
     std::string formulasString = "P=? [F \"one\"]";
     formulasString += "; P=? [F \"two\"]";

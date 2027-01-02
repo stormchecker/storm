@@ -897,6 +897,21 @@ STORM_EXPENSIVE_TYPED_TEST(MdpPrctlModelCheckerTest, consensus) {
     });
 }
 
+TYPED_TEST(MdpPrctlModelCheckerTest, ZeroReachabilityReward) {
+    auto [model, formulas] = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/zero_reachability_reward.nm",
+                                                      "Rmin<=0 [F s=1]; Rmin>0 [F s=1]; Rmax<=0 [F s=1]; Rmax>0 [F s=1]");
+    auto tasks = this->getTasks(formulas);
+    this->execute(model, [&]() {
+        auto checker = this->createModelChecker(model);
+        std::vector<bool> const expected{true, false, false, true};
+        ASSERT_EQ(expected.size(), tasks.size());
+        for (size_t i = 0; i < tasks.size(); ++i) {
+            auto result = checker->check(this->env(), tasks[i]);
+            EXPECT_EQ(expected[i], this->getQualitativeResultAtInitialState(model, result)) << tasks[i].getFormula();
+        }
+    });
+}
+
 TYPED_TEST(MdpPrctlModelCheckerTest, TinyRewards) {
     std::string formulasString = "Rmin=? [F \"target\"]";
     auto modelFormulas = this->buildModelFormulas(STORM_TEST_RESOURCES_DIR "/mdp/tiny_rewards.nm", formulasString);
