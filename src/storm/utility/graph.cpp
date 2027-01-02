@@ -481,19 +481,22 @@ std::pair<storm::dd::Bdd<Type>, storm::dd::Bdd<Type>> performProb01(storm::model
 }
 
 template<typename T, typename SchedulerValueType>
-void computeSchedulerStayingInStates(storm::storage::BitVector const& states, storm::storage::SparseMatrix<T> const& transitionMatrix,
-                                     storm::storage::Scheduler<SchedulerValueType>& scheduler, boost::optional<storm::storage::BitVector> const& rowFilter) {
+static void computeSchedulerStayingInStatesImpl(storm::storage::BitVector const& states, storm::storage::SparseMatrix<T> const& transitionMatrix,
+                                                storm::storage::Scheduler<SchedulerValueType>& scheduler,
+                                                boost::optional<storm::storage::BitVector> const& rowFilter,
+                                                storm::OptionalRef<storm::storage::BitVector const> phiStates) {
     std::vector<uint_fast64_t> const& nondeterministicChoiceIndices = transitionMatrix.getRowGroupIndices();
 
     for (uint64_t state : states) {
+        // Outside phi the until objective has already failed. These states remain valid successors of other probability-zero states.
+        bool const mustStay = !phiStates || phiStates->get(state);
         [[maybe_unused]] bool setValue{false};
         for (auto choice : transitionMatrix.getRowGroupIndices(state)) {
             if (rowFilter && !rowFilter->get(choice)) {
                 continue;
             }
             auto const row = transitionMatrix.getRow(choice);
-            bool const allSuccessorsInStates = std::all_of(row.begin(), row.end(), [&states](auto const& entry) { return states.get(entry.getColumn()); });
-            if (allSuccessorsInStates) {
+            if (!mustStay || std::all_of(row.begin(), row.end(), [&states](auto const& entry) { return states.get(entry.getColumn()); })) {
                 for (uint_fast64_t memState = 0; memState < scheduler.getNumberOfMemoryStates(); ++memState) {
                     scheduler.setChoice(choice - nondeterministicChoiceIndices[state], state, memState);
                 }
@@ -503,6 +506,12 @@ void computeSchedulerStayingInStates(storm::storage::BitVector const& states, st
         }
         STORM_LOG_ASSERT(setValue, "Expected that at least one action for state " << state << " stays within the selected state");
     }
+}
+
+template<typename T, typename SchedulerValueType>
+void computeSchedulerStayingInStates(storm::storage::BitVector const& states, storm::storage::SparseMatrix<T> const& transitionMatrix,
+                                     storm::storage::Scheduler<SchedulerValueType>& scheduler, boost::optional<storm::storage::BitVector> const& rowFilter) {
+    computeSchedulerStayingInStatesImpl(states, transitionMatrix, scheduler, rowFilter, storm::NullRef);
 }
 
 template<typename T, typename SchedulerValueType>
@@ -585,8 +594,8 @@ void computeSchedulerProbGreater0E(storm::storage::SparseMatrix<T> const& transi
 
 template<typename T, typename SchedulerValueType>
 void computeSchedulerProb0E(storm::storage::BitVector const& prob0EStates, storm::storage::SparseMatrix<T> const& transitionMatrix,
-                            storm::storage::Scheduler<SchedulerValueType>& scheduler) {
-    computeSchedulerStayingInStates(prob0EStates, transitionMatrix, scheduler);
+                            storm::storage::Scheduler<SchedulerValueType>& scheduler, storm::OptionalRef<storm::storage::BitVector const> phiStates) {
+    computeSchedulerStayingInStatesImpl(prob0EStates, transitionMatrix, scheduler, boost::none, phiStates);
 }
 
 template<typename T, typename SchedulerValueType>
@@ -1946,8 +1955,11 @@ template void computeSchedulerProbGreater0E(storm::storage::SparseMatrix<double>
                                             storm::storage::BitVector const& psiStates, storm::storage::Scheduler<double>& scheduler,
                                             boost::optional<storm::storage::BitVector> const& rowFilter);
 
+template void computeSchedulerStayingInStates(storm::storage::BitVector const& states, storm::storage::SparseMatrix<double> const& transitionMatrix,
+                                              storm::storage::Scheduler<double>& scheduler, boost::optional<storm::storage::BitVector> const& rowFilter);
+
 template void computeSchedulerProb0E(storm::storage::BitVector const& prob0EStates, storm::storage::SparseMatrix<double> const& transitionMatrix,
-                                     storm::storage::Scheduler<double>& scheduler);
+                                     storm::storage::Scheduler<double>& scheduler, storm::OptionalRef<storm::storage::BitVector const> phiStates);
 
 template void computeSchedulerRewInf(storm::storage::BitVector const& rewInfStates, storm::storage::SparseMatrix<double> const& transitionMatrix,
                                      storm::storage::SparseMatrix<double> const& backwardTransitions, storm::storage::Scheduler<double>& scheduler);
@@ -2096,8 +2108,14 @@ template void computeSchedulerProbGreater0E(storm::storage::SparseMatrix<storm::
                                             storm::storage::Scheduler<storm::RationalNumber>& scheduler,
                                             boost::optional<storm::storage::BitVector> const& rowFilter);
 
+template void computeSchedulerStayingInStates(storm::storage::BitVector const& states,
+                                              storm::storage::SparseMatrix<storm::RationalNumber> const& transitionMatrix,
+                                              storm::storage::Scheduler<storm::RationalNumber>& scheduler,
+                                              boost::optional<storm::storage::BitVector> const& rowFilter);
+
 template void computeSchedulerProb0E(storm::storage::BitVector const& prob0EStates, storm::storage::SparseMatrix<storm::RationalNumber> const& transitionMatrix,
-                                     storm::storage::Scheduler<storm::RationalNumber>& scheduler);
+                                     storm::storage::Scheduler<storm::RationalNumber>& scheduler,
+                                     storm::OptionalRef<storm::storage::BitVector const> phiStates);
 
 template void computeSchedulerRewInf(storm::storage::BitVector const& rewInfStates, storm::storage::SparseMatrix<storm::RationalNumber> const& transitionMatrix,
                                      storm::storage::SparseMatrix<storm::RationalNumber> const& backwardTransitions,
@@ -2227,8 +2245,11 @@ template void computeSchedulerProbGreater0E(storm::storage::SparseMatrix<storm::
                                             storm::storage::BitVector const& phiStates, storm::storage::BitVector const& psiStates,
                                             storm::storage::Scheduler<double>& scheduler, boost::optional<storm::storage::BitVector> const& rowFilter);
 
+template void computeSchedulerStayingInStates(storm::storage::BitVector const& states, storm::storage::SparseMatrix<storm::Interval> const& transitionMatrix,
+                                              storm::storage::Scheduler<double>& scheduler, boost::optional<storm::storage::BitVector> const& rowFilter);
+
 template void computeSchedulerProb0E(storm::storage::BitVector const& prob0EStates, storm::storage::SparseMatrix<storm::Interval> const& transitionMatrix,
-                                     storm::storage::Scheduler<double>& scheduler);
+                                     storm::storage::Scheduler<double>& scheduler, storm::OptionalRef<storm::storage::BitVector const> phiStates);
 
 template void computeSchedulerRewInf(storm::storage::BitVector const& rewInfStates, storm::storage::SparseMatrix<storm::Interval> const& transitionMatrix,
                                      storm::storage::SparseMatrix<storm::Interval> const& backwardTransitions, storm::storage::Scheduler<double>& scheduler);
@@ -2358,9 +2379,15 @@ template void computeSchedulerProbGreater0E(storm::storage::SparseMatrix<storm::
                                             storm::storage::Scheduler<storm::RationalNumber>& scheduler,
                                             boost::optional<storm::storage::BitVector> const& rowFilter);
 
+template void computeSchedulerStayingInStates(storm::storage::BitVector const& states,
+                                              storm::storage::SparseMatrix<storm::RationalInterval> const& transitionMatrix,
+                                              storm::storage::Scheduler<storm::RationalNumber>& scheduler,
+                                              boost::optional<storm::storage::BitVector> const& rowFilter);
+
 template void computeSchedulerProb0E(storm::storage::BitVector const& prob0EStates,
                                      storm::storage::SparseMatrix<storm::RationalInterval> const& transitionMatrix,
-                                     storm::storage::Scheduler<storm::RationalNumber>& scheduler);
+                                     storm::storage::Scheduler<storm::RationalNumber>& scheduler,
+                                     storm::OptionalRef<storm::storage::BitVector const> phiStates);
 
 template void computeSchedulerRewInf(storm::storage::BitVector const& rewInfStates,
                                      storm::storage::SparseMatrix<storm::RationalInterval> const& transitionMatrix,
