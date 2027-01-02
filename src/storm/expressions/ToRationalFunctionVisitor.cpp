@@ -47,6 +47,18 @@ boost::any ToRationalFunctionVisitor<RationalFunctionType>::visit(BinaryNumerica
             return firstOperandAsRationalFunction * secondOperandAsRationalFunction;
         case BinaryNumericalFunctionExpression::OperatorType::Divide:
             return firstOperandAsRationalFunction / secondOperandAsRationalFunction;
+        case BinaryNumericalFunctionExpression::OperatorType::Modulo: {
+            STORM_LOG_THROW(storm::utility::isConstant(firstOperandAsRationalFunction) && storm::utility::isConstant(secondOperandAsRationalFunction),
+                            storm::exceptions::InvalidArgumentException, "Symbolic modulo cannot be translated into a rational function.");
+            auto const dividend = storm::utility::convertNumber<storm::RationalNumber>(firstOperandAsRationalFunction);
+            auto const divisor = storm::utility::convertNumber<storm::RationalNumber>(secondOperandAsRationalFunction);
+            STORM_LOG_THROW(storm::utility::isInteger(dividend) && storm::utility::isInteger(divisor), storm::exceptions::InvalidArgumentException,
+                            "Modulo requires integer operands.");
+            STORM_LOG_THROW(divisor > 0, storm::exceptions::InvalidArgumentException, "Modulo requires a positive divisor.");
+            storm::RationalNumber const quotient = dividend / divisor;
+            storm::RationalNumber const remainder = dividend - divisor * storm::utility::floor(quotient);
+            return storm::utility::convertNumber<RationalFunctionType>(remainder);
+        }
         case BinaryNumericalFunctionExpression::OperatorType::Power: {
             STORM_LOG_THROW(storm::utility::isInteger(secondOperandAsRationalFunction), storm::exceptions::InvalidArgumentException,
                             "Exponent of power operator must be an integer but is " << secondOperandAsRationalFunction << ".");

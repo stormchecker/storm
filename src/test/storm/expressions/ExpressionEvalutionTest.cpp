@@ -5,6 +5,7 @@
 #include "storm/adapters/RationalNumberAdapter.h"
 #include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/expressions/Expression.h"
+#include "storm/expressions/ExpressionEvaluator.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/expressions/ExprtkExpressionEvaluator.h"
 #include "storm/expressions/OperatorType.h"
@@ -93,6 +94,29 @@ TEST(ExpressionEvaluation, NegativeModulo) {
     EXPECT_DOUBLE_EQ(0, multiple.evaluateAsDouble());
     EXPECT_EQ(0, multiple.simplify().evaluateAsInt());
     EXPECT_EQ(0, evaluator.asInt(multiple));
+}
+
+TEST(ExpressionEvaluation, RationalFunctionModulo) {
+    auto manager = std::make_shared<storm::expressions::ExpressionManager>();
+    auto x = manager->declareIntegerVariable("moduloOperand");
+    storm::expressions::ExpressionEvaluator<storm::RationalFunction> evaluator(*manager);
+    auto four = manager->integer(4);
+    auto half = manager->integer(1) / manager->integer(2);
+    STORM_SILENT_EXPECT_THROW(evaluator.asRational(half % four), storm::exceptions::InvalidArgumentException);
+    auto dividend = x.getExpression() % four;
+    auto divisor = four % x.getExpression();
+    STORM_SILENT_EXPECT_THROW(evaluator.asRational(dividend), storm::exceptions::InvalidArgumentException);
+    STORM_SILENT_EXPECT_THROW(evaluator.asRational(divisor), storm::exceptions::InvalidArgumentException);
+
+    for (int64_t value : {-3, 0}) {
+        evaluator.setIntegerValue(x, value);
+        STORM_SILENT_EXPECT_THROW(evaluator.asRational(divisor), storm::exceptions::InvalidArgumentException);
+    }
+    evaluator.setIntegerValue(x, -7);
+    EXPECT_EQ(evaluator.asRational(manager->integer(1)), evaluator.asRational(dividend));
+    EXPECT_EQ(evaluator.asRational(manager->integer(0)), evaluator.asRational(manager->integer(-4) % four));
+    evaluator.setIntegerValue(x, 3);
+    EXPECT_EQ(evaluator.asRational(manager->integer(1)), evaluator.asRational(divisor));
 }
 
 TEST(ExpressionEvaluation, NonpositiveModuloDivisor) {
