@@ -504,6 +504,30 @@ TEST(EliminationLinearEquationSolver, AbsorbingSinkReachability) {
     testEliminationWithAbsorbingStates<storm::RationalNumber>({{{1, half}}, {{2, one}}, {{1, one}}}, {half, zero, zero}, {half, zero, zero});
 }
 
+TEST(TopologicalLinearEquationSolver, ZeroRewardComponent) {
+    // The second SCC has a zero right-hand side. Its exact zero solution must not prevent
+    // the first SCC from reporting bounds for its nonzero solution.
+    storm::storage::SparseMatrixBuilder<double> builder(4, 4, 5);
+    builder.addNextValue(0, 1, 0.5);
+    builder.addNextValue(0, 2, 0.25);
+    builder.addNextValue(1, 0, 0.5);
+    builder.addNextValue(2, 3, 0.5);
+    builder.addNextValue(3, 2, 0.5);
+    auto env = NativeDoubleOptimisticValueIterationEnvironment::createEnvironment();
+    env.solver().setLinearEquationSolverType(storm::solver::EquationSolverType::Topological);
+    env.solver().topological().setUnderlyingEquationSolverType(storm::solver::EquationSolverType::Native);
+    env.solver().native().setRelativeTerminationCriterion(true);
+    auto solver = storm::solver::GeneralLinearEquationSolverFactory<double>().create(env, builder.build());
+    solver->setLowerBound(0.0);
+    std::vector<double> x(4);
+    ASSERT_TRUE(solver->solveEquations(env, x, {0.75, 0.0, 0.0, 0.0}));
+    ASSERT_TRUE(solver->hasSolutionLowerBounds());
+    ASSERT_TRUE(solver->hasSolutionUpperBounds());
+    EXPECT_TRUE(solver->getSolutionBounds().encloses({1.0, 0.5, 0.0, 0.0}));
+    EXPECT_DOUBLE_EQ(0.0, solver->getSolutionUpperBounds()[2]);
+    EXPECT_DOUBLE_EQ(0.0, solver->getSolutionUpperBounds()[3]);
+}
+
 TEST(TopologicalLinearEquationSolver, UnderlyingSolverPrecision) {
     using storm::solver::EquationSolverType;
     storm::Environment env;
