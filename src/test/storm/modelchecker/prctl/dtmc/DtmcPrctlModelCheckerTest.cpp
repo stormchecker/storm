@@ -731,6 +731,31 @@ typedef ::testing::Types<
 
 TYPED_TEST_SUITE(DtmcPrctlModelCheckerTest, TestingTypes, );
 
+TEST(SoundDtmcRewards, TopologicalDefaultSolver) {
+#ifndef STORM_HAVE_SMT_SOLVER
+    GTEST_SKIP() << "No SMT solver available.";
+#endif
+    auto program = storm::api::parseProgram(STORM_TEST_RESOURCES_DIR "/dtmc/die.pm");
+    auto formulas = storm::api::extractFormulasFromProperties(storm::api::parsePropertiesForPrismProgram(R"(R=? [F "done"])", program));
+    auto model = storm::api::buildSparseModel<double>(program, formulas)->as<storm::models::sparse::Dtmc<double>>();
+    storm::modelchecker::SparseDtmcPrctlModelChecker<storm::models::sparse::Dtmc<double>> checker(*model);
+    storm::Environment env;
+    env.solver().setForceSoundness(true);
+    env.solver().topological().setUnderlyingEquationSolverType(storm::solver::EquationSolverType::Gmmxx, true);
+    auto result = checker.check(env, storm::modelchecker::CheckTask<>(*formulas.front(), true));
+    auto const& values = result->asExplicitQuantitativeCheckResult<double>();
+    ASSERT_TRUE(values.hasLowerBounds());
+    ASSERT_TRUE(values.hasUpperBounds());
+    auto const initial = *model->getInitialStates().begin();
+    double const expected = 11.0 / 3.0;
+    EXPECT_LE(values.getLowerBoundVector()[initial], expected);
+    EXPECT_GE(values.getUpperBoundVector()[initial], expected);
+    double const precision = storm::utility::convertNumber<double>(env.solver().native().getPrecision());
+    double const deviation = precision * values[initial] / (1.0 - precision);
+    EXPECT_GE(values.getLowerBoundVector()[initial], values[initial] - deviation);
+    EXPECT_LE(values.getUpperBoundVector()[initial], values[initial] + deviation);
+}
+
 TYPED_TEST(DtmcPrctlModelCheckerTest, Die) {
     std::string formulasString = "P=? [F \"one\"]";
     formulasString += "; P=? [F \"two\"]";

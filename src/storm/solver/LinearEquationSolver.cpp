@@ -167,33 +167,17 @@ std::unique_ptr<LinearEquationSolver<storm::RationalFunction>> GeneralLinearEqua
 
 template<typename ValueType>
 std::unique_ptr<LinearEquationSolver<ValueType>> GeneralLinearEquationSolverFactory<ValueType>::create(Environment const& env) const {
-    EquationSolverType type = env.solver().getLinearEquationSolverType();
-
     if constexpr (storm::IsIntervalType<ValueType>) {
         STORM_LOG_THROW(false, storm::exceptions::NotImplementedException, "We have not implemented interval-based linear equation solvers.");
     }
 
-    // Adjust the solver type if none was specified and we want sound/exact computations
-    if (env.solver().isForceExact() && type != EquationSolverType::Native && type != EquationSolverType::Eigen && type != EquationSolverType::Elimination &&
-        type != EquationSolverType::Topological && type != EquationSolverType::Acyclic) {
-        if (env.solver().isLinearEquationSolverTypeSetFromDefaultValue()) {
-            type = EquationSolverType::Eigen;
-            STORM_LOG_INFO(
-                "Selecting '" + toString(type) +
-                "' as the linear equation solver to guarantee exact results. If you want to override this, please explicitly specify a different solver.");
-        } else {
-            STORM_LOG_WARN("The selected solver does not yield exact results.");
-        }
-    } else if (env.solver().isForceSoundness() && type != EquationSolverType::Native && type != EquationSolverType::Eigen &&
-               type != EquationSolverType::Elimination && type != EquationSolverType::Topological && type != EquationSolverType::Acyclic) {
-        if (env.solver().isLinearEquationSolverTypeSetFromDefaultValue()) {
-            type = EquationSolverType::Native;
-            STORM_LOG_INFO(
-                "Selecting '" + toString(type) +
-                "' as the linear equation solver to guarantee sound results. If you want to override this, please explicitly specify a different solver.");
-        } else {
-            STORM_LOG_WARN("The selected solver does not yield sound results.");
-        }
+    auto const configuredType = env.solver().getLinearEquationSolverType();
+    auto const type = env.solver().resolveLinearEquationSolverType(configuredType, env.solver().isLinearEquationSolverTypeSetFromDefaultValue());
+    if (type != configuredType) {
+        STORM_LOG_INFO("Selecting '" << toString(type) << "' as the linear equation solver to guarantee " << (env.solver().isForceExact() ? "exact" : "sound")
+                                     << " results. If you want to override this, please explicitly specify a different solver.");
+    } else if (type == EquationSolverType::Gmmxx && (env.solver().isForceExact() || env.solver().isForceSoundness())) {
+        STORM_LOG_WARN("The selected solver does not yield " << (env.solver().isForceExact() ? "exact" : "sound") << " results.");
     }
 
     std::unique_ptr<LinearEquationSolver<ValueType>> result;

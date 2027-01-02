@@ -204,6 +204,19 @@ bool SolverEnvironment::isSmtSolverTypeSetFromDefaultValue() const {
     return smtSolverTypeSetFromDefault;
 }
 
+storm::solver::EquationSolverType SolverEnvironment::resolveLinearEquationSolverType(storm::solver::EquationSolverType type, bool isSetFromDefault) const {
+    using storm::solver::EquationSolverType;
+    if (isSetFromDefault && type == EquationSolverType::Gmmxx) {
+        if (isForceExact()) {
+            return EquationSolverType::Eigen;
+        }
+        if (isForceSoundness()) {
+            return EquationSolverType::Native;
+        }
+    }
+    return type;
+}
+
 std::pair<boost::optional<storm::RationalNumber>, boost::optional<bool>> SolverEnvironment::getPrecisionOfLinearEquationSolver(
     storm::solver::EquationSolverType const& solverType) const {
     std::pair<boost::optional<storm::RationalNumber>, boost::optional<bool>> result;
@@ -221,7 +234,8 @@ std::pair<boost::optional<storm::RationalNumber>, boost::optional<bool>> SolverE
         case storm::solver::EquationSolverType::Elimination:
             break;
         case storm::solver::EquationSolverType::Topological:
-            result = getPrecisionOfLinearEquationSolver(topological().getUnderlyingEquationSolverType());
+            result = getPrecisionOfLinearEquationSolver(
+                resolveLinearEquationSolverType(topological().getUnderlyingEquationSolverType(), topological().isUnderlyingEquationSolverTypeSetFromDefault()));
             break;
         default:
             STORM_LOG_THROW(false, storm::exceptions::UnexpectedException, "The selected solver type is unknown.");

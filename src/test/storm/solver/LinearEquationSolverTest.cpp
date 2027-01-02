@@ -504,6 +504,22 @@ TEST(EliminationLinearEquationSolver, AbsorbingSinkReachability) {
     testEliminationWithAbsorbingStates<storm::RationalNumber>({{{1, half}}, {{2, one}}, {{1, one}}}, {half, zero, zero}, {half, zero, zero});
 }
 
+TEST(TopologicalLinearEquationSolver, UnderlyingSolverPrecision) {
+    using storm::solver::EquationSolverType;
+    storm::Environment env;
+    auto& solver = env.solver();
+    solver.topological().setUnderlyingEquationSolverType(EquationSolverType::Gmmxx, true);
+    solver.native().setPrecision(storm::utility::convertNumber<storm::RationalNumber, std::string>("1e-8"));
+    auto const precision = [&]() { return solver.getPrecisionOfLinearEquationSolver(EquationSolverType::Topological); };
+    EXPECT_EQ(precision(), solver.getPrecisionOfLinearEquationSolver(EquationSolverType::Gmmxx));
+    solver.setForceSoundness(true);
+    EXPECT_EQ(precision(), solver.getPrecisionOfLinearEquationSolver(EquationSolverType::Native));
+    solver.native().setRelativeTerminationCriterion(false);
+    EXPECT_EQ(precision(), solver.getPrecisionOfLinearEquationSolver(EquationSolverType::Native));
+    solver.topological().setUnderlyingEquationSolverType(EquationSolverType::Gmmxx, false);
+    EXPECT_EQ(precision(), solver.getPrecisionOfLinearEquationSolver(EquationSolverType::Gmmxx));
+}
+
 TEST(NativeLinearEquationSolver, SoundMethodsTerminateEarly) {
     // State 0 has value 1 but converges slowly due to its self-loop, state 1 has value 0.5.
     // The thresholds are already met after the first iteration, so every sound method should stop far from convergence.
