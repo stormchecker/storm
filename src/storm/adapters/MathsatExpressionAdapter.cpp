@@ -7,6 +7,7 @@
 #include "storm/adapters/RationalNumberAdapter.h"
 #include "storm/exceptions/ExpressionEvaluationException.h"
 #include "storm/exceptions/InvalidTypeException.h"
+#include "storm/exceptions/NotImplementedException.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/expressions/Expressions.h"
 #include "storm/utility/NumberTraits.h"
@@ -123,13 +124,17 @@ boost::any MathsatExpressionAdapter::visit(storm::expressions::BinaryNumericalFu
             }
             return result;
         case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Modulo:
+            STORM_LOG_THROW(expression.getFirstOperand()->hasIntegerType() && expression.getSecondOperand()->hasIntegerType(),
+                            storm::exceptions::NotImplementedException, "MathSAT only supports integer modulo operands.");
+            STORM_LOG_THROW(!expression.getSecondOperand()->containsVariables(), storm::exceptions::NotImplementedException,
+                            "MathSAT requires a constant modulo divisor.");
             modulus = expression.getSecondOperand()->evaluateAsInt();
-            STORM_LOG_THROW(modulus > 0, storm::exceptions::ExpressionEvaluationException, "Cannot evaluate expression with negative modulus.");
+            STORM_LOG_THROW(modulus > 0, storm::exceptions::ExpressionEvaluationException, "Modulo requires a positive divisor.");
 
             freshAuxiliaryVariable = manager.declareFreshVariable(manager.getIntegerType(), true);
             modVariable = msat_make_constant(env, createVariable(freshAuxiliaryVariable));
 
-            gmpModulus = typename storm::NumberTraits<storm::GmpRationalNumber>::IntegerType(static_cast<unsigned>(modulus));
+            gmpModulus = typename storm::NumberTraits<storm::GmpRationalNumber>::IntegerType(std::to_string(modulus));
 
             // Create the constraint that fixes the value of the fresh variable.
             additionalConstraints.push_back(msat_make_int_modular_congruence(env, gmpModulus.get_mpz_t(), modVariable, leftResult));

@@ -263,6 +263,14 @@ boost::any Z3ExpressionAdapter::visit(storm::expressions::BinaryNumericalFunctio
         case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Power:
             result = pw(leftResult, rightResult);
             break;
+        case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Modulo: {
+            STORM_LOG_THROW(leftResult.is_int() && rightResult.is_int(), storm::exceptions::NotImplementedException,
+                            "Cannot translate expression " << expression << ": modulo is only supported for integer operands.");
+            STORM_LOG_THROW(expression.getSecondOperand()->containsVariables() || expression.getSecondOperand()->evaluateAsInt() > 0,
+                            storm::exceptions::ExpressionEvaluationException, "Modulo requires a positive divisor in " << expression << ".");
+            result = z3::expr(context, Z3_mk_mod(context, leftResult, rightResult));
+            break;
+        }
         default:
             STORM_LOG_THROW(false, storm::exceptions::ExpressionEvaluationException,
                             "Cannot evaluate expression: unknown numerical binary operator '" << static_cast<int>(expression.getOperatorType())

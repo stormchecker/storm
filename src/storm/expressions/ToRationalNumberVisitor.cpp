@@ -67,6 +67,12 @@ boost::any ToRationalNumberVisitor<RationalNumberType>::visit(BinaryNumericalFun
         case BinaryNumericalFunctionExpression::OperatorType::Max:
             result = std::max(firstOperandAsRationalNumber, secondOperandAsRationalNumber);
             return result;
+        case BinaryNumericalFunctionExpression::OperatorType::Modulo: {
+            STORM_LOG_THROW(secondOperandAsRationalNumber > 0, storm::exceptions::InvalidArgumentException, "Modulo requires a positive divisor.");
+            RationalNumberType quotient = firstOperandAsRationalNumber / secondOperandAsRationalNumber;
+            result = firstOperandAsRationalNumber - secondOperandAsRationalNumber * storm::utility::floor(quotient);
+            return result;
+        }
         case BinaryNumericalFunctionExpression::OperatorType::Power: {
             STORM_LOG_THROW(storm::utility::isInteger(secondOperandAsRationalNumber), storm::exceptions::InvalidArgumentException,
                             "Exponent of power operator must be an integer.");

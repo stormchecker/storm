@@ -3,6 +3,7 @@
 
 #include "storm-parsers/parser/PrismParser.h"
 #include "storm/builder/ExplicitModelBuilder.h"
+#include "storm/exceptions/InvalidArgumentException.h"
 #include "storm/exceptions/WrongFormatException.h"
 #include "storm/expressions/ExpressionManager.h"
 #include "storm/generator/PrismNextStateGenerator.h"
@@ -44,6 +45,27 @@ TEST_F(ExplicitPrismModelBuilderTest, Dtmc) {
     model = storm::builder::ExplicitModelBuilder<double>(program).build();
     EXPECT_EQ(1728ul, model->getNumberOfStates());
     EXPECT_EQ(2505ul, model->getNumberOfTransitions());
+}
+
+TEST_F(ExplicitPrismModelBuilderTest, InitialStatesWithModulo) {
+    storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/init_modulo.pm");
+    std::shared_ptr<storm::models::sparse::Model<double>> model = storm::builder::ExplicitModelBuilder<double>(program).build();
+    EXPECT_EQ(7ul, model->getNumberOfStates());
+    EXPECT_EQ(7ul, model->getNumberOfTransitions());
+    EXPECT_EQ(4ul, model->getInitialStates().getNumberOfSetBits());
+}
+
+TEST_F(ExplicitPrismModelBuilderTest, ModuloDivisorDomain) {
+    auto build = [](std::string const& domain) {
+        auto program = storm::parser::PrismParser::parseFromString(
+            "dtmc module m x : [-4..0]; y : " + domain + "; [] true -> true; endmodule init y=2 & mod(x,y)=0 endinit", "modulo.pm");
+        return storm::builder::ExplicitModelBuilder<double>(program).build();
+    };
+    STORM_SILENT_EXPECT_THROW(build("[-1..3]"), storm::exceptions::InvalidArgumentException);
+    STORM_SILENT_EXPECT_THROW(build("[0..3]"), storm::exceptions::InvalidArgumentException);
+#ifndef STORM_DEFAULT_SMT_SOLVER_MATHSAT
+    EXPECT_EQ(3ul, build("[1..3]")->getNumberOfStates());
+#endif
 }
 
 TEST_F(ExplicitPrismModelBuilderTest, Ctmc) {

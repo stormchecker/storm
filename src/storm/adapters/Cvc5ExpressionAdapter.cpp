@@ -420,6 +420,14 @@ boost::any Cvc5ExpressionAdapter::visit(storm::expressions::BinaryNumericalFunct
         case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Power:
             result = this->termManager.mkTerm(cvc5::Kind::POW, {leftResult, rightResult});
             break;
+        case storm::expressions::BinaryNumericalFunctionExpression::OperatorType::Modulo: {
+            STORM_LOG_THROW(leftResult.getSort().isInteger() && rightResult.getSort().isInteger(), storm::exceptions::NotImplementedException,
+                            "Cannot translate expression " << expression << ": modulo is only supported for integer operands.");
+            STORM_LOG_THROW(expression.getSecondOperand()->containsVariables() || expression.getSecondOperand()->evaluateAsInt() > 0,
+                            storm::exceptions::ExpressionEvaluationException, "Modulo requires a positive divisor in " << expression << ".");
+            result = this->termManager.mkTerm(cvc5::Kind::INTS_MODULUS, {leftResult, rightResult});
+            break;
+        }
         default:
             STORM_LOG_THROW(false, storm::exceptions::ExpressionEvaluationException,
                             "Cannot evaluate expression: unknown numerical binary operator '" << static_cast<int>(expression.getOperatorType())

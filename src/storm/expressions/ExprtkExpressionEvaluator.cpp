@@ -6,6 +6,7 @@
 #include "storm/adapters/RationalFunctionAdapter.h"
 #include "storm/exceptions/UnexpectedException.h"
 #include "storm/expressions/ExpressionManager.h"
+#include "storm/expressions/Modulo.h"
 #include "storm/utility/macros.h"
 
 namespace storm {
@@ -23,6 +24,7 @@ ExprtkExpressionEvaluatorBase<RationalType>::ExprtkExpressionEvaluatorBase(storm
     //   ERR000 - Current stack depth X exceeds maximum allowed stack depth of Y
     // on some models.
     parser->settings().set_max_stack_depth(10000);
+    symbolTable->add_function("storm_mod", static_cast<double (*)(double, double)>(&positiveModulo));
     for (auto const& variableTypePair : manager) {
         if (variableTypePair.second.isBooleanType()) {
             symbolTable->add_variable("v" + std::to_string(variableTypePair.first.getIndex()), this->booleanValues[variableTypePair.first.getOffset()]);

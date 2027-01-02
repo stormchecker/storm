@@ -453,6 +453,7 @@ Expression sign(Expression const& first);
 Expression floor(Expression const& first);
 Expression ceil(Expression const& first);
 Expression round(Expression const& first);
+/// Nonnegative modulo. The dividend may be negative and the divisor must be strictly positive.
 Expression modulo(Expression const& first, Expression const& second);
 Expression logarithm(Expression const& first, Expression const& second);
 Expression cos(Expression const& first);
