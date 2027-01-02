@@ -5,6 +5,7 @@
 
 #include "storm-parsers/parser/PrismParser.h"
 #include "storm/builder/DdPrismModelBuilder.h"
+#include "storm/exceptions/NotSupportedException.h"
 #include "storm/exceptions/WrongFormatException.h"
 #include "storm/languages/SymbolicModelDescription.h"
 #include "storm/modelchecker/prctl/SymbolicMdpPrctlModelChecker.h"
@@ -247,6 +248,48 @@ endmodule
         EXPECT_EQ(4ul, model->getNumberOfChoices());
         EXPECT_NEAR(0.0, checkInitialState(*model, program, "Pmin=? [F x=1]"), 1e-6);
         EXPECT_NEAR(1.0, checkInitialState(*model, program, "Pmax=? [F x=1]"), 1e-6);
+    }
+}
+
+TYPED_TEST(DdPrismModelBuilderTest, SynchronizingWritersAfterRenaming) {
+    // After renaming b to a, two modules write g under action a. Hence, they must not take the action together.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    auto build = [](std::string const& modules, std::string const& composition) {
+        return storm::builder::DdPrismModelBuilder<DdType>().build(storm::Environment(), parseComposition(modules, composition));
+    };
+    auto getModules = [](std::string const& type, std::string const& guard1, std::string const& guard3) {
+        return type + R"(
+global g : [0..2] init 0;
+module first
+  x : [0..1] init 0;
+  [b] x=0 & )" +
+               guard1 +
+               R"( -> 1 : (x'=1) & (g'=2);
+endmodule
+module second
+  y : [0..1] init 0;
+  [a] y=0 -> 1 : (y'=1);
+  [] y=0 -> 1 : (y'=1);
+endmodule
+module third
+  z : [0..1] init 0;
+  [a] z=0 & )" +
+               guard3 +
+               R"( -> 1 : (z'=1) & (g'=1);
+endmodule
+)";
+    };
+    for (std::string const type : {"dtmc", "mdp"}) {
+        SCOPED_TRACE(type);
+        std::string const modules = getModules(type, "true", "true");
+        STORM_SILENT_EXPECT_THROW(build(modules, "(second ||| first {b <- a}) || third"), storm::exceptions::NotSupportedException);
+        STORM_SILENT_EXPECT_THROW(build(modules, "third || (second ||| first {b <- a})"), storm::exceptions::NotSupportedException);
+        STORM_SILENT_EXPECT_THROW(build(modules, "(second || third) || first {b <- a}"), storm::exceptions::NotSupportedException);
+
+        // The third module is only enabled together with the first one in unreachable states.
+        EXPECT_EQ(2ul, build(getModules(type, "true", "g=1"), "(second || third) || first {b <- a}")->getNumberOfStates());
+        // The guards exclude that the two writing commands are taken together.
+        EXPECT_EQ(2ul, build(getModules(type, "g=0", "g=1"), "(second || third) || first {b <- a}")->getNumberOfStates());
     }
 }
 

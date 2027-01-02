@@ -124,6 +124,9 @@ class DdPrismModelBuilder<Type, ValueType>::GenerationInformation {
     std::set<storm::expressions::Variable> columnMetaVariables;
     std::shared_ptr<std::map<storm::expressions::Variable, storm::expressions::Variable>> variableToColumnMetaVariableMap;
 
+    // For synchronized actions of which both sides assign the same global variable: the states in which the synchronization loses transitions.
+    std::vector<std::pair<uint_fast64_t, storm::dd::Bdd<Type>>> conflictingStates;
+
     // All pairs of row/column meta variables.
     std::vector<std::pair<storm::expressions::Variable, storm::expressions::Variable>> rowColumnMetaVariablePairs;
 
@@ -518,6 +521,41 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
     }
 
     /*!
+     * Stores the states in which synchronizing the given actions loses transitions because both assign or keep the same global variable in different ways.
+     * Whether such a state is reachable is checked later. The program ensures that only one module assigns a global variable under an action name, but this
+     * does not hold after renaming actions.
+     */
+    void checkAssignedGlobalVariables(uint_fast64_t actionIndex, typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram const& action1,
+                                      typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram const& action2) const {
+        std::set<storm::expressions::Variable> sharedVariables;
+        for (auto const& variable : action1.assignedGlobalVariables) {
+            if (action2.assignedGlobalVariables.count(variable) > 0) {
+                sharedVariables.insert(generationInfo.variableToColumnMetaVariableMap->at(variable));
+            }
+        }
+        if (sharedVariables.empty()) {
+            return;
+        }
+
+        // Determine for each action and state the values that the shared variables can have after the action.
+        auto getValues = [this, &sharedVariables](typename DdPrismModelBuilder<Type, ValueType>::ActionDecisionDiagram const& action) {
+            std::set<storm::expressions::Variable> variablesToAbstract;
+            for (auto const& variable : action.transitionsDd.getContainedMetaVariables()) {
+                if (generationInfo.rowMetaVariables.count(variable) == 0 && sharedVariables.count(variable) == 0) {
+                    variablesToAbstract.insert(variable);
+                }
+            }
+            return action.transitionsDd.notZero().existsAbstract(variablesToAbstract);
+        };
+        storm::dd::Bdd<Type> values1 = getValues(action1);
+        storm::dd::Bdd<Type> values2 = getValues(action2);
+
+        // The actions agree in a state if there are as many common values as there are pairs of values.
+        auto count = [&sharedVariables](storm::dd::Bdd<Type> const& values) { return values.template toAdd<uint_fast64_t>().sumAbstract(sharedVariables); };
+        generationInfo.conflictingStates.emplace_back(actionIndex, !count(values1 && values2).equals(count(values1) * count(values2)));
+    }
+
+    /*!
      * Composes the given modules while synchronizing over the provided action indices. As a result, the first
      * module is modified in place and will contain the composition after a call to this method.
      */
@@ -545,6 +583,7 @@ class ModuleComposer : public storm::prism::CompositionVisitor {
                     action.second = emptyAction;
                 } else {
                     // Otherwise, the actions of the modules are synchronized.
+                    checkAssignedGlobalVariables(action.first, action.second, right.synchronizingActionToDecisionDiagramMap[action.first]);
                     action.second = DdPrismModelBuilder<Type, ValueType>::combineSynchronizingActions(
                         action.second, right.synchronizingActionToDecisionDiagramMap[action.first]);
                 }
@@ -1456,6 +1495,12 @@ std::shared_ptr<storm::models::symbolic::Model<Type, ValueType>> DdPrismModelBui
     storm::dd::Bdd<Type> reachableStates = storm::utility::dd::computeReachableStates<Type>(initialStates, transitionMatrixBdd, generationInfo.rowMetaVariables,
                                                                                             generationInfo.columnMetaVariables)
                                                .first;
+    for (auto const& [actionIndex, states] : generationInfo.conflictingStates) {
+        STORM_LOG_THROW((reachableStates && !terminalStatesBdd && states).isZero(), storm::exceptions::NotSupportedException,
+                        "Cannot synchronize on action '" << program.getActionName(actionIndex)
+                                                         << "': after renaming, commands on both sides assign the same global variable.");
+    }
+
     storm::dd::Add<Type, ValueType> reachableStatesAdd = reachableStates.template toAdd<ValueType>();
     transitionMatrix *= reachableStatesAdd;
     if (system.stateActionDd) {
