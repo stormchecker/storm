@@ -48,7 +48,8 @@ storm::Environment TopologicalLinearEquationSolver<ValueType>::getEnvironmentFor
                                                 env.solver().topological().isUnderlyingEquationSolverTypeSetFromDefault());
     if (adaptPrecision) {
         STORM_LOG_ASSERT(this->longestSccChainSize, "Did not compute the longest SCC chain size although it is needed.");
-        auto subEnvPrec = subEnv.solver().getPrecisionOfLinearEquationSolver(subEnv.solver().getLinearEquationSolverType());
+        // The topological precision accounts for the solver factory's fallback when the underlying solver is selected by default.
+        auto subEnvPrec = subEnv.solver().getPrecisionOfLinearEquationSolver(EquationSolverType::Topological);
         storm::RationalNumber const prec = subEnvPrec.first.get();
         storm::RationalNumber divisor = storm::utility::convertNumber<storm::RationalNumber>(this->longestSccChainSize.get());
         if (subEnvPrec.second.is_initialized() && subEnvPrec.second.get()) {
@@ -66,8 +67,7 @@ bool TopologicalLinearEquationSolver<ValueType>::internalSolveEquations(Environm
                                                                         std::vector<ValueType> const& b) const {
     // For sound computations we need to increase the precision in each SCC
     bool needAdaptPrecision =
-        env.solver().isForceSoundness() &&
-        env.solver().getPrecisionOfLinearEquationSolver(env.solver().topological().getUnderlyingEquationSolverType()).first.is_initialized();
+        env.solver().isForceSoundness() && env.solver().getPrecisionOfLinearEquationSolver(EquationSolverType::Topological).first.is_initialized();
 
     if (!this->sortedSccDecomposition || (needAdaptPrecision && !this->longestSccChainSize)) {
         STORM_LOG_TRACE("Creating SCC decomposition.");
@@ -179,7 +179,7 @@ void TopologicalLinearEquationSolver<ValueType>::trySetSolutionBounds(Environmen
         // Precisions are meaningless for rational functions.
         return;
     } else {
-        auto const precision = env.solver().getPrecisionOfLinearEquationSolver(env.solver().topological().getUnderlyingEquationSolverType());
+        auto const precision = env.solver().getPrecisionOfLinearEquationSolver(EquationSolverType::Topological);
         if (!allSccsPrecise || !precision.first.is_initialized()) {
             return;
         }
@@ -193,7 +193,7 @@ bool TopologicalLinearEquationSolver<ValueType>::lastSccMetPrecision(Environment
     if constexpr (std::is_same_v<ValueType, storm::RationalFunction>) {
         return false;
     } else {
-        auto const precision = sccSolverEnvironment.solver().getPrecisionOfLinearEquationSolver(sccSolverEnvironment.solver().getLinearEquationSolverType());
+        auto const precision = sccSolverEnvironment.solver().getPrecisionOfLinearEquationSolver(EquationSolverType::Topological);
         if (!precision.first.is_initialized()) {
             return false;
         }

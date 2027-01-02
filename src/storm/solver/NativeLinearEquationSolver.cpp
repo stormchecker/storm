@@ -518,6 +518,7 @@ bool NativeLinearEquationSolver<ValueType>::solveEquationsOptimisticValueIterati
     if (!storm::utility::vector::hasNonZeroEntry(b)) {
         // If all entries are zero, OVI might run in an endless loop. However, the result is easy in this case.
         x.assign(x.size(), storm::utility::zero<ValueType>());
+        this->setSolutionBoundsExact(x);
         return true;
     }
 

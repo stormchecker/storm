@@ -104,6 +104,9 @@ class SolverEnvironment {
     void setSmtSolverType(storm::solver::SmtSolverType const& value, bool isSetFromDefault = false);
     bool isSmtSolverTypeSetFromDefaultValue() const;
 
+    /// Apply the sound/exact fallback for a default linear solver, preserving explicit selections.
+    storm::solver::EquationSolverType resolveLinearEquationSolverType(storm::solver::EquationSolverType type, bool isSetFromDefault) const;
+
     std::pair<boost::optional<storm::RationalNumber>, boost::optional<bool>> getPrecisionOfLinearEquationSolver(
         storm::solver::EquationSolverType const& solverType) const;
     void setLinearEquationSolverPrecision(boost::optional<storm::RationalNumber> const& newPrecision,
