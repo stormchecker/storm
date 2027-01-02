@@ -193,6 +193,33 @@ TYPED_TEST(DdPrismModelBuilderTest, Mdp) {
     EXPECT_EQ(12ul, mdp->getNumberOfChoices());
 }
 
+TYPED_TEST(DdPrismModelBuilderTest, ActionRewardsWithGlobalVariables) {
+    // Rewards of actions are weighed with the row sums of the action. An action that does not write the global variable must not count every value of it.
+    const storm::dd::DdType DdType = TestFixture::DdType;
+    storm::Environment env;
+    typename storm::builder::DdPrismModelBuilder<DdType>::Options options;
+    options.buildAllRewardModels = true;
+
+    auto getInitialReward = [](storm::models::symbolic::Model<DdType> const& model, std::string const& rewardModel) {
+        auto const& rewards = model.getRewardModel(rewardModel).getStateActionRewardVector();
+        return (rewards * model.getInitialStates().template toAdd<double>()).getMax();
+    };
+
+    // In the initial state, each of the two actions is taken with probability 1/2.
+    storm::prism::Program program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/dtmc/action_reward_global_variable.pm");
+    auto model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program, options);
+    EXPECT_EQ(3ul, model->getNumberOfStates());
+    EXPECT_NEAR(0.5, getInitialReward(*model, "a"), 1e-6);
+    EXPECT_NEAR(0.5, getInitialReward(*model, "b"), 1e-6);
+
+    // In the initial state, the actions have rates 1 and 3.
+    program = storm::parser::PrismParser::parse(STORM_TEST_RESOURCES_DIR "/ctmc/action_reward_global_variable.sm", true);
+    model = storm::builder::DdPrismModelBuilder<DdType>().build(env, program, options);
+    EXPECT_EQ(3ul, model->getNumberOfStates());
+    EXPECT_NEAR(0.25, getInitialReward(*model, "a"), 1e-6);
+    EXPECT_NEAR(0.75, getInitialReward(*model, "b"), 1e-6);
+}
+
 TYPED_TEST(DdPrismModelBuilderTest, Composition) {
     const storm::dd::DdType DdType = TestFixture::DdType;
     storm::Environment env;

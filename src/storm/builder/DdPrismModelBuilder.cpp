@@ -1335,7 +1335,14 @@ storm::models::symbolic::StandardRewardModel<Type, ValueType> DdPrismModelBuilde
             } else if (generationInfo.program.getModelType() == storm::prism::Program::ModelType::DTMC ||
                        generationInfo.program.getModelType() == storm::prism::Program::ModelType::CTMC) {
                 // For DTMCs and CTMC, we need to multiply the entries with the multiplicity/exit rate of the corresponding action.
-                stateActionRewardDd *= actionDd.transitionsDd.sumAbstract(generationInfo.columnMetaVariables);
+                // Global variables that the action does not write are not constrained yet. Hence, add their identities before summing up.
+                storm::dd::Add<Type, ValueType> actionTransitions = actionDd.transitionsDd;
+                for (auto const& variable : generationInfo.allGlobalVariables) {
+                    if (actionDd.assignedGlobalVariables.count(variable) == 0) {
+                        actionTransitions *= generationInfo.variableToIdentityMap.at(variable);
+                    }
+                }
+                stateActionRewardDd *= actionTransitions.sumAbstract(generationInfo.columnMetaVariables);
             }
 
             // Add the rewards to the global transition reward matrix.
